@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "de.familiebeel.dashboard",
+      "sha256_cert_fingerprints": [
+        "5D:0F:28:9B:B7:44:59:29:0B:0F:6E:D0:93:96:05:CF:A2:4F:58:0A:DD:1C:89:EB:76:3A:9B:A9:3D:10:6A:B1"
+      ]
+    }
+  }
+]
