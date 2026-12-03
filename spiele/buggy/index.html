@@ -112,7 +112,8 @@ button{font-family:inherit;color:inherit}
 #app.compact .btn{min-height:36px;font-size:14px;padding:2px 10px;box-shadow:0 3px 0 #0d1030}
 #app.compact .btn.wide{grid-column:auto}
 @media (max-width:480px){ #app.compact #sideR{grid-template-columns:minmax(0,1fr)} #app.compact .btns{grid-template-columns:repeat(3,1fr);width:100%} #app.compact #sideL{grid-template-columns:.5fr 1fr .9fr 1fr} #app.compact #bestCard{display:none} }
-@media (pointer:coarse){ #touch{display:flex} }
+#touchHelp{display:none}
+@media (pointer:coarse){ #touch{display:flex} #touchHelp{display:block} }
 </style>
 </head>
 <body>
@@ -129,9 +130,9 @@ button{font-family:inherit;color:inherit}
   <div id="mid"><div id="frame">
     <canvas id="cv" width="560" height="720"></canvas>
     <div id="touch">
-      <button id="tL" aria-label="Links abbiegen">Links</button>
-      <button id="tJ" aria-label="Hüpfen">Hüpf</button>
-      <button id="tR" aria-label="Rechts abbiegen">Rechts</button>
+      <button id="tL" aria-label="Links abbiegen" data-tip="Biegt an der nächsten Gabelung links ab. Solange du drückst, bleibt links gewählt.">Links</button>
+      <button id="tJ" aria-label="Hüpfen" data-tip="Der Buggy hüpft einmal, über Autos, Hindernisse und Lücken in der Brücke.">Hüpf</button>
+      <button id="tR" aria-label="Rechts abbiegen" data-tip="Biegt an der nächsten Gabelung rechts ab. Solange du drückst, bleibt rechts gewählt.">Rechts</button>
     </div>
     <div id="menu" class="overlay">
       <div class="sheet">
@@ -142,6 +143,7 @@ button{font-family:inherit;color:inherit}
           <button class="btn big2" id="bNew" data-tip="Startet ein neues Spiel bei Level 1 mit 0 Punkten.">Neues Spiel</button>
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b id="slotName" style="font-size:18px;flex:1"></b><button class="btn" id="bSlots" data-tip="Zeigt alle Spielstände. Dort kannst du einen anderen Spielstand wählen, einen neuen anlegen oder einen alten löschen.">Spielstand wechseln</button></div>
         </div>
+        <p id="touchHelp"><b>Am Handy:</b> Tippen aufs Spielfeld hüpft, Wischen nach links oder rechts lenkt.</p>
         <p><b>Tipp:</b> Wer auf einem anderen Auto landet, drückt es platt und bekommt Extrapunkte. Verpasste Fahnen kommen wieder, die Strecke läuft im Kreis.</p>
         <small id="saveInfo">Spielstand wird geladen …</small>
       </div>
@@ -165,6 +167,7 @@ button{font-family:inherit;color:inherit}
         <kbd>←</kbd><span>an der Gabelung links</span>
         <kbd>→</kbd><span>an der Gabelung rechts</span>
         <kbd>Leertaste</kbd><span>hüpfen</span>
+        <kbd>Klick</kbd><span>aufs Spielfeld: hüpfen</span>
         <kbd>↑</kbd><span>Gas geben</span>
         <kbd>↓</kbd><span>bremsen</span>
       </div>
@@ -781,7 +784,18 @@ function bind(){
   window.addEventListener('blur', () => { keys.left = keys.right = keys.up = keys.down = false; });
   const hold = (id,k) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); Snd.ensure(); press(k,true); }); const up = () => press(k,false); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up); };
   hold('#tL','left'); hold('#tR','right'); hold('#tJ','jump');
-  cv.addEventListener('pointerdown', e => { if(G.state!=='play') return; Snd.ensure(); const r = cv.getBoundingClientRect(), fx = (e.clientX-r.left)/r.width; if(e.pointerType==='touch'){ if(fx<.33){ press('left',true); setTimeout(()=>press('left',false),150); } else if(fx>.67){ press('right',true); setTimeout(()=>press('right',false),150); } else press('jump',true); } });
+  /* Spielfeld mit dem Finger (seit 03.12.2026, Mircos Wunsch): Tippen irgendwo aufs Feld hüpft, Wischen nach links oder rechts lenkt.
+     Gewischt ist, sobald der Finger WISCH Pixel weit eher waagerecht als senkrecht gewandert ist, dann wird sofort gelenkt und nicht
+     erst beim Loslassen. Bleibt der Finger danach liegen, bleibt die Richtung gehalten wie eine gedrückte Pfeiltaste, wischt er zurück,
+     dreht sie um. Gehüpft wird beim Loslassen, wenn bis dahin nicht gewischt wurde. Jeder Finger zählt für sich, man kann also mit
+     einem Daumen lenken und mit dem anderen hüpfen. Geht genauso mit Maus und Stift. Vorher lenkte ein Tipp ins linke oder rechte
+     Drittel, nur die Mitte hüpfte. Die drei runden Knöpfe unten bleiben. */
+  const WISCH = 24, finger = new Map();
+  const fingerEnde = (e, tipp) => { const f = finger.get(e.pointerId); if(!f) return; finger.delete(e.pointerId); if(f.dir) press(f.dir<0 ? 'left' : 'right', false); else if(tipp && G.state==='play' && !G.paused) press('jump', true); };
+  cv.addEventListener('pointerdown', e => { if(G.state!=='play' || G.paused) return; if(e.pointerType==='mouse' && e.button!==0) return; Snd.ensure(); finger.set(e.pointerId, {x:e.clientX, y:e.clientY, dir:0}); try{ cv.setPointerCapture(e.pointerId); }catch(_){} });
+  cv.addEventListener('pointermove', e => { const f = finger.get(e.pointerId); if(!f) return; const dx = e.clientX-f.x, dy = e.clientY-f.y; if(Math.abs(dx) < WISCH || Math.abs(dx) <= Math.abs(dy)) return; const d = dx<0 ? -1 : 1; if(d!==f.dir){ if(f.dir) press(f.dir<0 ? 'left' : 'right', false); f.dir = d; press(d<0 ? 'left' : 'right', true); } f.x = e.clientX; f.y = e.clientY; });
+  cv.addEventListener('pointerup', e => fingerEnde(e, true));
+  cv.addEventListener('pointercancel', e => fingerEnde(e, false));
   $('#bNew').addEventListener('click', () => { Snd.ensure(); newGame(null); });
   $('#bSlots').addEventListener('click', () => Slots.show());
   $('#bContinue').addEventListener('click', () => { Snd.ensure(); if(SAVE.run) newGame(SAVE.run); });
