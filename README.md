@@ -7,16 +7,20 @@ Diese Seite ist öffentlich. Hier liegen zwei Dinge:
    ihrer Signatur, keine Daten und nichts Geheimes. Die leere Datei `.nojekyll` sorgt dafür, dass GitHub Pages den Ordner mit dem
    Punkt am Anfang ausliefert.
 
-2. `spiele/`: Vier Browser-Spiele ohne Anmeldung, erreichbar unter `https://pippomirco.github.io/spiele/`.
+2. `spiele/`: Sechs Browser-Spiele ohne Anmeldung, erreichbar unter `https://pippomirco.github.io/spiele/`.
    - `spiele/tower-defense/` Klötzchenburg Tower Defense (Three.js ist in die Datei eingebaut, es wird nichts nachgeladen außer der Schrift)
    - `spiele/buggy/` Buggy Bergauf
    - `spiele/schach/` Schach gegen den Computer
    - `spiele/farbregen/` Farbregen (fallende bunte Steine, volle Reihen verschwinden)
+   - `spiele/gartenwache/` Gartenwache (Bahnen-Verteidigung: Pflanzen gegen Zombies, Sonnen sammeln, 20 Level und Endlos-Garten)
+   - `spiele/wasserschlacht/` Wasserschlacht (Laufspiel: Bande mit Wasserpistolen, Tore mit Plus, Minus und Mal, Endgegner, Werkstatt)
    Jedes Spiel ist eine einzige `index.html` plus Symbol und `manifest.webmanifest` (damit es sich als App auf den
    Startbildschirm legen lässt). Jedes Spiel hat Spielstände mit Namen (anlegen, wählen, löschen). Sie liegen im Browser des
    jeweiligen Geräts (localStorage) und werden zusätzlich online abgeglichen, damit sie auf jedem Gerät auftauchen.
    Der Online-Speicher ist ein kleines Google-Apps-Script im Google-Konto des Besitzers mit dem Namen
    "Familien-Spielstände (Spieleseite, nicht löschen)". Es speichert nur Spielstände (je Spiel höchstens 8, je 8 KB) in seinen
    Skript-Eigenschaften und greift auf nichts anderes zu. Die Adresse steht in jeder Spieldatei bei `cloud:{url:...}`.
+   Das Skript kennt die Spiele über die Liste `GAMES`. Ein neues Spiel muss dort eingetragen und das Skript neu bereitgestellt
+   werden (gleiche Adresse, neue Version), sonst speichert das Spiel nur auf dem jeweiligen Gerät.
    Ohne Verbindung spielen die Spiele mit dem lokalen Stand weiter und tragen ihn später nach.
    Dieselben Spiele gibt es auch als Claude-Artifacts; dort wird der Stand zusätzlich im Claude-Konto gesichert.
