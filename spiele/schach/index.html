@@ -97,6 +97,33 @@ button{font-family:inherit;color:inherit}
 .rowbtn .btn{flex:1}
 #tip{position:fixed;z-index:60;max-width:260px;background:#0c1026;color:#fff;font-size:14px;line-height:1.35;padding:7px 10px;border-radius:10px;pointer-events:none;opacity:0;transition:opacity .12s}
 #tip.show{opacity:1}
+/* Auswahl der Spielstände */
+.sl-ov{position:fixed;inset:0;z-index:40;background:rgba(12,16,38,.74);display:grid;place-items:center;padding:14px;overflow:auto;font-family:var(--font);touch-action:auto}
+.sl-sheet{background:var(--card,#fff);color:var(--ink,#1b2140);border:4px solid var(--ink,#1b2140);border-radius:24px;box-shadow:0 8px 0 rgba(8,10,28,.6);padding:18px 20px;width:min(540px,100%);display:grid;gap:12px}
+.sl-sheet h1{margin:0;font-size:32px;line-height:1;font-weight:700}
+.sl-sheet p{margin:0;font-size:15px;line-height:1.4;max-width:none}
+.sl-foot{opacity:.75;font-size:13px!important}
+.sl-list{display:grid;gap:8px}
+.sl-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}
+.sl-b{font-family:inherit;color:inherit;background:#fff;border:3px solid var(--ink,#1b2140);border-radius:14px;box-shadow:0 4px 0 rgba(8,10,28,.55);font-weight:600;font-size:15px;min-height:46px;padding:6px 12px;cursor:pointer}
+.sl-b:hover{background:#fff3c4}
+.sl-b:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(8,10,28,.55)}
+.sl-b:focus-visible,.sl-new input:focus-visible{outline:4px solid var(--sun,#ffd23f);outline-offset:2px}
+.sl-pick{text-align:left;display:grid;gap:1px;min-width:0}
+.sl-pick b{font-size:20px;font-weight:700;overflow-wrap:anywhere}
+.sl-pick span{font-weight:500;font-size:14px}
+.sl-pick small{font-weight:500;font-size:12px;opacity:.7}
+.sl-pick.act{background:var(--sun,#ffd23f)}
+.sl-ask{grid-column:1/-1;background:#fff3c4;border:3px solid var(--ink,#1b2140);border-radius:14px;padding:10px 12px;display:grid;gap:6px;font-size:15px}
+.sl-ask div{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+.sl-new{display:grid;gap:6px;border-top:3px dashed rgba(27,33,64,.25);padding-top:12px}
+.sl-new label{font-weight:700;font-size:17px}
+.sl-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.sl-new input{font:600 17px var(--font);color:var(--ink,#1b2140);border:3px solid var(--ink,#1b2140);border-radius:14px;padding:8px 12px;min-height:46px;background:#fff;min-width:0;user-select:text;-webkit-user-select:text;touch-action:auto}
+.sl-add{background:var(--sun,#ffd23f)}
+.sl-sug{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:14px}
+.sl-sug .sl-b{min-height:36px;padding:2px 10px;font-size:14px}
+.sl-msg{font-size:14px;font-weight:700;min-height:18px}
 [hidden]{display:none!important}
 /* Hochkant und kleine Bildschirme */
 #app.compact{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;padding:8px}
@@ -148,7 +175,7 @@ button{font-family:inherit;color:inherit}
       <button class="btn" id="bSound" data-tip="Schaltet den Ton an oder aus.">Ton an</button>
       <button class="btn" id="bResign" data-tip="Gibt die laufende Partie auf. Sie zählt dann als Niederlage.">Aufgeben</button>
     </div>
-    <div class="card" id="statsCard"><h2>Bilanz</h2><div id="stats"></div><div id="saveInfo">Spielstand wird geladen …</div></div>
+    <div class="card" id="statsCard"><h2>Spielstand</h2><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px"><b id="slotName" style="flex:1;font-size:17px"></b><button class="btn" id="bSlots" style="min-height:36px;font-size:14px" data-tip="Zeigt alle Spielstände. Dort kannst du einen anderen Spielstand wählen, einen neuen anlegen oder einen alten löschen.">Wechseln</button></div><div id="stats"></div><div id="saveInfo">Spielstand wird geladen …</div></div>
   </div>
 </div>
 
@@ -169,6 +196,7 @@ button{font-family:inherit;color:inherit}
       <button class="btn go" id="bStart" data-tip="Startet die neue Partie mit der gewählten Farbe und Spielstärke.">Partie starten</button>
       <button class="btn" id="bCancel" data-tip="Schließt die Auswahl und lässt die laufende Partie unverändert.">Abbrechen</button>
     </div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:3px dashed rgba(27,33,64,.25);padding-top:10px"><b id="dlgSlot" style="flex:1"></b><button class="btn" id="bSlots2" data-tip="Zeigt alle Spielstände. Dort kannst du einen anderen Spielstand wählen, einen neuen anlegen oder einen alten löschen.">Spielstand wechseln</button></div>
   </div>
 </div>
 <div id="tip" role="tooltip"></div>
@@ -481,14 +509,100 @@ function makeSaver(lsKey){
   }
   return api;
 }
-const saver = makeSaver('schach-v1');
-let SAVE = {v:1, t:0, game:null, stats:{w:0,d:0,l:0}, sound:true, pref:{color:'w', level:2}};
-function adopt(o){
-  if(!o || o.v !== 1) return false;
-  if((o.t||0) > (SAVE.t||0)){ SAVE = Object.assign({}, SAVE, o); SAVE.stats = Object.assign({w:0,d:0,l:0}, o.stats||{}); SAVE.pref = Object.assign({color:'w',level:2}, o.pref||{}); return true; }
-  return false;
+/* ---------- Spielstände mit Namen: wählen, neu anlegen, löschen ---------- */
+function makeSlots(o){
+  const saver = makeSaver(o.key);
+  let STORE = {v:2, t:0, active:null, slots:[]}, dirty = false, open = false, el = null, askId = null, msg = '';
+  const valid = s => s && s.v===2 && Array.isArray(s.slots);
+  const cur = () => STORE.slots.find(s => s.id===STORE.active) || null;
+  const write = () => { dirty = true; saver.save(STORE); };
+  function migrate(old){ if(old && old.v===1 && !STORE.slots.length){ const id = 's' + Date.now().toString(36); STORE.slots.push({id, name:'Mein Spielstand', t:old.t||Date.now(), data:old}); STORE.active = id; return true; } return false; }
+  function loadLocal(){
+    const s = saver.local(); if(valid(s)){ STORE = s; return; }
+    let old = null; try{ const raw = localStorage.getItem(o.oldKey); old = raw ? JSON.parse(raw) : null; }catch(e){}
+    if(migrate(old)) saver.save(STORE);
+  }
+  function enter(){ const c = cur(); if(!c){ show(); return; } hide(); o.enter(c.data, c.name); }
+  function hide(){ open = false; if(el) el.hidden = true; }
+  function show(){ open = true; askId = null; msg = ''; if(!el){ el = document.createElement('div'); el.className = 'sl-ov'; document.body.appendChild(el); } el.hidden = false; render(); }
+  function create(name){
+    name = (name||'').replace(/\s+/g,' ').trim().slice(0,16);
+    if(!name){ msg = 'Bitte gib zuerst einen Namen ein.'; render(true); return; }
+    if(STORE.slots.some(s => s.name.toLowerCase()===name.toLowerCase())){ msg = 'Den Namen „' + name + '“ gibt es schon. Wähl ihn oben aus oder nimm einen anderen Namen.'; render(true); return; }
+    if(STORE.slots.length >= 8){ msg = 'Mehr als 8 Spielstände gehen nicht. Lösch zuerst einen alten.'; render(true); return; }
+    const id = 's' + Date.now().toString(36) + Math.floor(Math.random()*1296).toString(36);
+    STORE.slots.push({id, name, t:Date.now(), data:o.fresh()}); STORE.active = id; write(); enter();
+  }
+  function remove(id){ STORE.slots = STORE.slots.filter(s => s.id!==id); if(STORE.active===id) STORE.active = null; askId = null; write(); if(o.gone && !cur()) o.gone(); render(); }
+  function otherNames(){
+    const out = [];
+    for(const k of (o.siblings||[])){ if(k===o.key) continue; try{ const s = JSON.parse(localStorage.getItem(k)||'null'); if(valid(s)) for(const x of s.slots) if(x.name && x.name!=='Mein Spielstand' && !out.includes(x.name) && !STORE.slots.some(y => y.name.toLowerCase()===x.name.toLowerCase())) out.push(x.name); }catch(e){} }
+    return out.slice(0,6);
+  }
+  function mk(tag, cls, txt){ const e = document.createElement(tag); if(cls) e.className = cls; if(txt!=null) e.textContent = txt; return e; }
+  function render(keepInput){
+    if(!el) return;
+    const old = el.querySelector('input'), typed = keepInput && old ? old.value : '';
+    el.textContent = '';
+    const sheet = mk('div','sl-sheet'); el.appendChild(sheet);
+    sheet.appendChild(mk('h1', null, STORE.slots.length ? 'Wer spielt?' : 'Neuer Spielstand'));
+    sheet.appendChild(mk('p', null, STORE.slots.length ? 'Wähl deinen Spielstand aus oder leg unten einen neuen an. Jeder Spielstand merkt sich seinen eigenen Fortschritt in ' + o.title + '.' : 'Gib deinen Namen ein. Unter diesem Namen merkt sich ' + o.title + ' deinen Fortschritt. Weitere Spielstände für andere Mitspieler kannst du später jederzeit anlegen.'));
+    if(STORE.slots.length){
+      const list = mk('div','sl-list'); sheet.appendChild(list);
+      for(const s of STORE.slots.slice().sort((a,b) => (b.t||0)-(a.t||0))){
+        const item = mk('div','sl-item'); list.appendChild(item);
+        if(askId===s.id){
+          const ask = mk('div','sl-ask'); ask.appendChild(mk('b', null, 'Spielstand „' + s.name + '“ wirklich löschen?')); ask.appendChild(mk('span', null, 'Der Fortschritt dieses Spielstands ist danach weg und lässt sich nicht zurückholen.'));
+          const row = mk('div'); const yes = mk('button','sl-b sl-yes','Ja, löschen'); yes.type = 'button'; yes.dataset.tip = 'Löscht den Spielstand „' + s.name + '“ endgültig von diesem Gerät.'; yes.addEventListener('click', () => remove(s.id));
+          const no = mk('button','sl-b','Nein, behalten'); no.type = 'button'; no.dataset.tip = 'Bricht ab. Der Spielstand bleibt erhalten.'; no.addEventListener('click', () => { askId = null; render(true); });
+          row.appendChild(yes); row.appendChild(no); ask.appendChild(row); item.appendChild(ask); continue;
+        }
+        const pick = mk('button','sl-b sl-pick' + (s.id===STORE.active ? ' act' : '')); pick.type = 'button';
+        const lines = o.summary(s.data) || [];
+        pick.appendChild(mk('b', null, s.name)); pick.appendChild(mk('span', null, lines[0]||'')); if(lines[1]) pick.appendChild(mk('span', null, lines[1]));
+        pick.appendChild(mk('small', null, 'Zuletzt gespielt: ' + new Date(s.t||Date.now()).toLocaleString('de-DE', {day:'numeric', month:'numeric', year:'numeric', hour:'2-digit', minute:'2-digit'}) + ' Uhr'));
+        pick.dataset.tip = 'Spielt mit dem Spielstand „' + s.name + '“ weiter. Alles, was du erreichst, wird dort gespeichert.';
+        pick.addEventListener('click', () => { STORE.active = s.id; write(); enter(); });
+        const del = mk('button','sl-b sl-del','Löschen'); del.type = 'button'; del.dataset.tip = 'Löscht den Spielstand „' + s.name + '“. Du wirst vorher noch einmal gefragt.';
+        del.addEventListener('click', () => { askId = s.id; msg = ''; render(true); });
+        item.appendChild(pick); item.appendChild(del);
+      }
+    }
+    const form = mk('form','sl-new'); sheet.appendChild(form);
+    const lab = mk('label', null, STORE.slots.length ? 'Neuen Spielstand anlegen' : 'Dein Name'); lab.htmlFor = 'slName'; form.appendChild(lab);
+    const row = mk('div','sl-row'); form.appendChild(row);
+    const inp = mk('input'); inp.id = 'slName'; inp.type = 'text'; inp.maxLength = 16; inp.autocomplete = 'off'; inp.placeholder = 'Name, zum Beispiel Mirco'; inp.value = typed; row.appendChild(inp);
+    const add = mk('button','sl-b sl-add','Anlegen'); add.type = 'submit'; add.dataset.tip = 'Legt einen neuen, leeren Spielstand mit diesem Namen an und startet damit.'; row.appendChild(add);
+    form.addEventListener('submit', e => { e.preventDefault(); create(inp.value); });
+    const sug = otherNames();
+    if(sug.length){ const sr = mk('div','sl-sug'); sr.appendChild(mk('span', null, 'Aus den anderen Spielen:')); for(const n of sug){ const b = mk('button','sl-b', n); b.type = 'button'; b.dataset.tip = 'Legt einen neuen Spielstand mit dem Namen „' + n + '“ an und startet damit.'; b.addEventListener('click', () => create(n)); sr.appendChild(b); } form.appendChild(sr); }
+    form.appendChild(mk('div','sl-msg', msg));
+    sheet.appendChild(mk('p','sl-foot', saver.where==='konto' ? 'Die Spielstände werden in deinem Claude-Konto gesichert und zusätzlich in diesem Browser.' : 'Die Spielstände liegen auf diesem Gerät in diesem Browser. Auf einem anderen Gerät oder in einem anderen Browser gibt es eigene Spielstände.'));
+    if(cur()){ const back = mk('button','sl-b','Zurück zu „' + cur().name + '“'); back.type = 'button'; back.dataset.tip = 'Schließt diese Auswahl und macht mit dem aktuellen Spielstand weiter.'; back.addEventListener('click', hide); sheet.appendChild(back); }
+  }
+  function boot(){
+    loadLocal();
+    if(STORE.slots.length===1 && !cur()) STORE.active = STORE.slots[0].id;
+    if(STORE.slots.length===1) enter(); else show();
+    saver.onWhere = () => { if(open) render(true); if(o.info) o.info(); };
+    saver.remote().then(r => {
+      if(r && !dirty){
+        if(valid(r) && (r.t||0) > (STORE.t||0)){ STORE = r; if(STORE.slots.length===1 && !cur()) STORE.active = STORE.slots[0].id; if(!open && o.idle() && cur() ) enter(); else show(); }
+        else if(r.v===1 && migrate(r)){ saver.save(STORE); enter(); }
+      }
+      if(o.info) o.info();
+    });
+  }
+  return { boot, show, commit(data){ const c = cur(); if(!c) return; c.data = data; c.t = Date.now(); write(); }, name:() => cur() ? cur().name : '', where:() => saver.where, isOpen:() => open, store:() => STORE };
 }
-function persist(){ SAVE.game = {moves:G.moves.slice(), human:G.human, level:G.level, counted:G.counted, resigned:G.resigned, flip:G.flip}; saver.save(SAVE); }
+
+function freshSave(){ return {v:1, t:0, game:null, stats:{w:0,d:0,l:0}, sound:true, pref:{color:'w', level:2}}; }
+function normSave(d){ const f = freshSave(); if(d && typeof d==='object'){ if(d.game && Array.isArray(d.game.moves)) f.game = d.game; const st = d.stats||{}; f.stats = {w:Math.max(0,st.w|0), d:Math.max(0,st.d|0), l:Math.max(0,st.l|0)}; f.sound = d.sound !== false; const pr = d.pref||{}; f.pref = {color:['w','b','r'].includes(pr.color) ? pr.color : 'w', level:Math.min(5, Math.max(1, (pr.level|0)||2))}; } return f; }
+let SAVE = freshSave();
+const Slots = makeSlots({key:'schach-slots-v2', oldKey:'schach-v1', title:'Schach', siblings:['kloetzchenburg-slots-v2','buggy-bergauf-slots-v2','schach-slots-v2'], fresh:freshSave,
+  summary: d => { const n = normSave(d), g = n.game, S = n.stats; const running = g && g.moves.length && !g.counted; return [running ? 'Partie läuft, ' + Math.ceil(g.moves.length/2) + (Math.ceil(g.moves.length/2)===1 ? ' Zug' : ' Züge') + ' gespielt, Stufe ' + (g.level||2) : 'Keine laufende Partie', 'Bilanz: ' + S.w + (S.w===1 ? ' Sieg' : ' Siege') + ', ' + S.d + ' Remis, ' + S.l + (S.l===1 ? ' Niederlage' : ' Niederlagen')]; },
+  enter: d => { SAVE = normSave(d); enterSlot(); }, idle: () => true, info: () => renderSide() });
+function persist(){ SAVE.game = {moves:G.moves.slice(), human:G.human, level:G.level, counted:G.counted, resigned:G.resigned, flip:G.flip}; Slots.commit(SAVE); }
 
 /* ---------- Ton ---------- */
 const Snd = { ctx:null,
@@ -642,7 +756,8 @@ function renderSide(){
   if(!G.sans.length){ const e = document.createElement('span'); e.style.gridColumn = '1/-1'; e.style.color = 'var(--ink-soft)'; e.textContent = 'Noch kein Zug gespielt.'; mv.appendChild(e); }
   mv.scrollTop = mv.scrollHeight;
   const S = SAVE.stats; $('#stats').textContent = S.w + (S.w===1 ? ' Sieg' : ' Siege') + ', ' + S.d + ' Remis, ' + S.l + (S.l===1 ? ' Niederlage' : ' Niederlagen');
-  $('#saveInfo').textContent = saver.where==='konto' ? 'Jeder Zug wird in deinem Claude-Konto gesichert und zusätzlich in diesem Browser. Du kannst jederzeit schließen und später weiterspielen.' : 'Jeder Zug wird in diesem Browser gespeichert. Du kannst jederzeit schließen und später weiterspielen.';
+  const nm = Slots.name(); $('#slotName').textContent = nm ? 'Es spielt: ' + nm : ''; $('#dlgSlot').textContent = nm ? 'Es spielt: ' + nm : '';
+  $('#saveInfo').textContent = Slots.where()==='konto' ? 'Jeder Zug wird in deinem Claude-Konto gesichert und zusätzlich in diesem Browser. Du kannst jederzeit schließen und später weiterspielen.' : 'Jeder Zug wird auf diesem Gerät in diesem Browser gespeichert. Du kannst jederzeit schließen und später weiterspielen.';
 }
 
 /* ---------- Eingabe am Brett ---------- */
@@ -706,6 +821,7 @@ function bindUi(){
   $('#bStart').addEventListener('click', () => { Snd.ensure(); newGame(dlgColor, dlgLevel); });
   $('#bCancel').addEventListener('click', () => { $('#dlg').hidden = true; });
   $('#bNew').addEventListener('click', () => openDialog(false));
+  $('#bSlots').addEventListener('click', () => Slots.show()); $('#bSlots2').addEventListener('click', () => { if(!$('#bCancel').hidden) $('#dlg').hidden = true; Slots.show(); });
   $('#bBanNew').addEventListener('click', () => openDialog(false));
   $('#bBanClose').addEventListener('click', () => { G.bannerOff = true; renderStatus(); });
   $('#bUndo').addEventListener('click', undo);
@@ -713,7 +829,7 @@ function bindUi(){
   $('#bFlip').addEventListener('click', () => { G.flip = !G.flip; persist(); render(); });
   $('#bSound').addEventListener('click', () => { SAVE.sound = !SAVE.sound; Snd.ensure(); persist(); renderStatus(); });
   $('#bResign').addEventListener('click', resign);
-  window.addEventListener('keydown', e => { if(e.key==='Escape'){ if(!$('#dlg').hidden && !$('#bCancel').hidden) $('#dlg').hidden = true; else select(-1); } });
+  window.addEventListener('keydown', e => { if(Slots.isOpen()) return; if(e.key==='Escape'){ if(!$('#dlg').hidden && !$('#bCancel').hidden) $('#dlg').hidden = true; else select(-1); } });
   window.addEventListener('resize', fit); window.addEventListener('load', fit); setTimeout(fit, 400); setTimeout(fit, 1500);
   if(window.ResizeObserver) new ResizeObserver(() => fit()).observe(document.documentElement);
   const tip = $('#tip'); let tipFor = null;
@@ -741,16 +857,17 @@ function restore(){
   if(g && Array.isArray(g.moves)){ G.human = g.human==='b' ? 'b' : 'w'; G.level = Math.min(5, Math.max(1, g.level||2)); G.counted = !!g.counted; G.resigned = !!g.resigned; G.flip = g.flip!=null ? !!g.flip : G.human==='b'; rebuild(g.moves); G.over = null; G.bannerOff = false; const was = G.counted; checkEnd(); if(G.over && !was) persist(); return true; }
   return false;
 }
-adopt(saver.local());
-const had = restore();
+function enterSlot(){
+  cancelThinking();
+  const had = restore();
+  if(!had){ G.human = 'w'; G.level = SAVE.pref.level; G.flip = false; G.over = null; G.counted = false; G.resigned = false; G.bannerOff = false; rebuild([]); }
+  G.sel = -1; G.targets = []; G.hint = null;
+  fit(); render(); $('#dlg').hidden = true;
+  if(!had) openDialog(true); else if(!humanTurn() && !G.over) engineMove();
+}
 fit(); render();
-if(!had) openDialog(true); else if(!humanTurn() && !G.over) engineMove();
-saver.onWhere = renderSide;
-saver.remote().then(o => {
-  if(o && adopt(o)){ cancelThinking(); if(restore()){ $('#dlg').hidden = true; render(); if(!humanTurn() && !G.over) engineMove(); } else render(); }
-  else renderSide();
-});
-window.__ch = {G, E, SAVE:() => SAVE, newGame, undo, hint, render, doMove, rebuild, checkEnd, persist};
+Slots.boot();
+window.__ch = {G, E, Slots, SAVE:() => SAVE, newGame, undo, hint, render, doMove, rebuild, checkEnd, persist};
 })();
 </script>
 </body>

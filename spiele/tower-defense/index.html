@@ -101,6 +101,33 @@ button{font-family:inherit;color:inherit}
 #toast.show{opacity:1}
 #tip{position:fixed;z-index:50;max-width:260px;background:var(--ink);color:#fff;font-size:14px;line-height:1.35;padding:7px 10px;border-radius:10px;pointer-events:none;opacity:0;transition:opacity .12s}
 #tip.show{opacity:1}
+/* Auswahl der Spielstände */
+.sl-ov{position:fixed;inset:0;z-index:40;background:rgba(12,16,38,.74);display:grid;place-items:center;padding:14px;overflow:auto;font-family:var(--font);touch-action:auto}
+.sl-sheet{background:var(--card,#fff);color:var(--ink,#1b2140);border:4px solid var(--ink,#1b2140);border-radius:24px;box-shadow:0 8px 0 rgba(8,10,28,.6);padding:18px 20px;width:min(540px,100%);display:grid;gap:12px}
+.sl-sheet h1{margin:0;font-size:32px;line-height:1;font-weight:700}
+.sl-sheet p{margin:0;font-size:15px;line-height:1.4;max-width:none}
+.sl-foot{opacity:.75;font-size:13px!important}
+.sl-list{display:grid;gap:8px}
+.sl-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}
+.sl-b{font-family:inherit;color:inherit;background:#fff;border:3px solid var(--ink,#1b2140);border-radius:14px;box-shadow:0 4px 0 rgba(8,10,28,.55);font-weight:600;font-size:15px;min-height:46px;padding:6px 12px;cursor:pointer}
+.sl-b:hover{background:#fff3c4}
+.sl-b:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(8,10,28,.55)}
+.sl-b:focus-visible,.sl-new input:focus-visible{outline:4px solid var(--sun,#ffd23f);outline-offset:2px}
+.sl-pick{text-align:left;display:grid;gap:1px;min-width:0}
+.sl-pick b{font-size:20px;font-weight:700;overflow-wrap:anywhere}
+.sl-pick span{font-weight:500;font-size:14px}
+.sl-pick small{font-weight:500;font-size:12px;opacity:.7}
+.sl-pick.act{background:var(--sun,#ffd23f)}
+.sl-ask{grid-column:1/-1;background:#fff3c4;border:3px solid var(--ink,#1b2140);border-radius:14px;padding:10px 12px;display:grid;gap:6px;font-size:15px}
+.sl-ask div{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+.sl-new{display:grid;gap:6px;border-top:3px dashed rgba(27,33,64,.25);padding-top:12px}
+.sl-new label{font-weight:700;font-size:17px}
+.sl-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.sl-new input{font:600 17px var(--font);color:var(--ink,#1b2140);border:3px solid var(--ink,#1b2140);border-radius:14px;padding:8px 12px;min-height:46px;background:#fff;min-width:0;user-select:text;-webkit-user-select:text;touch-action:auto}
+.sl-add{background:var(--sun,#ffd23f)}
+.sl-sug{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:14px}
+.sl-sug .sl-b{min-height:36px;padding:2px 10px;font-size:14px}
+.sl-msg{font-size:14px;font-weight:700;min-height:18px}
 [hidden]{display:none!important}
 @media (max-width:900px){
   #shop{grid-template-columns:repeat(4,78px);gap:6px}
@@ -159,8 +186,10 @@ button{font-family:inherit;color:inherit}
     <p>Gegner marschieren vom dunklen Tor zu deiner Burg. Stell Türme an den Weg, rüste sie auf und halte 15 Wellen durch. Wer eine Karte schafft, schaltet die nächste frei.</p>
     <div class="rowbtn">
       <button class="btn big" id="bContinue" hidden data-tip="Macht mit dem gespeicherten Spiel weiter, genau am Beginn der nächsten Welle.">Weiterspielen</button>
-      <span id="saveInfo">Spielstand wird geladen …</span>
+      <b id="slotName" style="font-size:20px"></b>
+      <button class="btn" id="bSlots" data-tip="Zeigt alle Spielstände. Dort kannst du einen anderen Spielstand wählen, einen neuen anlegen oder einen alten löschen.">Spielstand wechseln</button>
     </div>
+    <span id="saveInfo">Spielstand wird geladen …</span>
     <div class="maps" id="maps"></div>
     <div class="how">
       <div><b>Bauen</b>Turm unten anklicken (oder Taste 1 bis 4), dann auf ein freies Feld neben dem Weg klicken.</div>
@@ -291,16 +320,100 @@ function makeSaver(lsKey){
   }
   return api;
 }
-const saver = makeSaver('kloetzchenburg-v1');
-let SAVE = {v:1, t:0, unlocked:1, stars:[0,0,0], run:null, sound:true};
-function mergeSave(o){
-  if(!o || o.v !== 1) return;
-  const newer = (o.t||0) > (SAVE.t||0);
-  SAVE.unlocked = Math.max(SAVE.unlocked, o.unlocked||1);
-  SAVE.stars = SAVE.stars.map((s,i) => Math.max(s, (o.stars||[])[i]||0));
-  if(newer){ SAVE.run = o.run || null; SAVE.sound = o.sound !== false; SAVE.t = o.t; }
+/* ---------- Spielstände mit Namen: wählen, neu anlegen, löschen ---------- */
+function makeSlots(o){
+  const saver = makeSaver(o.key);
+  let STORE = {v:2, t:0, active:null, slots:[]}, dirty = false, open = false, el = null, askId = null, msg = '';
+  const valid = s => s && s.v===2 && Array.isArray(s.slots);
+  const cur = () => STORE.slots.find(s => s.id===STORE.active) || null;
+  const write = () => { dirty = true; saver.save(STORE); };
+  function migrate(old){ if(old && old.v===1 && !STORE.slots.length){ const id = 's' + Date.now().toString(36); STORE.slots.push({id, name:'Mein Spielstand', t:old.t||Date.now(), data:old}); STORE.active = id; return true; } return false; }
+  function loadLocal(){
+    const s = saver.local(); if(valid(s)){ STORE = s; return; }
+    let old = null; try{ const raw = localStorage.getItem(o.oldKey); old = raw ? JSON.parse(raw) : null; }catch(e){}
+    if(migrate(old)) saver.save(STORE);
+  }
+  function enter(){ const c = cur(); if(!c){ show(); return; } hide(); o.enter(c.data, c.name); }
+  function hide(){ open = false; if(el) el.hidden = true; }
+  function show(){ open = true; askId = null; msg = ''; if(!el){ el = document.createElement('div'); el.className = 'sl-ov'; document.body.appendChild(el); } el.hidden = false; render(); }
+  function create(name){
+    name = (name||'').replace(/\s+/g,' ').trim().slice(0,16);
+    if(!name){ msg = 'Bitte gib zuerst einen Namen ein.'; render(true); return; }
+    if(STORE.slots.some(s => s.name.toLowerCase()===name.toLowerCase())){ msg = 'Den Namen „' + name + '“ gibt es schon. Wähl ihn oben aus oder nimm einen anderen Namen.'; render(true); return; }
+    if(STORE.slots.length >= 8){ msg = 'Mehr als 8 Spielstände gehen nicht. Lösch zuerst einen alten.'; render(true); return; }
+    const id = 's' + Date.now().toString(36) + Math.floor(Math.random()*1296).toString(36);
+    STORE.slots.push({id, name, t:Date.now(), data:o.fresh()}); STORE.active = id; write(); enter();
+  }
+  function remove(id){ STORE.slots = STORE.slots.filter(s => s.id!==id); if(STORE.active===id) STORE.active = null; askId = null; write(); if(o.gone && !cur()) o.gone(); render(); }
+  function otherNames(){
+    const out = [];
+    for(const k of (o.siblings||[])){ if(k===o.key) continue; try{ const s = JSON.parse(localStorage.getItem(k)||'null'); if(valid(s)) for(const x of s.slots) if(x.name && x.name!=='Mein Spielstand' && !out.includes(x.name) && !STORE.slots.some(y => y.name.toLowerCase()===x.name.toLowerCase())) out.push(x.name); }catch(e){} }
+    return out.slice(0,6);
+  }
+  function mk(tag, cls, txt){ const e = document.createElement(tag); if(cls) e.className = cls; if(txt!=null) e.textContent = txt; return e; }
+  function render(keepInput){
+    if(!el) return;
+    const old = el.querySelector('input'), typed = keepInput && old ? old.value : '';
+    el.textContent = '';
+    const sheet = mk('div','sl-sheet'); el.appendChild(sheet);
+    sheet.appendChild(mk('h1', null, STORE.slots.length ? 'Wer spielt?' : 'Neuer Spielstand'));
+    sheet.appendChild(mk('p', null, STORE.slots.length ? 'Wähl deinen Spielstand aus oder leg unten einen neuen an. Jeder Spielstand merkt sich seinen eigenen Fortschritt in ' + o.title + '.' : 'Gib deinen Namen ein. Unter diesem Namen merkt sich ' + o.title + ' deinen Fortschritt. Weitere Spielstände für andere Mitspieler kannst du später jederzeit anlegen.'));
+    if(STORE.slots.length){
+      const list = mk('div','sl-list'); sheet.appendChild(list);
+      for(const s of STORE.slots.slice().sort((a,b) => (b.t||0)-(a.t||0))){
+        const item = mk('div','sl-item'); list.appendChild(item);
+        if(askId===s.id){
+          const ask = mk('div','sl-ask'); ask.appendChild(mk('b', null, 'Spielstand „' + s.name + '“ wirklich löschen?')); ask.appendChild(mk('span', null, 'Der Fortschritt dieses Spielstands ist danach weg und lässt sich nicht zurückholen.'));
+          const row = mk('div'); const yes = mk('button','sl-b sl-yes','Ja, löschen'); yes.type = 'button'; yes.dataset.tip = 'Löscht den Spielstand „' + s.name + '“ endgültig von diesem Gerät.'; yes.addEventListener('click', () => remove(s.id));
+          const no = mk('button','sl-b','Nein, behalten'); no.type = 'button'; no.dataset.tip = 'Bricht ab. Der Spielstand bleibt erhalten.'; no.addEventListener('click', () => { askId = null; render(true); });
+          row.appendChild(yes); row.appendChild(no); ask.appendChild(row); item.appendChild(ask); continue;
+        }
+        const pick = mk('button','sl-b sl-pick' + (s.id===STORE.active ? ' act' : '')); pick.type = 'button';
+        const lines = o.summary(s.data) || [];
+        pick.appendChild(mk('b', null, s.name)); pick.appendChild(mk('span', null, lines[0]||'')); if(lines[1]) pick.appendChild(mk('span', null, lines[1]));
+        pick.appendChild(mk('small', null, 'Zuletzt gespielt: ' + new Date(s.t||Date.now()).toLocaleString('de-DE', {day:'numeric', month:'numeric', year:'numeric', hour:'2-digit', minute:'2-digit'}) + ' Uhr'));
+        pick.dataset.tip = 'Spielt mit dem Spielstand „' + s.name + '“ weiter. Alles, was du erreichst, wird dort gespeichert.';
+        pick.addEventListener('click', () => { STORE.active = s.id; write(); enter(); });
+        const del = mk('button','sl-b sl-del','Löschen'); del.type = 'button'; del.dataset.tip = 'Löscht den Spielstand „' + s.name + '“. Du wirst vorher noch einmal gefragt.';
+        del.addEventListener('click', () => { askId = s.id; msg = ''; render(true); });
+        item.appendChild(pick); item.appendChild(del);
+      }
+    }
+    const form = mk('form','sl-new'); sheet.appendChild(form);
+    const lab = mk('label', null, STORE.slots.length ? 'Neuen Spielstand anlegen' : 'Dein Name'); lab.htmlFor = 'slName'; form.appendChild(lab);
+    const row = mk('div','sl-row'); form.appendChild(row);
+    const inp = mk('input'); inp.id = 'slName'; inp.type = 'text'; inp.maxLength = 16; inp.autocomplete = 'off'; inp.placeholder = 'Name, zum Beispiel Mirco'; inp.value = typed; row.appendChild(inp);
+    const add = mk('button','sl-b sl-add','Anlegen'); add.type = 'submit'; add.dataset.tip = 'Legt einen neuen, leeren Spielstand mit diesem Namen an und startet damit.'; row.appendChild(add);
+    form.addEventListener('submit', e => { e.preventDefault(); create(inp.value); });
+    const sug = otherNames();
+    if(sug.length){ const sr = mk('div','sl-sug'); sr.appendChild(mk('span', null, 'Aus den anderen Spielen:')); for(const n of sug){ const b = mk('button','sl-b', n); b.type = 'button'; b.dataset.tip = 'Legt einen neuen Spielstand mit dem Namen „' + n + '“ an und startet damit.'; b.addEventListener('click', () => create(n)); sr.appendChild(b); } form.appendChild(sr); }
+    form.appendChild(mk('div','sl-msg', msg));
+    sheet.appendChild(mk('p','sl-foot', saver.where==='konto' ? 'Die Spielstände werden in deinem Claude-Konto gesichert und zusätzlich in diesem Browser.' : 'Die Spielstände liegen auf diesem Gerät in diesem Browser. Auf einem anderen Gerät oder in einem anderen Browser gibt es eigene Spielstände.'));
+    if(cur()){ const back = mk('button','sl-b','Zurück zu „' + cur().name + '“'); back.type = 'button'; back.dataset.tip = 'Schließt diese Auswahl und macht mit dem aktuellen Spielstand weiter.'; back.addEventListener('click', hide); sheet.appendChild(back); }
+  }
+  function boot(){
+    loadLocal();
+    if(STORE.slots.length===1 && !cur()) STORE.active = STORE.slots[0].id;
+    if(STORE.slots.length===1) enter(); else show();
+    saver.onWhere = () => { if(open) render(true); if(o.info) o.info(); };
+    saver.remote().then(r => {
+      if(r && !dirty){
+        if(valid(r) && (r.t||0) > (STORE.t||0)){ STORE = r; if(STORE.slots.length===1 && !cur()) STORE.active = STORE.slots[0].id; if(!open && o.idle() && cur() ) enter(); else show(); }
+        else if(r.v===1 && migrate(r)){ saver.save(STORE); enter(); }
+      }
+      if(o.info) o.info();
+    });
+  }
+  return { boot, show, commit(data){ const c = cur(); if(!c) return; c.data = data; c.t = Date.now(); write(); }, name:() => cur() ? cur().name : '', where:() => saver.where, isOpen:() => open, store:() => STORE };
 }
-function persist(){ saver.save(SAVE); }
+
+function freshSave(){ return {v:1, t:0, unlocked:1, stars:[0,0,0], run:null, sound:true}; }
+function normSave(d){ const f = freshSave(); if(d && typeof d==='object'){ f.unlocked = Math.min(MAPS.length, Math.max(1, (d.unlocked|0) || 1)); f.stars = [0,1,2].map(i => Math.min(3, Math.max(0, ((d.stars||[])[i])|0))); f.run = (d.run && typeof d.run==='object' && MAPS[d.run.map] && Array.isArray(d.run.towers)) ? d.run : null; f.sound = d.sound !== false; } return f; }
+let SAVE = freshSave();
+const Slots = makeSlots({key:'kloetzchenburg-slots-v2', oldKey:'kloetzchenburg-v1', title:'Klötzchenburg', siblings:['kloetzchenburg-slots-v2','buggy-bergauf-slots-v2','schach-slots-v2'], fresh:freshSave,
+  summary: d => { const n = normSave(d); return [n.run ? MAPS[n.run.map].name + ', Welle ' + (n.run.wave+1) + ' von ' + WAVES : 'Kein laufendes Spiel', n.unlocked + ' von 3 Karten frei, ' + n.stars.reduce((a,b) => a+b, 0) + ' von 9 Sternen']; },
+  enter: d => { SAVE = normSave(d); enterSlot(); }, idle: () => S.mode==='menu', info: () => saveInfo() });
+function persist(){ Slots.commit(SAVE); }
 
 /* ---------- Ton ---------- */
 const Snd = { ctx:null, last:{},
@@ -880,7 +993,8 @@ function buildMenu(){
   const c = $('#bContinue');
   if(SAVE.run){ c.hidden = false; c.textContent = 'Weiterspielen: ' + MAPS[SAVE.run.map].name + ', Welle ' + (SAVE.run.wave+1); } else c.hidden = true;
 }
-function saveInfo(){ $('#saveInfo').textContent = saver.where==='konto' ? 'Dein Spielstand wird in deinem Claude-Konto gesichert und zusätzlich in diesem Browser.' : 'Dein Spielstand wird in diesem Browser gespeichert.'; }
+function saveInfo(){ const n = Slots.name(); $('#slotName').textContent = n ? 'Es spielt: ' + n : ''; $('#saveInfo').textContent = Slots.where()==='konto' ? 'Der Spielstand wird in deinem Claude-Konto gesichert und zusätzlich in diesem Browser.' : 'Der Spielstand wird auf diesem Gerät in diesem Browser gespeichert.'; }
+function enterSlot(){ clearEntities(); buildMap(Math.min(MAPS.length-1, SAVE.run ? SAVE.run.map : SAVE.unlocked-1)); openMenu(); saveInfo(); refreshPreview(); hudDirty = true; }
 function openMenu(){ S.mode = 'menu'; S.placing = null; S.sel = null; refreshPanel(); buildMenu(); $('#end').hidden = true; $('#menu').hidden = false; }
 
 /* ---------- Eingabe ---------- */
@@ -942,6 +1056,7 @@ function bindInput(){
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   canvas.addEventListener('wheel', e => { e.preventDefault(); cam.zoom = Math.min(1.5, Math.max(.45, cam.zoom*(e.deltaY>0?1.1:.91))); }, {passive:false});
   window.addEventListener('keydown', e => {
+    if(Slots.isOpen() || (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName))) return;
     if(e.repeat && e.code!=='ArrowLeft' && e.code!=='ArrowRight') return;
     const k = e.key.toLowerCase();
     if(S.mode==='menu' || S.mode==='won' || S.mode==='lost') return;
@@ -961,6 +1076,7 @@ function bindInput(){
   $('#bSound').addEventListener('click', () => { SAVE.sound = !SAVE.sound; Snd.ensure(); persist(); hudDirty = true; });
   $('#bMenu').addEventListener('click', openMenu);
   $('#bContinue').addEventListener('click', () => { Snd.ensure(); if(SAVE.run) startMap(SAVE.run.map, SAVE.run); });
+  $('#bSlots').addEventListener('click', () => Slots.show());
   $('#bEndNext').addEventListener('click', () => startMap(Math.min(MAPS.length-1,S.map+1), null));
   $('#bEndRetry').addEventListener('click', () => startMap(S.map, null));
   $('#bEndMenu').addEventListener('click', openMenu);
@@ -1001,20 +1117,17 @@ function frame(now){
 const tmpQ = NO_GL ? null : new THREE.Quaternion();
 
 /* ---------- Start ---------- */
-mergeSave(saver.local());
 buildShop();
 if(NO_GL){
   $('#saveInfo').textContent = 'Die 3D-Grafik konnte nicht geladen werden. Bitte lade die Seite neu oder prüfe die Internetverbindung.';
 } else {
   try{ initGL(); }catch(e){ $('#saveInfo').textContent = 'Dein Browser kann die 3D-Grafik (WebGL) hier nicht starten. Probier es in Chrome auf dem PC oder Chromebook.'; throw e; }
   initParticles(); initMarkers(); bindInput();
-  buildMap(Math.min(MAPS.length-1, SAVE.run ? SAVE.run.map : SAVE.unlocked-1));
-  buildMenu(); saveInfo(); refreshPreview();
-  saver.onWhere = saveInfo;
-  saver.remote().then(o => { if(o){ mergeSave(o); if(S.mode==='menu') buildMenu(); hudDirty = true; } saveInfo(); });
+  buildMap(0); buildMenu(); refreshPreview();
+  Slots.boot();
   requestAnimationFrame(frame);
 }
-window.__td = {S, SAVE:() => SAVE, MAPS, TOWERS, ENEMIES, startMap, startWave, update, buildAt, upgrade, sell, map:() => M, buildMap};
+window.__td = {S, Slots, SAVE:() => SAVE, MAPS, TOWERS, ENEMIES, startMap, startWave, update, buildAt, upgrade, sell, map:() => M, buildMap};
 })();
 </script>
 </body>
