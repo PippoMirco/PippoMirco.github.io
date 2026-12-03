@@ -76,6 +76,10 @@ button{font-family:inherit;color:inherit}
 .up em{font-style:normal;font-weight:700;font-size:15px;display:flex;align-items:center;gap:5px;margin-top:2px}
 .up.poor{opacity:.55}
 .up.poor em{color:#b3261e}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ask{background:#fff3c4;border:3px solid var(--ink);border-radius:14px;padding:10px 12px;display:grid;gap:8px;font-size:15px;line-height:1.35}
+.ask b{font-size:17px}
+.btn:disabled{opacity:.45;cursor:not-allowed;background:#e6e2d6}
 .slotrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .slotrow b{flex:1;font-size:18px}
 #tip{position:fixed;z-index:60;max-width:260px;background:#0a1220;color:#fff;font-size:14px;line-height:1.35;padding:7px 10px;border-radius:10px;pointer-events:none;opacity:0;transition:opacity .12s}
@@ -133,7 +137,20 @@ button{font-family:inherit;color:inherit}
       <h3>Werkstatt <b><i class="coin"></i><span id="menuCoins">0</span></b></h3>
       <div id="ups"></div>
     </div>
-    <div class="slotrow"><b id="slotName"></b><button class="btn" id="bSlots" data-tip="Zeigt alle Spielstände. Dort kannst du einen anderen Spielstand wählen, einen neuen anlegen oder einen alten löschen.">Spielstand wechseln</button></div>
+    <div class="slotrow"><b id="slotName"></b></div>
+    <div class="two">
+      <button class="btn" id="bRestart" data-tip="Fängt wieder bei Level 1 an. Du wirst vorher gefragt, ob Münzen und Verbesserungen bleiben sollen.">Von vorn anfangen</button>
+      <button class="btn" id="bSlots" data-tip="Zeigt alle Spielstände. Dort kannst du einen anderen Spielstand wählen, einen neuen anlegen oder einen alten löschen.">Spielstand wechseln</button>
+    </div>
+    <div id="restartAsk" class="ask" hidden>
+      <b>Wieder bei Level 1 anfangen?</b>
+      <span id="restartTxt"></span>
+      <div class="col">
+        <button class="btn" id="bRestartKeep" data-tip="Setzt nur das Level auf 1 zurück. Münzen und gekaufte Verbesserungen bleiben, die ersten Level werden damit leichter.">Bei Level 1 starten, Münzen und Verbesserungen behalten</button>
+        <button class="btn" id="bRestartAll" data-tip="Setzt diesen Spielstand ganz zurück: Level 1, 0 Münzen, keine Verbesserungen. Das lässt sich nicht rückgängig machen.">Alles auf null: Level 1, keine Münzen, keine Verbesserungen</button>
+        <button class="btn" id="bRestartNo" data-tip="Bricht ab. Am Spielstand ändert sich nichts.">Abbrechen</button>
+      </div>
+    </div>
     <small id="saveInfo">Spielstand wird geladen …</small>
   </div>
 </div>
@@ -526,7 +543,9 @@ function defeat(){
   const btn = $('#bNext'); btn.textContent = 'Noch einmal'; btn.dataset.tip = 'Startet Level ' + L + ' noch einmal von vorn.'; btn.onclick = () => { Snd.ensure(); startLevel(L); };
   hud(); setTimeout(() => { if(G.state==='lost') $('#end').hidden = false; }, 700);
 }
-function toMenu(){ if(G.state==='play' && G.coins >= 1){ SAVE.coins += Math.round(G.coins); G.coins = 0; persist(); } G.state = 'menu'; G.paused = false; $('#end').hidden = true; $('#menu').hidden = false; buildMenu(); hud(); }
+function toMenu(){ if(G.state==='play' && G.coins >= 1){ SAVE.coins += Math.round(G.coins); G.coins = 0; persist(); } G.state = 'menu'; G.paused = false; $('#end').hidden = true; $('#restartAsk').hidden = true; $('#menu').hidden = false; buildMenu(); hud(); }
+// Von vorn anfangen: entweder nur das Level zurück auf 1 (Münzen und Verbesserungen bleiben) oder der ganze Spielstand auf null.
+function restart(all){ if(all){ const snd = SAVE.sound; SAVE = freshSave(); SAVE.sound = snd; } else SAVE.level = 1; persist(); $('#restartAsk').hidden = true; buildMenu(); hud(); toast(all ? 'Alles zurückgesetzt. Es geht wieder bei Level 1 los.' : 'Es geht wieder bei Level 1 los. Münzen und Verbesserungen hast du behalten.', 3500); }
 function buildMenu(){
   $('#tip').classList.remove('show');
   $('#bPlay').textContent = 'Level ' + SAVE.level + ' starten'; $('#menuCoins').textContent = SAVE.coins.toLocaleString('de-DE');
@@ -537,6 +556,8 @@ function buildMenu(){
     b.addEventListener('click', () => { Snd.ensure(); if(full) return; if(SAVE.coins < c){ Snd.play('bad'); return; } SAVE.coins -= c; SAVE.up[k]++; persist(); Snd.play('good'); buildMenu(); hud(); });
     box.appendChild(b); }
   $('#slotName').textContent = Slots.name() ? 'Spielstand: ' + Slots.name() : '';
+  const ups = UPK.reduce((a, k) => a + SAVE.up[k], 0), fresh = SAVE.level <= 1 && !SAVE.coins && !ups, rb = $('#bRestart'); rb.disabled = fresh; if(fresh) $('#restartAsk').hidden = true;
+  $('#restartTxt').textContent = 'Du stehst bei Level ' + SAVE.level + ', hast ' + SAVE.coins.toLocaleString('de-DE') + ' Münzen und ' + ups + (ups === 1 ? ' Verbesserung' : ' Verbesserungen') + '. Such aus, was davon bleiben soll.';
   $('#saveInfo').textContent = Slots.say('Der Spielstand wird in deinem Claude-Konto gesichert.', 'Der Spielstand liegt auf diesem Gerät in diesem Browser.');
 }
 
@@ -813,6 +834,10 @@ function bind(){
   $('#bToMenu').addEventListener('click', toMenu);
   $('#bMenu').addEventListener('click', () => { if(G.state !== 'menu') toMenu(); });
   $('#bSlots').addEventListener('click', () => Slots.show());
+  $('#bRestart').addEventListener('click', () => { const a = $('#restartAsk'); a.hidden = !a.hidden; if(!a.hidden) a.scrollIntoView({block:'nearest'}); });
+  $('#bRestartNo').addEventListener('click', () => { $('#restartAsk').hidden = true; });
+  $('#bRestartKeep').addEventListener('click', () => restart(false));
+  $('#bRestartAll').addEventListener('click', () => restart(true));
   $('#bPause').addEventListener('click', togglePause);
   $('#bSound').addEventListener('click', () => { SAVE.sound = !SAVE.sound; Snd.ensure(); persist(); hud(); });
   window.addEventListener('resize', fit); window.addEventListener('load', fit); setTimeout(fit, 400); setTimeout(fit, 1500);

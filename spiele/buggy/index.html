@@ -51,7 +51,7 @@ button{font-family:inherit;color:inherit}
 .btn.big2{font-size:21px;font-weight:700;background:var(--sun);padding:10px 20px;min-height:56px}
 .btn.big2:hover{background:#ffe27a}
 .btn.wide{grid-column:1/-1}
-#mid{position:relative;min-width:0;min-height:0;display:grid;place-items:center}
+#mid{position:relative;min-width:0;min-height:0;display:grid;place-items:center;align-content:center;gap:10px}
 #frame{position:relative;width:420px;height:540px}
 #app.wide .side{max-height:calc(100vh - 24px);overflow:auto;padding-bottom:6px}
 #cv{width:100%;height:100%;display:block;border:4px solid var(--ink);border-radius:20px;box-shadow:0 8px 0 #0d1030;background:#58c94b;touch-action:none}
@@ -70,8 +70,10 @@ button{font-family:inherit;color:inherit}
 .sheet p{margin:0;font-size:16px;line-height:1.4}
 .sheet .col{display:grid;gap:10px}
 .sheet small{font-size:14px;color:var(--ink-soft)}
-#touch{display:none;position:absolute;left:0;right:0;bottom:10px;padding:0 12px;justify-content:space-between;gap:8px;pointer-events:none}
-#touch button{pointer-events:auto;width:84px;height:84px;border-radius:50%;font-size:17px;font-weight:700;background:rgba(255,255,255,.88);border:3px solid var(--ink);box-shadow:0 4px 0 #0d1030;touch-action:none}
+/* Hüpf-Knöpfe für Finger: nicht mehr im Spielfeld, sondern links und rechts in der blauen Fläche (am Handy unter dem Feld, im breiten Bild unten in den Ecken). Gelenkt wird durch Wischen. */
+#jumps{display:none;justify-content:space-between;gap:12px;width:100%;padding:0 6px;pointer-events:none}
+#jumps button{pointer-events:auto;width:min(96px,23vw);height:min(96px,23vw);border-radius:50%;font-family:inherit;color:inherit;font-size:20px;font-weight:700;background:var(--sun);border:4px solid var(--ink);box-shadow:0 5px 0 #0d1030;touch-action:none}
+#jumps button:active{transform:translateY(4px);box-shadow:0 1px 0 #0d1030;background:#ffe27a}
 #tip{position:fixed;z-index:50;max-width:250px;background:#0d1030;color:#fff;font-size:14px;line-height:1.35;padding:7px 10px;border-radius:10px;pointer-events:none;opacity:0;transition:opacity .12s}
 #tip.show{opacity:1}
 /* Auswahl der Spielstände */
@@ -121,7 +123,7 @@ button{font-family:inherit;color:inherit}
 #app.compact .btn.wide{grid-column:auto}
 @media (max-width:480px){ #app.compact #sideR{grid-template-columns:minmax(0,1fr)} #app.compact .btns{grid-template-columns:repeat(3,1fr);width:100%} #app.compact #sideL{grid-template-columns:.5fr 1fr .9fr 1fr} #app.compact #bestCard{display:none} }
 #touchHelp{display:none}
-@media (pointer:coarse){ #touch{display:flex} #touchHelp{display:block} }
+@media (pointer:coarse){ #jumps{display:flex} #touchHelp{display:block} #app.wide #jumps{position:fixed;left:14px;right:14px;bottom:14px;width:auto;z-index:5} #app.wide .side{padding-bottom:118px} #app.wide .keys-card{display:none} }
 </style>
 </head>
 <body>
@@ -140,11 +142,6 @@ button{font-family:inherit;color:inherit}
     <canvas id="gl"></canvas>
     <div id="labels"></div>
     <div id="pauseV" hidden><b>Pause</b><span>Taste P oder Knopf „Weiter“</span></div>
-    <div id="touch">
-      <button id="tL" aria-label="Links abbiegen" data-tip="Biegt an der nächsten Gabelung links ab. Solange du drückst, bleibt links gewählt.">Links</button>
-      <button id="tJ" aria-label="Hüpfen" data-tip="Der Buggy hüpft einmal, über Autos, Hindernisse und Lücken in der Brücke.">Hüpf</button>
-      <button id="tR" aria-label="Rechts abbiegen" data-tip="Biegt an der nächsten Gabelung rechts ab. Solange du drückst, bleibt rechts gewählt.">Rechts</button>
-    </div>
     <div id="menu" class="overlay">
       <div class="sheet">
         <h1>Buggy <span>Bergauf</span></h1>
@@ -154,7 +151,7 @@ button{font-family:inherit;color:inherit}
           <button class="btn big2" id="bNew" data-tip="Startet ein neues Spiel bei Level 1 mit 0 Punkten.">Neues Spiel</button>
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b id="slotName" style="font-size:18px;flex:1"></b><button class="btn" id="bSlots" data-tip="Zeigt alle Spielstände. Dort kannst du einen anderen Spielstand wählen, einen neuen anlegen oder einen alten löschen.">Spielstand wechseln</button></div>
         </div>
-        <p id="touchHelp"><b>Am Handy:</b> Tippen aufs Spielfeld hüpft, Wischen nach links oder rechts lenkt.</p>
+        <p id="touchHelp"><b>Am Handy:</b> Wischen nach links oder rechts lenkt. Gehüpft wird mit einem der beiden gelben Knöpfe oder mit einem Tipp aufs Spielfeld.</p>
         <p><b>Tipp:</b> Wer auf einem anderen Auto landet, drückt es platt und bekommt Extrapunkte. Verpasste Fahnen kommen wieder, die Strecke läuft im Kreis.</p>
         <small id="saveInfo">Spielstand wird geladen …</small>
       </div>
@@ -169,6 +166,10 @@ button{font-family:inherit;color:inherit}
         </div>
       </div>
     </div>
+  </div>
+  <div id="jumps">
+    <button id="tJ" aria-label="Hüpfen, linker Knopf" data-tip="Der Buggy hüpft einmal, über Autos, Hindernisse und Lücken in der Brücke. Für den linken Daumen.">Hüpf</button>
+    <button id="tJ2" aria-label="Hüpfen, rechter Knopf" data-tip="Der Buggy hüpft einmal, über Autos, Hindernisse und Lücken in der Brücke. Für den rechten Daumen.">Hüpf</button>
   </div></div>
 
   <div class="side" id="sideR">
@@ -799,7 +800,7 @@ function fit(){
   const H = vh-24, Wc = H*7/9, side = Math.min(250, (vw-24-28-Wc)/2);
   let w;
   if(side >= 170){ app.className = 'wide'; app.style.gridTemplateColumns = side + 'px ' + Wc + 'px ' + side + 'px'; w = Wc; }
-  else { app.className = 'compact'; app.style.gridTemplateColumns = ''; frame.style.width = frame.style.height = '0px'; const r = $('#mid').getBoundingClientRect(); w = Math.max(140, Math.min(r.width, r.height*7/9)); }
+  else { app.className = 'compact'; app.style.gridTemplateColumns = ''; frame.style.width = frame.style.height = '0px'; const r = $('#mid').getBoundingClientRect(), jh = $('#jumps').offsetHeight; w = Math.max(140, Math.min(r.width, (r.height - (jh ? jh + 10 : 0))*7/9)); }
   frame.style.width = w + 'px'; frame.style.height = (w*9/7) + 'px';
   $('#bMenu').textContent = app.className==='compact' ? 'Menü' : 'Zum Startbild';
   const dpr = Math.min(2, window.devicePixelRatio||1); K = Math.max(.4, (w-8)/FW) * dpr; cv.width = Math.round(FW*K); cv.height = Math.round(VH*K);
@@ -936,13 +937,14 @@ function bind(){
   window.addEventListener('keyup', e => { const k = map[e.code]; if(k) press(k,false); });
   window.addEventListener('blur', () => { keys.left = keys.right = keys.up = keys.down = false; });
   const hold = (id,k) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); Snd.ensure(); press(k,true); }); const up = () => press(k,false); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up); };
-  hold('#tL','left'); hold('#tR','right'); hold('#tJ','jump');
+  hold('#tJ','jump'); hold('#tJ2','jump');
   /* Spielfeld mit dem Finger (seit 03.12.2026, Mircos Wunsch): Tippen irgendwo aufs Feld hüpft, Wischen nach links oder rechts lenkt.
      Gewischt ist, sobald der Finger WISCH Pixel weit eher waagerecht als senkrecht gewandert ist, dann wird sofort gelenkt und nicht
      erst beim Loslassen. Bleibt der Finger danach liegen, bleibt die Richtung gehalten wie eine gedrückte Pfeiltaste, wischt er zurück,
      dreht sie um. Gehüpft wird beim Loslassen, wenn bis dahin nicht gewischt wurde. Jeder Finger zählt für sich, man kann also mit
      einem Daumen lenken und mit dem anderen hüpfen. Geht genauso mit Maus und Stift. Vorher lenkte ein Tipp ins linke oder rechte
-     Drittel, nur die Mitte hüpfte. Die drei runden Knöpfe unten bleiben. */
+     Drittel, nur die Mitte hüpfte. Seit 03.12.2026 abends gibt es keine Knöpfe mehr im Spielfeld: Links und Rechts sind weg (Lenken geht
+     durch Wischen), dafür je einen Hüpf-Knopf links und rechts außerhalb des Felds in der blauen Fläche. */
   const WISCH = 24, finger = new Map(), pad = R3.ok ? $('#gl') : cv;
   const fingerEnde = (e, tipp) => { const f = finger.get(e.pointerId); if(!f) return; finger.delete(e.pointerId); if(f.dir) press(f.dir<0 ? 'left' : 'right', false); else if(tipp && G.state==='play' && !G.paused) press('jump', true); };
   pad.addEventListener('pointerdown', e => { if(G.state!=='play' || G.paused) return; if(e.pointerType==='mouse' && e.button!==0) return; Snd.ensure(); finger.set(e.pointerId, {x:e.clientX, y:e.clientY, dir:0}); try{ pad.setPointerCapture(e.pointerId); }catch(_){} });
