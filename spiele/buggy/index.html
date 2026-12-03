@@ -936,6 +936,7 @@ function press(k, down){
   else if(k==='jump' && down) jumpAt = G.time;
 }
 function togglePause(){ if(G.state!=='play') return; G.paused = !G.paused; hud(); }
+let tippCheck = () => {};
 function bind(){
   const map = {ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Space:'jump'};
   window.addEventListener('keydown', e => { if(Slots.isOpen() || (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName))) return; const k = map[e.code]; if(k){ if(G.state==='play') e.preventDefault(); if(!e.repeat){ Snd.ensure(); press(k,true); } } else if(e.code==='KeyP') togglePause(); else if(e.code==='Enter' && G.state==='menu'){ Snd.ensure(); SAVE.run ? newGame(SAVE.run) : newGame(null); } else if(e.code==='Enter' && G.state==='over'){ newGame(null); } });
@@ -951,10 +952,16 @@ function bind(){
      einem Daumen lenken und mit dem anderen hüpfen. Geht genauso mit Maus und Stift. Vorher lenkte ein Tipp ins linke oder rechte
      Drittel, nur die Mitte hüpfte. Seit 03.12.2026 abends gibt es keine Knöpfe mehr im Spielfeld: Links und Rechts sind weg (Lenken geht
      durch Wischen), dafür je einen Hüpf-Knopf links und rechts außerhalb des Felds in der blauen Fläche. */
-  const WISCH = 16, finger = new Map(), pad = R3.ok ? $('#gl') : cv;
-  const fingerEnde = (e, tipp) => { const f = finger.get(e.pointerId); if(!f) return; finger.delete(e.pointerId); if(f.dir) press(f.dir<0 ? 'left' : 'right', false); else if(tipp && G.state==='play' && !G.paused) press('jump', true); };
-  pad.addEventListener('pointerdown', e => { if(G.paused || !(G.state==='play' || G.state==='crash' || G.state==='clear')) return; if(e.pointerType==='mouse' && e.button!==0) return; Snd.ensure(); finger.set(e.pointerId, {x:e.clientX, y:e.clientY, dir:0}); try{ pad.setPointerCapture(e.pointerId); }catch(_){} });
-  pad.addEventListener('pointermove', e => { const f = finger.get(e.pointerId); if(!f) return; const dx = e.clientX-f.x; if(Math.abs(dx) < WISCH) return; const d = dx<0 ? -1 : 1; if(d!==f.dir){ if(f.dir) press(f.dir<0 ? 'left' : 'right', false); f.dir = d; press(d<0 ? 'left' : 'right', true); if(e.pointerType==='touch' && navigator.vibrate){ try{ navigator.vibrate(8); }catch(_){} } } f.x = e.clientX; f.y = e.clientY; });
+  /* Tipp oder Wisch? (03.12.2026 spät): Früher wurde erst beim Loslassen gehüpft, und jeder Tipp, bei dem der Daumen 16 Pixel rollte, galt
+     als Wisch und hüpfte gar nicht. Jetzt entscheidet die Zeit: Bewegt sich der Finger in den ersten TIPP_MS Millisekunden nicht WISCH Pixel
+     zur Seite, ist es ein Tipp und der Buggy hüpft sofort, ohne aufs Loslassen zu warten. Wer danach noch weiter zieht, lenkt trotzdem.
+     Geprüft wird das im Bildtakt (tippCheck in frame) und nicht mit einem Wecker, damit bei ruckelndem Bild zuerst die Fingerbewegung zählt. */
+  const WISCH = 16, TIPP_MS = 100, finger = new Map(), pad = R3.ok ? $('#gl') : cv;
+  const hupf = f => { if(f.jumped || f.dir) return; f.jumped = true; if(G.state==='play' && !G.paused) press('jump', true); };
+  tippCheck = () => { if(!finger.size) return; const now = performance.now(); for(const f of finger.values()) if(!f.jumped && !f.dir && now - f.t0 >= TIPP_MS) hupf(f); };
+  const fingerEnde = (e, tipp) => { const f = finger.get(e.pointerId); if(!f) return; finger.delete(e.pointerId); if(f.dir) press(f.dir<0 ? 'left' : 'right', false); else if(tipp) hupf(f); };
+  pad.addEventListener('pointerdown', e => { if(G.paused || !(G.state==='play' || G.state==='crash' || G.state==='clear')) return; if(e.pointerType==='mouse' && e.button!==0) return; Snd.ensure(); const f = {x:e.clientX, y:e.clientY, dir:0, jumped:false, t0:performance.now()}; finger.set(e.pointerId, f); try{ pad.setPointerCapture(e.pointerId); }catch(_){} });
+  pad.addEventListener('pointermove', e => { const f = finger.get(e.pointerId); if(!f) return; const dx = e.clientX-f.x; if(Math.abs(dx) < (f.jumped && !f.dir ? 28 : WISCH)) return; const d = dx<0 ? -1 : 1; if(d!==f.dir){ if(f.dir) press(f.dir<0 ? 'left' : 'right', false); f.dir = d; press(d<0 ? 'left' : 'right', true); if(e.pointerType==='touch' && navigator.vibrate){ try{ navigator.vibrate(8); }catch(_){} } } f.x = e.clientX; f.y = e.clientY; });
   pad.addEventListener('pointerup', e => fingerEnde(e, true));
   pad.addEventListener('pointercancel', e => fingerEnde(e, false));
   $('#bNew').addEventListener('click', () => { Snd.ensure(); newGame(null); });
@@ -981,6 +988,7 @@ let last = 0;
 function frame(now){
   requestAnimationFrame(frame);
   const dt = Math.min(.05, (now-last)/1000 || 0); last = now;
+  tippCheck();
   if(!G.paused){ update(dt/2); update(dt/2); }
   if(R3.ok) R3.draw(dt); else draw(); hudFast();
 }
