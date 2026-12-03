@@ -151,7 +151,7 @@ button{font-family:inherit;color:inherit}
           <button class="btn big2" id="bNew" data-tip="Startet ein neues Spiel bei Level 1 mit 0 Punkten.">Neues Spiel</button>
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b id="slotName" style="font-size:18px;flex:1"></b><button class="btn" id="bSlots" data-tip="Zeigt alle Spielstände. Dort kannst du einen anderen Spielstand wählen, einen neuen anlegen oder einen alten löschen.">Spielstand wechseln</button></div>
         </div>
-        <p id="touchHelp"><b>Am Handy:</b> Wischen nach links oder rechts lenkt. Gehüpft wird mit einem der beiden gelben Knöpfe oder mit einem Tipp aufs Spielfeld.</p>
+        <p id="touchHelp"><b>Am Handy:</b> Wischen nach links oder rechts lenkt. Ein Wisch gilt für die nächste Gabelung, du kannst also schon vorher wischen. Der blaue Pfeil am Buggy zeigt, was gewählt ist. Gehüpft wird mit einem der beiden gelben Knöpfe oder mit einem Tipp aufs Spielfeld.</p>
         <p><b>Tipp:</b> Wer auf einem anderen Auto landet, drückt es platt und bekommt Extrapunkte. Verpasste Fahnen kommen wieder, die Strecke läuft im Kreis.</p>
         <small id="saveInfo">Spielstand wird geladen …</small>
       </div>
@@ -508,7 +508,7 @@ const G = {state:'menu', demo:true, level:1, score:0, lives:3, fuel:100, flags:[
 const keys = {left:false,right:false,up:false,down:false}; let steerBuf = 0, steerAt = -9, jumpAt = -9;
 function newPlayer(){ const e = G.lay.out[0][1][0]; return {R:0, e, t:0, air:false, jt:0, z:0, inv:1.5, dc:e.b-e.a, dead:false}; }
 function startLevel(n){
-  G.lay = genLevel(n); G.level = n; G.flags = new Array(8).fill(false); G.fuel = 100; G.cars = []; G.parts = []; G.pops = []; G.p = newPlayer(); G.combo = 0; G.timer = 0;
+  G.lay = genLevel(n); G.level = n; G.flags = new Array(8).fill(false); G.fuel = 100; G.cars = []; G.parts = []; G.pops = []; G.p = newPlayer(); G.combo = 0; G.timer = 0; steerBuf = 0;
   hud();
 }
 function newGame(run){
@@ -540,7 +540,9 @@ function pickEdge(R, col, prevDc, steer){
   if(steer<0) return outs[0]; if(steer>0) return outs[outs.length-1];
   let best = outs[0], bd = 9; for(const o of outs){ const d = Math.abs((o.b-o.a)-prevDc); if(d<bd){ bd=d; best=o; } } return best;
 }
-function curSteer(){ if(keys.left && !keys.right) return -1; if(keys.right && !keys.left) return 1; return (G.time - steerAt < .8) ? steerBuf : 0; }
+/* Lenkwunsch: Solange eine Richtung gehalten wird, gilt sie. Sonst gilt die zuletzt gewählte Richtung (steerBuf), und zwar bis zur
+   nächsten Gabelung. Früher verfiel sie nach 0,8 Sekunden: Wer am Handy früh wischte und den Finger hob, fuhr dann doch geradeaus. */
+function curSteer(){ if(keys.left && !keys.right) return -1; if(keys.right && !keys.left) return 1; return steerBuf; }
 function flagDist(R, e){ // Reihen bis zur nächsten offenen Fahne auf diesem Ast
   const open = x => x.item && x.item.kind==='flag' && !G.flags[x.item.id];
   if(open(e)) return 0;
@@ -571,12 +573,12 @@ function update(dt){
   if(p.inv>0) p.inv -= dt;
   while(p.t >= 1){
     p.t -= 1; const dc = p.e.b - p.e.a, steer = curSteer(); const ne = pickEdge(p.R+1, p.e.b, dc, steer);
-    if((G.lay.out[lrow(p.R+1)][p.e.b]||[]).length>1 && steer!==0 && !(keys.left||keys.right)) steerAt = -9;
+    if((G.lay.out[lrow(p.R+1)][p.e.b]||[]).length>1 && steer!==0){ steerBuf = 0; steerAt = -9; }
     p.R++; p.t *= elen(p.e)/elen(ne); p.e = ne; p.dc = ne.b-ne.a;
     if(!G.demo) addScore(10);
   }
   // Hüpfen
-  if(!p.air && G.time - jumpAt < .18){ jumpAt = -9; jump(); }
+  if(!p.air && G.time - jumpAt < .26){ jumpAt = -9; jump(); }
   if(p.air){ p.jt += dt; const JD = .6, f = p.jt/JD; p.z = 4*48*f*(1-f); if(f>=1){ p.air = false; p.z = 0; land(); } }
   const me = ppos();
   // Lücke in der Brücke
@@ -614,7 +616,7 @@ function land(){
 }
 function addScore(n){ G.score += n; if(G.score >= G.nextLife){ G.nextLife += 50000; G.lives++; Snd.play('life'); const me = ppos(); pop('Extra-Buggy!', me.x, me.y-50, '#ffd23f', 24); } scoreDirty = true; }
 function die(why){
-  const me = ppos(); G.dbg = {why, t:G.p.t, air:G.p.air, z:G.p.z, cars:G.cars.filter(c=>!c.flat).map(c=>({type:c.type,dir:c.dir,dx:Math.round(ex(c.e,c.t)-me.x),dy:Math.round(ey(c.R,c.t)-me.y)})).filter(c=>Math.abs(c.dy)<200)}; G.lives--; G.p.dead = true; G.state = 'crash'; G.timer = 1.3; G.combo = 0;
+  const me = ppos(); G.dbg = {why, t:G.p.t, air:G.p.air, z:G.p.z, cars:G.cars.filter(c=>!c.flat).map(c=>({type:c.type,dir:c.dir,dx:Math.round(ex(c.e,c.t)-me.x),dy:Math.round(ey(c.R,c.t)-me.y)})).filter(c=>Math.abs(c.dy)<200)}; G.lives--; G.p.dead = true; G.state = 'crash'; G.timer = 1.3; G.combo = 0; steerBuf = 0;
   if(why==='splash'){ Snd.play('splash'); burst(me.x,me.y,'#bfe9ff',26); burst(me.x,me.y,'#ffffff',12); pop('Platsch!', me.x, me.y-40, '#fff', 26); }
   else if(why==='fuel'){ Snd.play('over'); pop('Tank leer!', me.x, me.y-40, '#fff', 26); G.fuel = 60; }
   else { Snd.play('crash'); burst(me.x,me.y,'#ff8a1f',22); burst(me.x,me.y,'#ffd23f',14); burst(me.x,me.y,INK,8); pop('Rumms!', me.x, me.y-40, '#fff', 26); }
@@ -703,7 +705,7 @@ function init3D(){
   const cans = inst(merge([[box(.5, .6, .28), 0x2f6bff, TM(0, .3, 0)], [box(.2, .12, .2), 0xffffff, TM(-.1, .66, 0)], [box(.52, .14, .3), 0xffffff, TM(0, .3, 0)], [box(.1, .2, .3), 0xffd23f, TM(.14, .68, 0)]]), lam, 16);
   const signs = inst(merge([[cyl(.05, .05, 1, 6), 0x8d99ae, TM(0, .5, 0)], [box(.62, .62, .06), 0xffd23f, TM(0, 1.25, 0, 1, 1, 1, 0, 0, Math.PI/4)], [box(.7, .7, .04), 0x1b1f3b, TM(0, 1.25, -.02, 1, 1, 1, 0, 0, Math.PI/4)], [box(.09, .3, .04), 0x1b1f3b, TM(0, 1.32, .04)], [box(.09, .09, .04), 0x1b1f3b, TM(0, 1.08, .04)]]), lam, 12);
   const arrow = new T.Shape(); [[-.36,-.22],[0,.14],[.36,-.22],[.36,-.02],[0,.34],[-.36,-.02]].forEach(([x,y], i) => i ? arrow.lineTo(x, y) : arrow.moveTo(x, y));
-  const arrowsOut = inst(new T.ShapeGeometry(arrow).rotateX(-Math.PI/2), basic(0x1b1f3b), 6), arrowsIn = inst(new T.ShapeGeometry(arrow).rotateX(-Math.PI/2), basic(0x2f6bff), 6);
+  const arrowsOut = inst(new T.ShapeGeometry(arrow).rotateX(-Math.PI/2), basic(0x1b1f3b), 8), arrowsIn = inst(new T.ShapeGeometry(arrow).rotateX(-Math.PI/2), basic(0x2f6bff), 8), pickArrow = inst(new T.ShapeGeometry(arrow).rotateX(-Math.PI/2), basic(0xffd23f), 1), pickOut = inst(new T.ShapeGeometry(arrow).rotateX(-Math.PI/2), basic(0x1b1f3b), 1);
   const hintTex = tex(64, 64, c => { c.beginPath(); c.arc(32, 32, 28, 0, 7); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 5; c.strokeStyle = INK; c.stroke(); c.fillStyle = INK; c.fillRect(22, 16, 5, 34); c.beginPath(); c.moveTo(27, 16); c.lineTo(48, 25); c.lineTo(27, 34); c.closePath(); c.fillStyle = '#ff4d6d'; c.fill(); c.lineWidth = 3; c.stroke(); });
   const hints = [0, 1, 2].map(() => { const s = new T.Sprite(new T.SpriteMaterial({map:hintTex, depthTest:false, transparent:true})); s.scale.set(.9, .9, 1); s.visible = false; s.renderOrder = 5; scene.add(s); return s; });
   /* --- Fahrzeuge --- */
@@ -777,6 +779,8 @@ function init3D(){
         for(const o of outs){ const ang = Math.atan2((o.b - o.a)*CX, RY);
           if(o === ch) for(let i=0; i<3; i++){ const q = .2 + i*.16 + ((t*1.2) % .16), x = EX(o, q), z = EZ(p.R + 1, q); put(arrowsOut, an, x, .075, z, 1.3, 1, 1.3, 0, -ang); put(arrowsIn, an++, x, .09, z, 1, 1, 1, 0, -ang); }
           if(!G.demo && hm < Infinity && hd.get(o) === hm && hn < 3){ const h = hints[hn++]; h.visible = true; h.position.set(EX(o, .55) + (o === outs[0] ? -.95 : .95), 1.1 + Math.sin(t*5)*.08, EZ(p.R + 1, .55)); } } } }
+    // Vorgemerkte Richtung als Pfeil neben dem Buggy, damit man sieht, dass der Wisch angekommen ist
+    const ps = G.demo || p.dead ? 0 : curSteer(); pickArrow.count = pickOut.count = 0; if(ps){ const ay = p.z*SC*1.7 + 1.3, ax = px + ps*(1.35 + Math.sin(t*9)*.1); put(pickOut, 0, ax, ay, pz, 2.7, 1, 2.7, 0, -ps*Math.PI/2); put(pickArrow, 0, ax, ay + .04, pz, 2.1, 1, 2.1, 0, -ps*Math.PI/2); pickArrow.count = pickOut.count = 1; } done(pickArrow); done(pickOut);
     arrowsOut.count = arrowsIn.count = an;
     // Autos und Buggy
     for(const k in carMesh) carMesh[k].count = 0;
@@ -902,6 +906,7 @@ function draw(){
     const ang = Math.atan2((p.e.b-p.e.a)*CX, RY), sx = me.x, sy = me.y-cam;
     ctx.fillStyle = 'rgba(27,31,59,' + (.3 - p.z*.003) + ')'; ctx.beginPath(); ctx.ellipse(sx+3+p.z*.15, sy+5+p.z*.1, 19-p.z*.08, 23-p.z*.1, ang, 0, 6.2832); ctx.fill();
     ctx.save(); ctx.translate(sx, sy - p.z); ctx.rotate(ang); const s = 1 + p.z/110; ctx.scale(s,s); drawCar('buggy'); ctx.restore();
+    const ps = curSteer(); if(ps && !G.demo){ ctx.save(); ctx.translate(sx + ps*34, sy - p.z); ctx.rotate(ps*Math.PI/2); ctx.beginPath(); ctx.moveTo(-10,6); ctx.lineTo(0,-6); ctx.lineTo(10,6); ctx.strokeStyle = INK; ctx.lineWidth = 8; ctx.stroke(); ctx.strokeStyle = '#2f6bff'; ctx.lineWidth = 4; ctx.stroke(); ctx.restore(); }
   }
   // Teilchen und Texte
   for(const q of G.parts){ ctx.globalAlpha = Math.max(0,q.life/q.max); ctx.fillStyle = q.c; ctx.fillRect(q.x-q.s/2, q.y-cam-q.s/2, q.s, q.s); } ctx.globalAlpha = 1;
@@ -939,16 +944,17 @@ function bind(){
   const hold = (id,k) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); Snd.ensure(); press(k,true); }); const up = () => press(k,false); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up); };
   hold('#tJ','jump'); hold('#tJ2','jump');
   /* Spielfeld mit dem Finger (seit 03.12.2026, Mircos Wunsch): Tippen irgendwo aufs Feld hüpft, Wischen nach links oder rechts lenkt.
-     Gewischt ist, sobald der Finger WISCH Pixel weit eher waagerecht als senkrecht gewandert ist, dann wird sofort gelenkt und nicht
+     Gewischt ist, sobald der Finger WISCH Pixel weit nach links oder rechts gewandert ist (auch schräg, hoch und runter zählt nicht mit;
+     bis 03.12.2026 abends galten 24 Pixel und nur eher waagerechte Wische, schräge Daumenwische gingen verloren), dann wird sofort gelenkt und nicht
      erst beim Loslassen. Bleibt der Finger danach liegen, bleibt die Richtung gehalten wie eine gedrückte Pfeiltaste, wischt er zurück,
      dreht sie um. Gehüpft wird beim Loslassen, wenn bis dahin nicht gewischt wurde. Jeder Finger zählt für sich, man kann also mit
      einem Daumen lenken und mit dem anderen hüpfen. Geht genauso mit Maus und Stift. Vorher lenkte ein Tipp ins linke oder rechte
      Drittel, nur die Mitte hüpfte. Seit 03.12.2026 abends gibt es keine Knöpfe mehr im Spielfeld: Links und Rechts sind weg (Lenken geht
      durch Wischen), dafür je einen Hüpf-Knopf links und rechts außerhalb des Felds in der blauen Fläche. */
-  const WISCH = 24, finger = new Map(), pad = R3.ok ? $('#gl') : cv;
+  const WISCH = 16, finger = new Map(), pad = R3.ok ? $('#gl') : cv;
   const fingerEnde = (e, tipp) => { const f = finger.get(e.pointerId); if(!f) return; finger.delete(e.pointerId); if(f.dir) press(f.dir<0 ? 'left' : 'right', false); else if(tipp && G.state==='play' && !G.paused) press('jump', true); };
-  pad.addEventListener('pointerdown', e => { if(G.state!=='play' || G.paused) return; if(e.pointerType==='mouse' && e.button!==0) return; Snd.ensure(); finger.set(e.pointerId, {x:e.clientX, y:e.clientY, dir:0}); try{ pad.setPointerCapture(e.pointerId); }catch(_){} });
-  pad.addEventListener('pointermove', e => { const f = finger.get(e.pointerId); if(!f) return; const dx = e.clientX-f.x, dy = e.clientY-f.y; if(Math.abs(dx) < WISCH || Math.abs(dx) <= Math.abs(dy)) return; const d = dx<0 ? -1 : 1; if(d!==f.dir){ if(f.dir) press(f.dir<0 ? 'left' : 'right', false); f.dir = d; press(d<0 ? 'left' : 'right', true); } f.x = e.clientX; f.y = e.clientY; });
+  pad.addEventListener('pointerdown', e => { if(G.paused || !(G.state==='play' || G.state==='crash' || G.state==='clear')) return; if(e.pointerType==='mouse' && e.button!==0) return; Snd.ensure(); finger.set(e.pointerId, {x:e.clientX, y:e.clientY, dir:0}); try{ pad.setPointerCapture(e.pointerId); }catch(_){} });
+  pad.addEventListener('pointermove', e => { const f = finger.get(e.pointerId); if(!f) return; const dx = e.clientX-f.x; if(Math.abs(dx) < WISCH) return; const d = dx<0 ? -1 : 1; if(d!==f.dir){ if(f.dir) press(f.dir<0 ? 'left' : 'right', false); f.dir = d; press(d<0 ? 'left' : 'right', true); if(e.pointerType==='touch' && navigator.vibrate){ try{ navigator.vibrate(8); }catch(_){} } } f.x = e.clientX; f.y = e.clientY; });
   pad.addEventListener('pointerup', e => fingerEnde(e, true));
   pad.addEventListener('pointercancel', e => fingerEnde(e, false));
   $('#bNew').addEventListener('click', () => { Snd.ensure(); newGame(null); });
@@ -983,7 +989,7 @@ if(!/[?&]2d\b/.test(location.search)) init3D();
 bind(); fit(); buildMenu(); hud();
 Slots.boot();
 requestAnimationFrame(frame);
-window.__bg = {G, Slots, SAVE:() => SAVE, genLevel, newGame, update, press, toMenu, flagDist, ppos, pickEdge, R3};
+window.__bg = {steer:() => curSteer(), G, Slots, SAVE:() => SAVE, genLevel, newGame, update, press, toMenu, flagDist, ppos, pickEdge, R3};
 })();
 </script>
 </body>
