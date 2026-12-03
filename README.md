@@ -7,13 +7,15 @@ Diese Seite ist öffentlich. Hier liegen zwei Dinge:
    ihrer Signatur, keine Daten und nichts Geheimes. Die leere Datei `.nojekyll` sorgt dafür, dass GitHub Pages den Ordner mit dem
    Punkt am Anfang ausliefert.
 
-2. `spiele/`: Sechs Browser-Spiele ohne Anmeldung, erreichbar unter `https://pippomirco.github.io/spiele/`.
+2. `spiele/`: Acht Browser-Spiele ohne Anmeldung, erreichbar unter `https://pippomirco.github.io/spiele/`.
    - `spiele/tower-defense/` Klötzchenburg Tower Defense (Three.js ist in die Datei eingebaut, es wird nichts nachgeladen außer der Schrift)
    - `spiele/buggy/` Buggy Bergauf (seit 03.12.2026 in 3D, schräg von oben; Three.js ist in die Datei eingebaut)
    - `spiele/schach/` Schach gegen den Computer
    - `spiele/farbregen/` Farbregen (fallende bunte Steine, volle Reihen verschwinden)
    - `spiele/gartenwache/` Gartenwache (Bahnen-Verteidigung: Pflanzen gegen Zombies, Sonnen sammeln, 20 Level und Endlos-Garten)
    - `spiele/wasserschlacht/` Wasserschlacht (Laufspiel in 3D: Bande mit Wasserpistolen, Tore mit Plus, Minus und Mal, Endgegner, Werkstatt; Three.js ist in die Datei eingebaut)
+   - `spiele/rauswurf/` Rauswurf (Würfel-Brettspiel für zwei bis vier auf einem 3D-Brett: vier Figuren ins Ziel bringen, andere rauswerfen; je Farbe Mensch, Computer oder aus; die laufende Partie wird gespeichert; braucht WebGL, Three.js ist in die Datei eingebaut)
+   - `spiele/huepfwelt/` Hüpfwelt (Jump and Run in 2D: Fuchs Finn, vier Welten, 12 Level aus Bausteinen, Edelsteine, drei Kristalle je Level, Fahnen als Rücksetzpunkte; am Handy Knöpfe unter oder neben dem Feld)
    Jedes Spiel ist eine einzige `index.html` plus Symbol und `manifest.webmanifest` (damit es sich als App auf den
    Startbildschirm legen lässt). Jedes Spiel hat Spielstände mit Namen (anlegen, wählen, löschen). Sie liegen im Browser des
    jeweiligen Geräts (localStorage) und werden zusätzlich online abgeglichen, damit sie auf jedem Gerät auftauchen.
@@ -22,6 +24,8 @@ Diese Seite ist öffentlich. Hier liegen zwei Dinge:
    Skript-Eigenschaften und greift auf nichts anderes zu. Die Adresse steht in jeder Spieldatei bei `cloud:{url:...}`.
    Das Skript kennt die Spiele über die Liste `GAMES`. Ein neues Spiel muss dort eingetragen und das Skript neu bereitgestellt
    werden (gleiche Adresse, neue Version), sonst speichert das Spiel nur auf dem jeweiligen Gerät.
+   Stand 03.12.2026: Gartenwache, Wasserschlacht, Rauswurf und Hüpfwelt warten noch auf diese neue Bereitstellung
+   (`gartenwache`, `wasserschlacht`, `rauswurf`, `huepfwelt` in `GAMES`) und speichern bis dahin nur auf dem jeweiligen Gerät.
    Ohne Verbindung spielen die Spiele mit dem lokalen Stand weiter und tragen ihn später nach.
    Buggy Bergauf und Wasserschlacht zeigen die Welt in 3D. Kann ein Gerät kein WebGL, schalten sie von selbst auf die einfache
    2D-Ansicht um; mit `?2d` hinter der Adresse lässt sich die 2D-Ansicht zum Vergleich erzwingen.
