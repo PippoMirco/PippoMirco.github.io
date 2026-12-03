@@ -410,7 +410,7 @@ function makeSlots(o){
 function freshSave(){ return {v:1, t:0, unlocked:1, stars:[0,0,0], run:null, sound:true}; }
 function normSave(d){ const f = freshSave(); if(d && typeof d==='object'){ f.unlocked = Math.min(MAPS.length, Math.max(1, (d.unlocked|0) || 1)); f.stars = [0,1,2].map(i => Math.min(3, Math.max(0, ((d.stars||[])[i])|0))); f.run = (d.run && typeof d.run==='object' && MAPS[d.run.map] && Array.isArray(d.run.towers)) ? d.run : null; f.sound = d.sound !== false; } return f; }
 let SAVE = freshSave();
-const Slots = makeSlots({key:'kloetzchenburg-slots-v2', oldKey:'kloetzchenburg-v1', title:'Klötzchenburg', siblings:['kloetzchenburg-slots-v2','buggy-bergauf-slots-v2','schach-slots-v2'], fresh:freshSave,
+const Slots = makeSlots({key:'kloetzchenburg-slots-v2', oldKey:'kloetzchenburg-v1', title:'Klötzchenburg', siblings:['kloetzchenburg-slots-v2','buggy-bergauf-slots-v2','schach-slots-v2','farbregen-slots-v2'], fresh:freshSave,
   summary: d => { const n = normSave(d); return [n.run ? MAPS[n.run.map].name + ', Welle ' + (n.run.wave+1) + ' von ' + WAVES : 'Kein laufendes Spiel', n.unlocked + ' von 3 Karten frei, ' + n.stars.reduce((a,b) => a+b, 0) + ' von 9 Sternen']; },
   enter: d => { SAVE = normSave(d); enterSlot(); }, idle: () => S.mode==='menu', info: () => saveInfo() });
 function persist(){ Slots.commit(SAVE); }

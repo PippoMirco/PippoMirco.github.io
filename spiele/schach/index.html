@@ -599,7 +599,7 @@ function makeSlots(o){
 function freshSave(){ return {v:1, t:0, game:null, stats:{w:0,d:0,l:0}, sound:true, pref:{color:'w', level:2}}; }
 function normSave(d){ const f = freshSave(); if(d && typeof d==='object'){ if(d.game && Array.isArray(d.game.moves)) f.game = d.game; const st = d.stats||{}; f.stats = {w:Math.max(0,st.w|0), d:Math.max(0,st.d|0), l:Math.max(0,st.l|0)}; f.sound = d.sound !== false; const pr = d.pref||{}; f.pref = {color:['w','b','r'].includes(pr.color) ? pr.color : 'w', level:Math.min(5, Math.max(1, (pr.level|0)||2))}; } return f; }
 let SAVE = freshSave();
-const Slots = makeSlots({key:'schach-slots-v2', oldKey:'schach-v1', title:'Schach', siblings:['kloetzchenburg-slots-v2','buggy-bergauf-slots-v2','schach-slots-v2'], fresh:freshSave,
+const Slots = makeSlots({key:'schach-slots-v2', oldKey:'schach-v1', title:'Schach', siblings:['kloetzchenburg-slots-v2','buggy-bergauf-slots-v2','schach-slots-v2','farbregen-slots-v2'], fresh:freshSave,
   summary: d => { const n = normSave(d), g = n.game, S = n.stats; const running = g && g.moves.length && !g.counted; return [running ? 'Partie läuft, ' + Math.ceil(g.moves.length/2) + (Math.ceil(g.moves.length/2)===1 ? ' Zug' : ' Züge') + ' gespielt, Stufe ' + (g.level||2) : 'Keine laufende Partie', 'Bilanz: ' + S.w + (S.w===1 ? ' Sieg' : ' Siege') + ', ' + S.d + ' Remis, ' + S.l + (S.l===1 ? ' Niederlage' : ' Niederlagen')]; },
   enter: d => { SAVE = normSave(d); enterSlot(); }, idle: () => true, info: () => renderSide() });
 function persist(){ SAVE.game = {moves:G.moves.slice(), human:G.human, level:G.level, counted:G.counted, resigned:G.resigned, flip:G.flip}; Slots.commit(SAVE); }

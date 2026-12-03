@@ -309,7 +309,7 @@ function makeSlots(o){
 function freshSave(){ return {v:1, t:0, bestScore:0, bestLevel:1, run:null, sound:true}; }
 function normSave(d){ const f = freshSave(); if(d && typeof d==='object'){ f.bestScore = Math.max(0, +d.bestScore||0); f.bestLevel = Math.max(1, (d.bestLevel|0)||1); f.run = (d.run && d.run.level>=1) ? {level:d.run.level|0, score:Math.max(0,+d.run.score||0), lives:Math.max(1,(d.run.lives|0)||3)} : null; f.sound = d.sound !== false; } return f; }
 let SAVE = freshSave();
-const Slots = makeSlots({key:'buggy-bergauf-slots-v2', oldKey:'buggy-bergauf-v1', title:'Buggy Bergauf', siblings:['kloetzchenburg-slots-v2','buggy-bergauf-slots-v2','schach-slots-v2'], fresh:freshSave,
+const Slots = makeSlots({key:'buggy-bergauf-slots-v2', oldKey:'buggy-bergauf-v1', title:'Buggy Bergauf', siblings:['kloetzchenburg-slots-v2','buggy-bergauf-slots-v2','schach-slots-v2','farbregen-slots-v2'], fresh:freshSave,
   summary: d => { const n = normSave(d); return [n.run ? 'Unterwegs in Level ' + n.run.level + ' mit ' + n.run.score.toLocaleString('de-DE') + ' Punkten' : 'Kein laufendes Spiel', 'Rekord: ' + n.bestScore.toLocaleString('de-DE') + ' Punkte, bestes Level ' + n.bestLevel]; },
   enter: d => { SAVE = normSave(d); toMenu(); }, idle: () => G.state==='menu', info: () => buildMenu() });
 const persist = () => Slots.commit(SAVE);
