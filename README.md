@@ -25,9 +25,8 @@ Diese Seite ist öffentlich. Hier liegen zwei Dinge:
    Skript-Eigenschaften und greift auf nichts anderes zu. Die Adresse steht in jeder Spieldatei bei `cloud:{url:...}`.
    Das Skript kennt die Spiele über die Liste `GAMES`. Ein neues Spiel muss dort eingetragen und das Skript neu bereitgestellt
    werden (gleiche Adresse, neue Version), sonst speichert das Spiel nur auf dem jeweiligen Gerät.
-   Stand 03.12.2026: Gartenwache, Wasserschlacht, Rauswurf und Hüpfwelt warten noch auf diese neue Bereitstellung
-   (`gartenwache`, `wasserschlacht`, `rauswurf`, `huepfwelt` in `GAMES`) und speichern bis dahin nur auf dem jeweiligen Gerät.
-   Nachbarn in Not (`nachbarn`) kam am 04.12.2026 dazu und braucht denselben Eintrag.
+   Stand 04.12.2026: Version 2 des Skripts ist bereitgestellt, in `GAMES` stehen alle neun Spiele (`kloetzchenburg`, `buggy`, `schach`,
+   `farbregen`, `gartenwache`, `wasserschlacht`, `rauswurf`, `huepfwelt`, `nachbarn`).
    Ohne Verbindung spielen die Spiele mit dem lokalen Stand weiter und tragen ihn später nach.
    Buggy Bergauf und Wasserschlacht zeigen die Welt in 3D. Kann ein Gerät kein WebGL, schalten sie von selbst auf die einfache
    2D-Ansicht um; mit `?2d` hinter der Adresse lässt sich die 2D-Ansicht zum Vergleich erzwingen.
