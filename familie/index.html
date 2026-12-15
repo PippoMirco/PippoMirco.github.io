@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Familien-Web-App, seit v928 (15.12.2026). Quelle im privaten Repo google-dashboard unter web/familie/,
+     veröffentlicht im öffentlichen Repo PippoMirco.github.io unter familie/ (node pruefung/web/verteilen.js).
+     Diese Seite enthält keine Daten, keine Geheimnisse und keine Adresse des Dashboards oder Briefkastens.
+     Die Adresse des Briefkastens kommt mit dem Einrichtungslink (hinter dem #) und bleibt verschlüsselt auf dem Gerät. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f5f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14171c" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Familie">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Familie</title>
+<style>
+:root {
+  --grund: #f3f5f9; --blatt: #ffffff; --karte: #eef2f8; --schrift: #1b1f24; --gedimmt: #5d6672; --linie: #dde3ec;
+  --blau: #0072b2; --blau-hell: #e3f0fa; --orange: #b35f00; --orange-hell: #fff1dc; --gelb: #e69f00;
+  --schatten: 0 1px 3px rgba(20, 30, 50, .08), 0 4px 14px rgba(20, 30, 50, .06);
+  --oben: env(safe-area-inset-top, 0px); --unten: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --grund: #14171c; --blatt: #1d2128; --karte: #262b33; --schrift: #e9edf2; --gedimmt: #a3acb8; --linie: #333a44;
+    --blau: #56b4e9; --blau-hell: #1f3443; --orange: #f0b14a; --orange-hell: #3b2c14;
+    --schatten: 0 1px 3px rgba(0, 0, 0, .4);
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--grund); color: var(--schrift); }
+body { font: 17px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; min-height: 100vh; overscroll-behavior-y: contain; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+input, textarea, select { font: inherit; font-size: 17px; color: var(--schrift); }
+.versteckt { display: none !important; }
+
+header { position: sticky; top: 0; z-index: 5; background: var(--grund); padding: calc(var(--oben) + 10px) 16px 8px; }
+.kopf { display: flex; align-items: center; gap: 8px; }
+.kopf h1 { font-size: 26px; margin: 0; flex: 1; font-weight: 700; }
+.rund { width: 42px; height: 42px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 20px; background: var(--blatt); box-shadow: var(--schatten); }
+.chips { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; }
+.chip { padding: 7px 14px; border-radius: 999px; background: var(--blatt); border: 1px solid var(--linie); font-size: 15px; white-space: nowrap; }
+.chip.an { background: var(--blau); color: #fff; border-color: var(--blau); }
+@media (prefers-color-scheme: dark) { .chip.an { color: #0b1a24; } }
+
+main { padding: 0 12px calc(var(--unten) + 96px); max-width: 640px; margin: 0 auto; }
+.meldung { margin: 8px 4px; padding: 10px 14px; border-radius: 14px; font-size: 15px; }
+.meldung.warn { background: var(--orange-hell); color: var(--schrift); border: 1px solid var(--gelb); }
+.meldung.grau { color: var(--gedimmt); background: transparent; padding: 4px 6px; }
+.meldung button { text-decoration: underline; color: var(--blau); padding: 0; }
+
+.eingabe { display: flex; gap: 8px; margin: 6px 0 10px; }
+.eingabe input { flex: 1; min-width: 0; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--linie); background: var(--blatt); }
+.eingabe button { padding: 0 16px; border-radius: 14px; background: var(--blau); color: #fff; font-weight: 600; min-width: 48px; }
+@media (prefers-color-scheme: dark) { .eingabe button { color: #0b1a24; } }
+.eingabe button.zweit { background: var(--blatt); color: var(--blau); border: 1px solid var(--linie); }
+
+.gruppe { margin: 14px 4px 6px; font-size: 14px; font-weight: 700; color: var(--gedimmt); text-transform: uppercase; letter-spacing: .04em; display: flex; justify-content: space-between; }
+.gruppe.warn { color: var(--orange); }
+.blatt { background: var(--blatt); border-radius: 18px; box-shadow: var(--schatten); overflow: hidden; }
+.zeile { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-top: 1px solid var(--linie); min-height: 54px; }
+.zeile:first-child { border-top: 0; }
+.kreis { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--gedimmt); display: inline-flex; align-items: center; justify-content: center; font-size: 16px; color: #fff; }
+.kreis.voll { background: var(--blau); border-color: var(--blau); }
+.text { flex: 1; min-width: 0; text-align: left; padding: 2px 0; }
+.titel { display: block; overflow-wrap: anywhere; }
+.erledigt .titel { text-decoration: line-through; color: var(--gedimmt); }
+.meta { display: block; font-size: 14px; color: var(--gedimmt); margin-top: 1px; }
+.meta .spaet { color: var(--orange); font-weight: 600; }
+.wer { display: inline-block; font-size: 12px; padding: 1px 7px; border-radius: 999px; background: var(--karte); margin-left: 4px; }
+.klein { flex: none; width: 36px; height: 36px; border-radius: 50%; font-size: 16px; color: var(--gedimmt); }
+.leer { padding: 22px 16px; text-align: center; color: var(--gedimmt); }
+.wartet { opacity: .62; }
+.oft { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; }
+.oft button { padding: 8px 12px; border-radius: 999px; background: var(--karte); font-size: 15px; }
+details.klapp > summary { list-style: none; cursor: pointer; }
+details.klapp > summary::-webkit-details-marker { display: none; }
+
+nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; justify-content: center; gap: 8px; padding: 8px 12px calc(var(--unten) + 8px); background: var(--blatt); border-top: 1px solid var(--linie); }
+nav button { flex: 1; max-width: 260px; padding: 8px 6px; border-radius: 14px; font-size: 15px; display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--gedimmt); }
+nav button .sym { font-size: 22px; }
+nav button.an { background: var(--blau-hell); color: var(--blau); font-weight: 700; }
+.zahl { font-size: 12px; background: var(--orange); color: #fff; border-radius: 999px; padding: 0 6px; margin-left: 4px; }
+@media (prefers-color-scheme: dark) { .zahl { color: #1d1300; } }
+
+.decke { position: fixed; inset: 0; z-index: 20; background: rgba(10, 15, 25, .42); display: flex; align-items: flex-end; justify-content: center; }
+.fenster { background: var(--blatt); width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto; border-radius: 22px 22px 0 0; padding: 18px 16px calc(var(--unten) + 18px); }
+.fenster h2 { margin: 0 0 12px; font-size: 21px; }
+.feld { display: block; margin: 10px 0; }
+.feld > span { display: block; font-size: 14px; color: var(--gedimmt); margin-bottom: 4px; }
+.feld input, .feld textarea, .feld select { width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--linie); background: var(--grund); }
+.feld textarea { min-height: 90px; resize: vertical; }
+.reihe { display: flex; gap: 8px; flex-wrap: wrap; }
+.reihe > * { flex: 1; }
+.wahl { padding: 10px 8px; border-radius: 12px; border: 1px solid var(--linie); background: var(--grund); font-size: 15px; }
+.wahl.an { background: var(--blau); color: #fff; border-color: var(--blau); }
+@media (prefers-color-scheme: dark) { .wahl.an { color: #0b1a24; } }
+.knopf { padding: 13px 14px; border-radius: 14px; font-weight: 600; background: var(--karte); }
+.knopf.haupt { background: var(--blau); color: #fff; }
+@media (prefers-color-scheme: dark) { .knopf.haupt { color: #0b1a24; } }
+.knopf.vorsicht { color: var(--orange); }
+.hinweis { font-size: 14px; color: var(--gedimmt); margin: 6px 0; }
+.anh a { color: var(--blau); display: block; padding: 4px 0; overflow-wrap: anywhere; }
+
+.start { max-width: 520px; margin: 0 auto; padding: calc(var(--oben) + 40px) 22px 40px; }
+.start h1 { font-size: 28px; margin: 0 0 6px; }
+.start .gross { font-size: 54px; font-weight: 800; letter-spacing: .16em; text-align: center; margin: 18px 0; color: var(--blau); }
+.start ol { padding-left: 22px; }
+.start li { margin: 8px 0; }
+.start .knopf { display: block; width: 100%; margin: 10px 0; }
+</style>
+</head>
+<body>
+<div id="start" class="start versteckt"></div>
+
+<div id="app" class="versteckt">
+  <header>
+    <div class="kopf">
+      <h1 id="titel">Aufgaben</h1>
+      <button class="rund" id="neuLaden" type="button" title="Neu laden: holt den neuesten Stand vom Dashboard. Ändert nichts." aria-label="Neu laden">↻</button>
+    </div>
+    <div class="chips" id="filter">
+      <button class="chip" type="button" data-filter="alle" title="Alle offenen Aufgaben zeigen, für dich, für den anderen und für beide.">Alle</button>
+      <button class="chip" type="button" data-filter="meine" title="Nur Aufgaben für dich und für euch beide zeigen.">Meine</button>
+      <button class="chip" type="button" data-filter="andere" id="filterAndere" title="Nur Aufgaben für die andere Person zeigen.">Mirco</button>
+    </div>
+  </header>
+  <main>
+    <div id="meldungen"></div>
+    <section id="seiteAufgaben">
+      <form class="eingabe" id="formAufgabe" autocomplete="off">
+        <input id="neueAufgabe" type="text" placeholder="Neue Aufgabe für beide …" enterkeyhint="done" aria-label="Neue Aufgabe">
+        <button type="submit" title="Legt die Aufgabe für euch beide ohne Datum an. Für Datum oder Person den Knopf daneben nehmen." aria-label="Aufgabe anlegen">＋</button>
+        <button type="button" class="zweit" id="aufgabeMehr" title="Öffnet das Fenster für eine neue Aufgabe mit Datum, Uhrzeit, Person und Notiz." aria-label="Neue Aufgabe mit Einzelheiten">…</button>
+      </form>
+      <div id="listeAufgaben"></div>
+    </section>
+    <section id="seiteEinkauf" class="versteckt">
+      <form class="eingabe" id="formEinkauf" autocomplete="off">
+        <input id="neuerArtikel" type="text" placeholder="Was brauchen wir? (auch „Milch, Brot und Eier“)" enterkeyhint="done" aria-label="Neuer Artikel">
+        <button type="submit" title="Setzt den Artikel auf die Einkaufsliste. Mehrere gehen auf einmal, mit Komma oder „und“." aria-label="Auf die Liste">＋</button>
+      </form>
+      <div id="listeEinkauf"></div>
+    </section>
+  </main>
+  <nav>
+    <button type="button" id="navAufgaben" class="an" title="Zur Seite Aufgaben wechseln."><span class="sym">✅</span><span>Aufgaben<span class="zahl versteckt" id="zahlAufgaben"></span></span></button>
+    <button type="button" id="navEinkauf" title="Zur Einkaufsliste wechseln."><span class="sym">🛒</span><span>Einkauf<span class="zahl versteckt" id="zahlEinkauf"></span></span></button>
+  </nav>
+</div>
+
+<script>
+'use strict';
+/* ======================================================================
+   Familien-Web-App. Aufbau wie die Android-App (Lager, Ausgang, Vorgriff):
+   - Stand: der letzte Stand vom Dashboard (Aufgaben, Einkauf), verschlüsselt im Gerät.
+   - Ausgang: jede Eingabe wartet dort, bis das Dashboard sie angenommen hat (auch ohne Netz).
+   - Vorgriff: angezeigt wird immer Stand plus alle wartenden Eingaben, also sofort.
+   Gültig ist immer, was im Dashboard steht. Gemeldet wird nur, was nicht geht.
+   ====================================================================== */
+var FASSUNG = '9c425e0269ce';
+
+/* ---------- Speicher: IndexedDB, Werte mit AES-GCM verschlüsselt (Schlüssel nicht auslesbar) ---------- */
+var Speicher = (function () {
+  var dbVersprechen = null, schluesselVersprechen = null, notfall = {};
+  function db() {
+    if (dbVersprechen) return dbVersprechen;
+    dbVersprechen = new Promise(function (ok, nein) {
+      try {
+        var r = indexedDB.open('familie-web', 1);
+        r.onupgradeneeded = function () { r.result.createObjectStore('kv'); };
+        r.onsuccess = function () { ok(r.result); };
+        r.onerror = function () { nein(r.error); };
+      } catch (e) { nein(e); }
+    });
+    return dbVersprechen;
+  }
+  function roh(art, schl, wert) {
+    return db().then(function (d) {
+      return new Promise(function (ok, nein) {
+        var t = d.transaction('kv', art === 'get' ? 'readonly' : 'readwrite'), s = t.objectStore('kv');
+        var r = art === 'get' ? s.get(schl) : (art === 'del' ? s.delete(schl) : s.put(wert, schl));
+        r.onsuccess = function () { ok(r.result); };
+        r.onerror = function () { nein(r.error); };
+      });
+    });
+  }
+  function schluessel() {
+    if (schluesselVersprechen) return schluesselVersprechen;
+    schluesselVersprechen = roh('get', '_schluessel').then(function (k) {
+      if (k) return k;
+      return crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']).then(function (neu) {
+        return roh('put', '_schluessel', neu).then(function () { return neu; });
+      });
+    });
+    return schluesselVersprechen;
+  }
+  function lies(name) {
+    return Promise.all([schluessel(), roh('get', name)]).then(function (x) {
+      var k = x[0], w = x[1];
+      if (!w) return null;
+      return crypto.subtle.decrypt({ name: 'AES-GCM', iv: w.iv }, k, w.daten).then(function (klar) {
+        return JSON.parse(new TextDecoder().decode(klar));
+      });
+    }).catch(function () { return name in notfall ? notfall[name] : null; });
+  }
+  function schreib(name, wert) {
+    notfall[name] = wert;
+    return schluessel().then(function (k) {
+      var iv = crypto.getRandomValues(new Uint8Array(12));
+      return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, new TextEncoder().encode(JSON.stringify(wert))).then(function (daten) {
+        return roh('put', name, { iv: iv, daten: daten });
+      });
+    }).catch(function () { /* ohne Speicher läuft die Seite mit dem Stand im Arbeitsspeicher weiter */ });
+  }
+  function weg(name) { delete notfall[name]; return roh('del', name).catch(function () {}); }
+  return { lies: lies, schreib: schreib, weg: weg };
+})();
+
+/* ---------- kleine Helfer ---------- */
+function $(id) { return document.getElementById(id); }
+function el(tag, attr, kinder) {
+  var e = document.createElement(tag);
+  Object.keys(attr || {}).forEach(function (k) {
+    var v = attr[k];
+    if (v === null || v === undefined || v === false) return;
+    if (k === 'text') e.textContent = v;
+    else if (k === 'klasse') e.className = v;
+    else if (k.indexOf('on') === 0) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  });
+  (kinder || []).forEach(function (c) { if (c !== null && c !== undefined && c !== false) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+  return e;
+}
+function hex(n) { var a = crypto.getRandomValues(new Uint8Array(n)); return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
+function isoHeute(plus) { var d = new Date(); d.setDate(d.getDate() + (plus || 0)); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function tageBis(iso) { var a = new Date(isoHeute() + 'T12:00:00'), b = new Date(iso + 'T12:00:00'); return Math.round((b - a) / 86400000); }
+var TAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+function datumText(iso) {
+  if (!iso) return '';
+  var n = tageBis(iso), d = new Date(iso + 'T12:00:00');
+  if (n === 0) return 'Heute'; if (n === 1) return 'Morgen'; if (n === -1) return 'Gestern';
+  return TAGE[d.getDay()] + ' ' + ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + (d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() : '');
+}
+function uhr(ms) { var d = new Date(ms); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+function kopie(o) { return JSON.parse(JSON.stringify(o)); }
+function merkeWahl(k, v) { try { localStorage.setItem('familie_wahl_' + k, v); } catch (e) {} }
+function wahl(k, vorgabe) { try { return localStorage.getItem('familie_wahl_' + k) || vorgabe; } catch (e) { return vorgabe; } }
+
+/* ---------- Zustand ---------- */
+var Z = {
+  briefkasten: '', geheim: '', person: '', code: '',
+  stand: { aufgaben: null, einkauf: null, um: 0 },
+  ausgang: [], fehler: [],
+  seite: wahl('seite', 'aufgaben'), filter: wahl('filter', 'alle'),
+  ohneVerbindung: false, leertGerade: false, holtGerade: false
+};
+function anderePerson() { return Z.person === 'Mirco' ? 'Karo' : 'Mirco'; }
+
+/* ---------- Netz: über den Briefkasten an doPost (art web) ---------- */
+function ruf(was, daten) {
+  var body = Object.assign({}, daten || {}, { art: 'web', geraet: Z.geheim, was: was });
+  var abbruch = new AbortController(), uhrzeit = setTimeout(function () { abbruch.abort(); }, 75000);
+  // text/plain ohne eigene Kopfzeilen: So fragt der Browser nicht vorab nach (CORS), Apps Script liest den Inhalt trotzdem.
+  return fetch(Z.briefkasten, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', signal: abbruch.signal, cache: 'no-store', credentials: 'omit' })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .finally(function () { clearTimeout(uhrzeit); });
+}
+
+/* ---------- Ausgang und Vorgriff ---------- */
+function seiteVon(was) { return was.indexOf('einkauf') === 0 ? 'einkauf' : 'aufgaben'; }
+function dazu(was, daten) {
+  Z.ausgang.push({ kennung: hex(16), was: was, daten: daten, um: Date.now(), versuche: 0, naechster: 0 });
+  Speicher.schreib('ausgang', Z.ausgang);
+  zeichne();
+  leeren();
+}
+function vorgriffAufgaben(s, a) {
+  var d = a.daten, i;
+  var finde = function (liste) { for (var j = 0; j < liste.length; j++) if (liste[j].id === d.id) return j; return -1; };
+  if (a.was === 'aufgabe_haken') {
+    if (d.erledigt !== false) { i = finde(s.offen); if (i >= 0) { var o = s.offen.splice(i, 1)[0]; s.erledigt.unshift({ id: o.id, titel: o.titel, fuer: o.fuer, faellig: o.faellig, uhrzeit: o.uhrzeit, zeit: uhr(a.um), _wartet: 1 }); } }
+    else { i = finde(s.erledigt); if (i >= 0) { var e = s.erledigt.splice(i, 1)[0]; s.offen.push({ id: e.id, titel: e.titel, fuer: e.fuer, faellig: e.faellig || '', uhrzeit: e.uhrzeit || '', notiz: '', _wartet: 1 }); } }
+  } else if (a.was === 'aufgabe_neu') {
+    s.offen.push({ id: 'neu-' + a.kennung, titel: d.titel, fuer: d.fuer || 'Beide', faellig: d.faellig || '', uhrzeit: d.uhrzeit || '', notiz: d.notiz || '', wdh: d.wiederholung ? 1 : 0, _wartet: 1, _neu: 1 });
+  } else if (a.was === 'aufgabe_aendern') {
+    i = finde(s.offen); if (i >= 0) { Object.keys(d.aend).forEach(function (k) { s.offen[i][k] = d.aend[k]; }); if (!s.offen[i].faellig) s.offen[i].uhrzeit = ''; s.offen[i]._wartet = 1; }
+  } else if (a.was === 'aufgabe_schieben') {
+    i = finde(s.offen); if (i >= 0) { s.offen[i].faellig = d.nach; s.offen[i]._wartet = 1; }
+  } else if (a.was === 'aufgabe_loeschen') {
+    i = finde(s.offen); if (i >= 0) s.offen.splice(i, 1);
+  }
+}
+function vorgriffEinkauf(s, a) {
+  var d = a.daten;
+  var nimm = function (liste) { for (var j = 0; j < liste.length; j++) if (liste[j].id === d.id) return liste.splice(j, 1)[0]; return null; };
+  var x;
+  if (a.was === 'einkauf_gekauft') { x = nimm(s.liste); if (x) { x._wartet = 1; s.wagen.unshift(x); } }
+  else if (a.was === 'einkauf_zurueck') { x = nimm(s.wagen); if (x) { x._wartet = 1; s.liste.push(x); } }
+  else if (a.was === 'einkauf_wieder') { x = nimm(s.oft || []); if (x) { x._wartet = 1; s.liste.push(x); } }
+  else if (a.was === 'einkauf_weg') { nimm(s.liste); }
+  else if (a.was === 'einkauf_dazu') { s.liste.push({ id: 'neu-' + a.kennung, n: d.text, kn: 'Gerade dazu', _wartet: 1 }); }
+}
+function ansicht() {
+  var au = Z.stand.aufgaben ? kopie(Z.stand.aufgaben) : null, ek = Z.stand.einkauf ? kopie(Z.stand.einkauf) : null;
+  if (au) { au.offen = au.offen || []; au.erledigt = au.erledigt || []; }
+  if (ek) { ek.liste = ek.liste || []; ek.wagen = ek.wagen || []; ek.oft = ek.oft || []; }
+  Z.ausgang.forEach(function (a) {
+    if (seiteVon(a.was) === 'aufgaben' && au) vorgriffAufgaben(au, a);
+    if (seiteVon(a.was) === 'einkauf' && ek) vorgriffEinkauf(ek, a);
+  });
+  return { aufgaben: au, einkauf: ek };
+}
+function standUebernehmen(seite, antwort) {
+  if (!antwort || antwort.ok !== true) return;
+  var s = kopie(antwort); delete s.hinweis;
+  if (seite === 'aufgaben' && s.offen) Z.stand.aufgaben = s;
+  if (seite === 'einkauf' && s.liste) Z.stand.einkauf = s;
+  Z.stand.um = Date.now();
+  Speicher.schreib('stand', Z.stand);
+}
+function istFehlerHinweis(h) { return /^⚠/.test(String(h || '')); }
+function nichtGekoppelt(antwort) {
+  if (!antwort || antwort.gekoppelt !== false) return false;
+  Z.person = ''; Speicher.weg('person');
+  zeigeStart();
+  return true;
+}
+function leeren() {
+  if (Z.leertGerade || !Z.geheim || !Z.briefkasten) return;
+  var a = Z.ausgang.filter(function (x) { return x.naechster <= Date.now(); })[0];
+  if (!a) { planeLeeren(); return; }
+  Z.leertGerade = true;
+  var weiter = function (warten) {
+    Z.leertGerade = false;
+    Speicher.schreib('ausgang', Z.ausgang); Speicher.schreib('fehler', Z.fehler);
+    zeichne();
+    if (warten) { var stufen = [5, 15, 45, 120]; a.naechster = Date.now() + 1000 * stufen[Math.min(a.versuche, stufen.length - 1)]; a.versuche++; planeLeeren(); }
+    else setTimeout(leeren, 50);
+  };
+  ruf(a.was, Object.assign({ auftrag: a.kennung }, a.daten)).then(function (r) {
+    Z.ohneVerbindung = false;
+    if (nichtGekoppelt(r)) { Z.leertGerade = false; return; }
+    if (r && (r.warten === true || (r.ok === false && r.grund && !r.fehler))) return weiter(true);
+    var raus = function () { Z.ausgang = Z.ausgang.filter(function (x) { return x !== a; }); };
+    if (r && r.doppelt === true) { raus(); weiter(false); return holen(seiteVon(a.was)); }
+    if (r && r.ok === true && !istFehlerHinweis(r.hinweis)) { raus(); standUebernehmen(seiteVon(a.was), r); return weiter(false); }
+    raus();
+    if (r && r.ok === true) standUebernehmen(seiteVon(a.was), r);
+    Z.fehler.push({ kennung: a.kennung, was: a.was, text: beschreibe(a), grund: String((r && (r.fehler || r.hinweis)) || 'Das Dashboard hat es nicht angenommen.').replace(/^⚠\s*/, '') });
+    weiter(false);
+  }).catch(function () { Z.ohneVerbindung = true; weiter(true); });
+}
+var leerenUhr = null;
+function planeLeeren() {
+  clearTimeout(leerenUhr);
+  if (!Z.ausgang.length) return;
+  var naechster = Math.min.apply(null, Z.ausgang.map(function (x) { return x.naechster; }));
+  leerenUhr = setTimeout(leeren, Math.max(500, naechster - Date.now()));
+}
+function beschreibe(a) {
+  var d = a.daten;
+  var t = { aufgabe_haken: d.erledigt === false ? 'Wieder öffnen: ' : 'Abhaken: ', aufgabe_neu: 'Neue Aufgabe: ', aufgabe_aendern: 'Ändern: ', aufgabe_schieben: 'Verschieben: ', aufgabe_loeschen: 'Löschen: ',
+    einkauf_gekauft: 'Gekauft: ', einkauf_zurueck: 'Zurück auf die Liste: ', einkauf_dazu: 'Auf die Liste: ', einkauf_wieder: 'Wieder auf die Liste: ', einkauf_weg: 'Von der Liste: ' }[a.was] || '';
+  return t + (d.titel || d.name || d.text || '');
+}
+
+/* ---------- Holen ---------- */
+function holen(nur) {
+  if (!Z.geheim || !Z.briefkasten || Z.holtGerade) return Promise.resolve();
+  Z.holtGerade = true;
+  return ruf(nur || 'vorab', {}).then(function (r) {
+    Z.ohneVerbindung = false;
+    if (nichtGekoppelt(r)) return;
+    if (r && r.ok === true && r.aufgaben) {
+      if (r.person && r.person !== Z.person) { Z.person = r.person; Speicher.schreib('person', Z.person); }
+      standUebernehmen('aufgaben', r.aufgaben); standUebernehmen('einkauf', r.einkauf);
+    } else if (r && r.ok === true) standUebernehmen(nur, r);
+    else if (r && r.fehler) Z.meldung = r.fehler;
+  }).catch(function () { Z.ohneVerbindung = true; })
+    .finally(function () { Z.holtGerade = false; zeichne(); leeren(); });
+}
+var zuletztGeholt = 0;
+function auffrischen(sofort) {
+  if (!sofort && Date.now() - zuletztGeholt < 60000) { leeren(); return; }
+  zuletztGeholt = Date.now();
+  holen();
+}
+
+/* ---------- Zeichnen ---------- */
+function zeichne() {
+  if ($('app').classList.contains('versteckt')) return;
+  var v = ansicht();
+  $('titel').textContent = Z.seite === 'einkauf' ? 'Einkauf' : 'Aufgaben';
+  $('filter').classList.toggle('versteckt', Z.seite !== 'aufgaben');
+  $('seiteAufgaben').classList.toggle('versteckt', Z.seite !== 'aufgaben');
+  $('seiteEinkauf').classList.toggle('versteckt', Z.seite !== 'einkauf');
+  $('navAufgaben').classList.toggle('an', Z.seite === 'aufgaben');
+  $('navEinkauf').classList.toggle('an', Z.seite === 'einkauf');
+  $('filterAndere').textContent = anderePerson();
+  $('filterAndere').title = 'Nur Aufgaben zeigen, die für ' + anderePerson() + ' eingetragen sind.';
+  Array.prototype.forEach.call(document.querySelectorAll('#filter .chip'), function (c) { c.classList.toggle('an', c.getAttribute('data-filter') === Z.filter); });
+  zeichneMeldungen();
+  zeichneAufgaben(v.aufgaben);
+  zeichneEinkauf(v.einkauf);
+}
+function zeichneMeldungen() {
+  var m = $('meldungen'); m.textContent = '';
+  if (Z.meldung) m.appendChild(el('div', { klasse: 'meldung warn' }, ['⚠ ' + Z.meldung + ' ', el('button', { type: 'button', text: 'Ausblenden', title: 'Blendet diesen Hinweis aus. Ändert nichts.', onclick: function () { Z.meldung = ''; zeichne(); } })]));
+  Z.fehler.forEach(function (f) {
+    m.appendChild(el('div', { klasse: 'meldung warn' }, ['⚠ Nicht übernommen: ' + f.text + '. ' + f.grund + ' ',
+      el('button', { type: 'button', text: 'Verstanden', title: 'Blendet den Hinweis aus. Die Eingabe ist nicht im Dashboard angekommen und wird nicht noch einmal geschickt.', onclick: function () { Z.fehler = Z.fehler.filter(function (x) { return x !== f; }); Speicher.schreib('fehler', Z.fehler); zeichne(); } })]));
+  });
+  var haengt = Z.ausgang.some(function (a) { return Date.now() - a.um > 120000; });
+  if (haengt) m.appendChild(el('div', { klasse: 'meldung grau', text: Z.ausgang.length === 1 ? 'Eine Änderung ist noch nicht beim Dashboard, sie wird gleich noch einmal geschickt.' : Z.ausgang.length + ' Änderungen sind noch nicht beim Dashboard, sie werden gleich noch einmal geschickt.' }));
+  if (Z.ohneVerbindung && Z.stand.um && Date.now() - Z.stand.um > 600000) m.appendChild(el('div', { klasse: 'meldung grau', text: 'Ohne Verbindung, Stand von ' + datumText(new Date(Z.stand.um).toISOString().slice(0, 10)) + ' ' + uhr(Z.stand.um) + ' Uhr.' }));
+}
+
+/* ---------- Aufgaben ---------- */
+function passtFilter(o) {
+  if (Z.filter === 'meine') return o.fuer === Z.person || o.fuer === 'Beide' || !o.fuer;
+  if (Z.filter === 'andere') return o.fuer === anderePerson();
+  return true;
+}
+function zeichneAufgaben(s) {
+  var ziel = $('listeAufgaben'); ziel.textContent = '';
+  var heute = isoHeute();
+  if (!s) { ziel.appendChild(el('div', { klasse: 'leer', text: 'Die Aufgaben werden geholt.' })); return; }
+  var gruppen = [['spaet', 'Überfällig'], ['heute', 'Heute'], ['morgen', 'Morgen'], ['woche', 'Nächste 7 Tage'], ['spaeter', 'Später'], ['ohne', 'Ohne Datum']];
+  var inGruppe = {}; gruppen.forEach(function (g) { inGruppe[g[0]] = []; });
+  var offen = s.offen.filter(passtFilter);
+  offen.forEach(function (o) {
+    var g = !o.faellig ? 'ohne' : o.faellig < heute ? 'spaet' : o.faellig === heute ? 'heute' : tageBis(o.faellig) === 1 ? 'morgen' : tageBis(o.faellig) <= 7 ? 'woche' : 'spaeter';
+    inGruppe[g].push(o);
+  });
+  Object.keys(inGruppe).forEach(function (g) {
+    inGruppe[g].sort(function (a, b) { return String(a.faellig).localeCompare(String(b.faellig)) || String(a.uhrzeit || '99').localeCompare(String(b.uhrzeit || '99')) || String(a.titel).localeCompare(String(b.titel), 'de'); });
+  });
+  var erl = s.erledigt.filter(passtFilter);
+  var faellig = (s.offen || []).filter(function (o) { return o.faellig && o.faellig <= heute && passtFilter(o); }).length;
+  var z = $('zahlAufgaben'); z.textContent = faellig; z.classList.toggle('versteckt', !faellig);
+  var irgendwas = false;
+  gruppen.forEach(function (g) {
+    var liste = inGruppe[g[0]], mitErl = g[0] === 'heute' && erl.length;
+    if (!liste.length && !mitErl) return;
+    irgendwas = true;
+    ziel.appendChild(el('div', { klasse: 'gruppe' + (g[0] === 'spaet' ? ' warn' : '') }, [el('span', { text: g[1] }), el('span', { text: liste.length ? String(liste.length) : '' })]));
+    var blatt = el('div', { klasse: 'blatt' });
+    liste.forEach(function (o) { blatt.appendChild(aufgabeZeile(o, false)); });
+    if (mitErl) erl.forEach(function (o) { blatt.appendChild(aufgabeZeile(o, true)); });
+    ziel.appendChild(blatt);
+  });
+  if (!irgendwas) ziel.appendChild(el('div', { klasse: 'leer', text: Z.filter === 'alle' ? 'Keine offenen Aufgaben. 🎉' : 'Hier ist gerade nichts offen.' }));
+}
+function aufgabeZeile(o, erledigt) {
+  var meta = [];
+  if (!erledigt) {
+    if (o.faellig) meta.push(el('span', { klasse: o.faellig < isoHeute() ? 'spaet' : '', text: datumText(o.faellig) + (o.uhrzeit ? ', ' + o.uhrzeit + ' Uhr' : '') }));
+    if (o.wdh) meta.push(' 🔁');
+    if (o.anh && o.anh.length) meta.push(' 📎');
+    if (o.notiz) meta.push(' 📝');
+  } else meta.push('erledigt' + (o.zeit ? ' um ' + o.zeit + ' Uhr' : ''));
+  if (o.fuer && o.fuer !== 'Beide') meta.push(el('span', { klasse: 'wer', text: o.fuer }));
+  var kreis = el('button', { type: 'button', klasse: 'kreis' + (erledigt ? ' voll' : ''), text: erledigt ? '✓' : '',
+    title: erledigt ? 'Wieder öffnen: holt „' + o.titel + '“ zurück in die offenen Aufgaben.' : 'Abhaken: markiert „' + o.titel + '“ als erledigt. Bei wiederkehrenden Aufgaben kommt die nächste Runde von selbst.',
+    'aria-label': erledigt ? 'Wieder öffnen' : 'Abhaken',
+    onclick: function () {
+      if (String(o.id).indexOf('neu-') === 0) return;
+      dazu('aufgabe_haken', { id: o.id, titel: o.titel, erledigt: !erledigt });
+    } });
+  var text = el('button', { type: 'button', klasse: 'text', title: erledigt ? 'Heute erledigt.' : 'Öffnet „' + o.titel + '“ zum Ändern, Verschieben oder Löschen.',
+    onclick: function () { if (!erledigt && String(o.id).indexOf('neu-') !== 0) aufgabeFenster(o); } },
+    [el('span', { klasse: 'titel', text: o.titel }), meta.length ? el('span', { klasse: 'meta' }, meta) : null]);
+  return el('div', { klasse: 'zeile' + (erledigt ? ' erledigt' : '') + (o._wartet ? ' wartet' : '') }, [kreis, text]);
+}
+
+/* ---------- Fenster ---------- */
+function schliessen() { var d = document.querySelector('.decke'); if (d) d.remove(); }
+function fenster(inhalt) {
+  schliessen();
+  var f = el('div', { klasse: 'fenster', role: 'dialog' }, inhalt);
+  var d = el('div', { klasse: 'decke', onclick: function (e) { if (e.target === d) schliessen(); } }, [f]);
+  document.body.appendChild(d);
+  return f;
+}
+function frage(text, ja, jaText) {
+  fenster([el('h2', { text: text }), el('div', { klasse: 'reihe' }, [
+    el('button', { type: 'button', klasse: 'knopf', text: 'Abbrechen', title: 'Schließt die Frage, es passiert nichts.', onclick: schliessen }),
+    el('button', { type: 'button', klasse: 'knopf haupt', text: jaText || 'Ja', title: 'Bestätigt: ' + text, onclick: function () { schliessen(); ja(); } })])]);
+}
+function wahlReihe(werte, jetzt, beiWahl, tipp) {
+  var r = el('div', { klasse: 'reihe' });
+  werte.forEach(function (w) {
+    r.appendChild(el('button', { type: 'button', klasse: 'wahl' + (w[0] === jetzt ? ' an' : ''), text: w[1], title: tipp(w[1]),
+      onclick: function () { Array.prototype.forEach.call(r.children, function (c) { c.classList.remove('an'); }); this.classList.add('an'); beiWahl(w[0]); } }));
+  });
+  return r;
+}
+function aufgabeFenster(o) {
+  var neu = !o, a = o || { titel: $('neueAufgabe').value.trim(), fuer: 'Beide', faellig: '', uhrzeit: '', notiz: '' };
+  var fuer = a.fuer || 'Beide', wdh = '';
+  var titel = el('input', { type: 'text', value: a.titel || '', maxlength: '300' });
+  var datum = el('input', { type: 'date', value: a.faellig || '' });
+  var zeit = el('input', { type: 'time', value: a.uhrzeit || '' });
+  var notiz = el('textarea', { maxlength: '4000' }); notiz.value = a.notiz || '';
+  if (a.lang) { notiz.readOnly = true; }
+  var schnell = el('div', { klasse: 'reihe' }, [
+    el('button', { type: 'button', klasse: 'wahl', text: 'Heute', title: 'Setzt das Datum auf heute.', onclick: function () { datum.value = isoHeute(); } }),
+    el('button', { type: 'button', klasse: 'wahl', text: 'Morgen', title: 'Setzt das Datum auf morgen.', onclick: function () { datum.value = isoHeute(1); } }),
+    el('button', { type: 'button', klasse: 'wahl', text: 'Kein Datum', title: 'Nimmt Datum und Uhrzeit heraus.', onclick: function () { datum.value = ''; zeit.value = ''; } })]);
+  var wdhWahl = el('select', {}, [['', 'Einmalig'], ['taeglich', 'Täglich'], ['werktags', 'Werktags'], ['woechentlich', 'Wöchentlich'], ['monatlich', 'Monatlich'], ['jaehrlich', 'Jährlich']].map(function (w) { return el('option', { value: w[0], text: w[1] }); }));
+  wdhWahl.addEventListener('change', function () { wdh = wdhWahl.value; });
+  var inhalt = [
+    el('h2', { text: neu ? 'Neue Aufgabe' : 'Aufgabe' }),
+    el('label', { klasse: 'feld' }, [el('span', { text: 'Was ist zu tun?' }), titel]),
+    el('div', { klasse: 'feld' }, [el('span', { text: 'Für wen?' }), wahlReihe([['Beide', 'Beide'], ['Karo', 'Karo'], ['Mirco', 'Mirco']], fuer, function (w) { fuer = w; }, function (n) { return 'Trägt die Aufgabe für ' + n + ' ein.'; })]),
+    el('label', { klasse: 'feld' }, [el('span', { text: 'Wann?' }), datum]), schnell,
+    el('label', { klasse: 'feld' }, [el('span', { text: 'Uhrzeit (nur mit Datum)' }), zeit]),
+    neu ? el('label', { klasse: 'feld' }, [el('span', { text: 'Wiederholung (braucht ein Datum)' }), wdhWahl]) : null,
+    el('label', { klasse: 'feld' }, [el('span', { text: 'Notiz' }), notiz]),
+    a.lang ? el('div', { klasse: 'hinweis', text: 'Die Notiz ist sehr lang und lässt sich nur im Dashboard ändern.' }) : null,
+    !neu && o.wdh ? el('div', { klasse: 'hinweis', text: '🔁 Wiederkehrende Aufgabe. Nach dem Abhaken kommt die nächste Runde von selbst.' }) : null
+  ];
+  if (!neu && o.anh && o.anh.length) {
+    inhalt.push(el('div', { klasse: 'feld anh' }, [el('span', { text: 'Anhänge' })].concat(o.anh.filter(function (x) { return /^https:\/\//.test(x.url); }).map(function (x) {
+      return el('a', { href: x.url, target: '_blank', rel: 'noopener noreferrer', text: '📎 ' + (x.name || 'Anhang') });
+    }))));
+  }
+  var speichern = function () {
+    var t = titel.value.trim();
+    if (!t) { titel.focus(); return; }
+    if (zeit.value && !datum.value) { alertFeld(zeit, 'Eine Uhrzeit braucht ein Datum.'); return; }
+    if (neu && wdh && !datum.value) { alertFeld(wdhWahl, 'Eine Wiederholung braucht ein erstes Datum.'); return; }
+    if (neu) {
+      dazu('aufgabe_neu', { titel: t, fuer: fuer, faellig: datum.value, uhrzeit: datum.value ? zeit.value : '', notiz: notiz.value.trim(), wiederholung: wdh });
+      $('neueAufgabe').value = '';
+    } else {
+      var aend = {};
+      if (t !== o.titel) aend.titel = t;
+      if (fuer !== (o.fuer || 'Beide')) aend.fuer = fuer;
+      if (datum.value !== (o.faellig || '')) aend.faellig = datum.value;
+      if ((datum.value ? zeit.value : '') !== (o.uhrzeit || '')) aend.uhrzeit = datum.value ? zeit.value : '';
+      if (!o.lang && notiz.value !== (o.notiz || '')) aend.notiz = notiz.value;
+      if (Object.keys(aend).length) dazu('aufgabe_aendern', { id: o.id, titel: o.titel, aend: aend });
+    }
+    schliessen();
+  };
+  inhalt.push(el('div', { klasse: 'reihe', style: 'margin-top:14px' }, [
+    el('button', { type: 'button', klasse: 'knopf', text: 'Abbrechen', title: 'Schließt das Fenster ohne zu speichern.', onclick: schliessen }),
+    el('button', { type: 'button', klasse: 'knopf haupt', text: neu ? 'Anlegen' : 'Speichern', title: neu ? 'Legt die Aufgabe an. Sie ist sofort in der Liste und kommt im Hintergrund ins Dashboard.' : 'Speichert die Änderungen. Sie kommen im Hintergrund ins Dashboard.', onclick: speichern })]));
+  if (!neu) {
+    inhalt.push(el('div', { klasse: 'reihe', style: 'margin-top:8px' }, [
+      el('button', { type: 'button', klasse: 'knopf', text: '📅 Auf morgen', title: 'Verschiebt „' + o.titel + '“ auf morgen. Sonst ändert sich nichts.', onclick: function () { dazu('aufgabe_schieben', { id: o.id, titel: o.titel, nach: isoHeute(1) }); schliessen(); } }),
+      el('button', { type: 'button', klasse: 'knopf vorsicht', text: '🗑 Löschen', title: 'Löscht die Aufgabe ganz. Vorher kommt eine Rückfrage.', 'aria-label': 'Aufgabe löschen',
+        onclick: function () { frage('„' + o.titel + '“ wirklich löschen?', function () { dazu('aufgabe_loeschen', { id: o.id, titel: o.titel, bestaetigt: true }); }, 'Löschen'); } })]));
+  }
+  fenster(inhalt);
+  if (neu) setTimeout(function () { titel.focus(); }, 60);
+}
+function alertFeld(feld, text) {
+  var h = el('div', { klasse: 'hinweis', text: '⚠ ' + text, style: 'color:var(--orange)' });
+  feld.parentNode.appendChild(h); setTimeout(function () { h.remove(); }, 3500);
+}
+
+/* ---------- Einkauf ---------- */
+function zeichneEinkauf(s) {
+  var ziel = $('listeEinkauf'); ziel.textContent = '';
+  if (!s) { ziel.appendChild(el('div', { klasse: 'leer', text: 'Die Einkaufsliste wird geholt.' })); return; }
+  var z = $('zahlEinkauf'); z.textContent = s.liste.length; z.classList.toggle('versteckt', !s.liste.length);
+  if (!s.liste.length) ziel.appendChild(el('div', { klasse: 'blatt' }, [el('div', { klasse: 'leer', text: 'Die Liste ist leer.' })]));
+  var gruppe = null, blatt = null;
+  s.liste.forEach(function (a) {
+    var kn = a.kn || 'Sonstiges';
+    if (kn !== gruppe) {
+      gruppe = kn;
+      ziel.appendChild(el('div', { klasse: 'gruppe', text: kn }));
+      blatt = el('div', { klasse: 'blatt' }); ziel.appendChild(blatt);
+    }
+    blatt.appendChild(artikelZeile(a, false));
+  });
+  if (s.wagen.length) {
+    ziel.appendChild(el('div', { klasse: 'gruppe' }, [el('span', { text: 'Im Wagen (heute)' }), el('span', { text: String(s.wagen.length) })]));
+    var w = el('div', { klasse: 'blatt' });
+    s.wagen.forEach(function (a) { w.appendChild(artikelZeile(a, true)); });
+    ziel.appendChild(w);
+  }
+  if (s.oft && s.oft.length) {
+    var oft = el('div', { klasse: 'blatt oft' });
+    s.oft.slice(0, 40).forEach(function (a) {
+      oft.appendChild(el('button', { type: 'button', text: '＋ ' + a.n, title: 'Setzt „' + a.n + '“ wieder auf die Einkaufsliste.', onclick: function () { dazu('einkauf_wieder', { id: a.id, name: a.n }); } }));
+    });
+    var auf = wahl('oft', '0') === '1';
+    var d = el('details', { klasse: 'klapp' }, [el('summary', { klasse: 'gruppe', title: 'Zeigt oder versteckt die Artikel, die ihr oft kauft.' }, [el('span', { text: 'Oft gekauft' }), el('span', { text: '▾' })]), oft]);
+    if (auf) d.open = true;
+    d.addEventListener('toggle', function () { merkeWahl('oft', d.open ? '1' : '0'); });
+    ziel.appendChild(d);
+  }
+}
+function artikelZeile(a, imWagen) {
+  var neu = String(a.id).indexOf('neu-') === 0;
+  var zusatz = [a.a, a.b].filter(Boolean).join(' · ');
+  var text = el('button', { type: 'button', klasse: 'text',
+    title: imWagen ? 'Zurück auf die Liste: „' + a.n + '“ war doch nicht gekauft.' : 'Gekauft: legt „' + a.n + '“ in den Wagen.',
+    onclick: function () { if (!neu) dazu(imWagen ? 'einkauf_zurueck' : 'einkauf_gekauft', { id: a.id, name: a.n }); } },
+    [el('span', { klasse: 'titel', text: a.n }), zusatz ? el('span', { klasse: 'meta', text: zusatz }) : null]);
+  var kreis = el('button', { type: 'button', klasse: 'kreis' + (imWagen ? ' voll' : ''), text: imWagen ? '✓' : '', 'aria-label': imWagen ? 'Zurück auf die Liste' : 'Gekauft',
+    title: imWagen ? 'Zurück auf die Liste: „' + a.n + '“ war doch nicht gekauft.' : 'Gekauft: legt „' + a.n + '“ in den Wagen.',
+    onclick: function () { if (!neu) dazu(imWagen ? 'einkauf_zurueck' : 'einkauf_gekauft', { id: a.id, name: a.n }); } });
+  var weg = imWagen || neu ? null : el('button', { type: 'button', klasse: 'klein', text: '✕', 'aria-label': 'Von der Liste nehmen',
+    title: 'Nimmt „' + a.n + '“ von der Liste, ohne es als gekauft zu zählen. Vorher kommt eine Rückfrage.',
+    onclick: function () { frage('„' + a.n + '“ von der Liste nehmen?', function () { dazu('einkauf_weg', { id: a.id, name: a.n }); }, 'Wegnehmen'); } });
+  return el('div', { klasse: 'zeile' + (imWagen ? ' erledigt' : '') + (a._wartet ? ' wartet' : '') }, [kreis, text, weg]);
+}
+
+/* ---------- Einrichtung und Kopplung ---------- */
+function briefkastenAusText(t) {
+  var m = /(?:bk=|\/macros\/s\/)(AKfyc[\w-]{30,})/.exec(String(t || '')) || /^(AKfyc[\w-]{30,})$/.exec(String(t || '').trim());
+  return m ? 'https://script.google.com/macros/s/' + m[1] + '/exec' : '';
+}
+function istInstalliert() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+function istIos() { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function zeigeStart() {
+  $('app').classList.add('versteckt');
+  var s = $('start'); s.classList.remove('versteckt'); s.textContent = '';
+  if (!Z.briefkasten) return zeigeEinrichtung(s);
+  // Auf dem iPhone hat die App auf dem Home-Bildschirm einen eigenen Speicher. Deshalb erst installieren, dann dort koppeln,
+  // sonst müsste Karo zweimal koppeln.
+  if (istIos() && !istInstalliert() && wahl('ohneInstall', '') !== '1') return zeigeInstallieren(s);
+  zeigeKopplung(s);
+}
+function zeigeInstallieren(s) {
+  var info = el('div', { klasse: 'hinweis' });
+  var link = location.origin + location.pathname + '#bk=' + (/\/s\/([^/]+)\//.exec(Z.briefkasten) || [])[1];
+  s.appendChild(el('h1', { text: '👋 Familie' }));
+  s.appendChild(el('p', { text: 'Eure gemeinsamen Aufgaben und die Einkaufsliste. Am besten als App auf den Home-Bildschirm, dann ist sie mit einem Tipp da. Drei Schritte:' }));
+  s.appendChild(el('ol', {}, [
+    el('li', {}, [el('b', { text: 'Link kopieren: ' }), 'Tipp auf den Knopf hier drunter.']),
+    el('li', {}, [el('b', { text: 'Installieren: ' }), 'In Safari unten auf Teilen (□↑), in Chrome oben rechts auf Teilen, dann „Zum Home-Bildschirm“ und „Hinzufügen“.']),
+    el('li', {}, [el('b', { text: 'Öffnen: ' }), 'Die neue App „Familie“ antippen, den Link einfügen und die Zahl an Mirco schicken.'])]));
+  s.appendChild(el('button', { type: 'button', klasse: 'knopf haupt', text: '📋 Link kopieren', title: 'Kopiert den Einrichtungslink in die Zwischenablage. Den fügst du gleich in der installierten App ein.',
+    onclick: function () { (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(function () { info.textContent = '✓ Link kopiert. Jetzt Schritt 2.'; }, function () { info.textContent = 'Kopieren ging nicht. Bitte den Link aus Mircos Nachricht später noch einmal nehmen.'; }); } }));
+  s.appendChild(info);
+  s.appendChild(el('button', { type: 'button', klasse: 'knopf', text: 'Ohne Installieren im Browser weiter', title: 'Koppelt die Seite hier im Browser statt als App. Geht auch, ist nur nicht so schnell zu finden.',
+    onclick: function () { merkeWahl('ohneInstall', '1'); zeigeStart(); } }));
+}
+function zeigeEinrichtung(s) {
+  var feld = el('input', { type: 'text', placeholder: 'Link hier einfügen', style: 'width:100%;padding:12px;border-radius:12px;border:1px solid var(--linie);background:var(--blatt)' });
+  s.appendChild(el('h1', { text: '👋 Familie' }));
+  s.appendChild(el('p', { text: 'Hier stehen eure gemeinsamen Aufgaben und die Einkaufsliste. Zum Einrichten brauchst du einmal den Link von Mirco.' }));
+  s.appendChild(el('label', { klasse: 'feld' }, [el('span', { text: 'Link von Mirco' }), feld]));
+  s.appendChild(el('button', { type: 'button', klasse: 'knopf haupt', text: 'Weiter', title: 'Prüft den eingefügten Link und macht mit der Kopplung weiter. Es wird nichts verschickt außer einer Kopplungszahl.',
+    onclick: function () {
+      var bk = briefkastenAusText(feld.value);
+      if (!bk) { alertFeld(feld, 'Das ist nicht der richtige Link. Bitte den ganzen Link von Mirco einfügen.'); return; }
+      Z.briefkasten = bk; Speicher.schreib('briefkasten', bk); zeigeStart();
+    } }));
+  if (istIos() && !istInstalliert()) s.appendChild(installHinweis());
+}
+function installHinweis() {
+  return el('div', { klasse: 'meldung grau', style: 'margin-top:20px' }, [
+    el('b', { text: 'Als App auf den Home-Bildschirm: ' }),
+    'In Safari unten auf Teilen (□↑), in Chrome oben rechts auf Teilen, dann „Zum Home-Bildschirm“. Danach die App über das neue Symbol öffnen und dort den Link noch einmal einfügen. Das iPhone trennt App und Browser, deshalb einmal doppelt.']);
+}
+var kopplungUhr = null;
+function zeigeKopplung(s) {
+  if (!Z.code) { Z.code = String(1000 + (crypto.getRandomValues(new Uint16Array(1))[0] % 9000)); Speicher.schreib('code', Z.code); }
+  var wer = el('div', { klasse: 'hinweis' });
+  s.appendChild(el('h1', { text: 'Fast fertig' }));
+  s.appendChild(el('p', { text: 'Schick Mirco diese Zahl. Er gibt sie dem Dashboard-Bot, dann geht es hier von selbst weiter.' }));
+  s.appendChild(el('div', { klasse: 'gross', text: Z.code }));
+  s.appendChild(el('button', { type: 'button', klasse: 'knopf haupt', text: '📋 Nachricht für Mirco kopieren', title: 'Kopiert „karo ' + Z.code + '“ in die Zwischenablage. Das schickst du Mirco, er gibt es dem Bot.',
+    onclick: function () { var t = 'karo ' + Z.code; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { wer.textContent = '✓ Kopiert: „' + t + '“'; }, function () { wer.textContent = 'Bitte von Hand abschreiben: „' + t + '“'; }); } }));
+  s.appendChild(wer);
+  s.appendChild(el('button', { type: 'button', klasse: 'knopf', text: 'Neue Zahl', title: 'Würfelt eine neue Zahl, etwa wenn die alte nicht angenommen wurde. Die alte gilt dann nicht mehr.',
+    onclick: function () { Z.code = ''; Speicher.weg('code'); zeigeStart(); } }));
+  s.appendChild(el('p', { klasse: 'hinweis', text: 'Mirco schreibt dem Bot „karo ' + Z.code + '“ (oder „web ' + Z.code + '“, wenn es sein eigenes Gerät ist). Die Zahl gilt 15 Minuten.' }));
+  var probe = function () {
+    if ($('start').classList.contains('versteckt')) return;
+    ruf('koppeln', { code: Z.code }).then(function (r) {
+      if (r && r.gekoppelt === true) {
+        Z.person = r.person || 'Karo'; Speicher.schreib('person', Z.person); Speicher.weg('code'); Z.code = '';
+        zeigeApp(); auffrischen(true); return;
+      }
+      if (r && r.neueZahl) { Z.code = ''; Speicher.weg('code'); zeigeStart(); return; }
+      kopplungUhr = setTimeout(probe, 5000);
+    }).catch(function () { kopplungUhr = setTimeout(probe, 8000); });
+  };
+  clearTimeout(kopplungUhr); probe();
+}
+function zeigeApp() {
+  $('start').classList.add('versteckt');
+  $('app').classList.remove('versteckt');
+  zeichne();
+}
+
+/* ---------- Bedienung ---------- */
+$('navAufgaben').addEventListener('click', function () { Z.seite = 'aufgaben'; merkeWahl('seite', 'aufgaben'); zeichne(); scrollTo(0, 0); });
+$('navEinkauf').addEventListener('click', function () { Z.seite = 'einkauf'; merkeWahl('seite', 'einkauf'); zeichne(); scrollTo(0, 0); });
+$('filter').addEventListener('click', function (e) { var f = e.target.getAttribute && e.target.getAttribute('data-filter'); if (!f) return; Z.filter = f; merkeWahl('filter', f); zeichne(); });
+$('neuLaden').addEventListener('click', function () { auffrischen(true); });
+$('aufgabeMehr').addEventListener('click', function () { aufgabeFenster(null); });
+$('formAufgabe').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var t = $('neueAufgabe').value.trim(); if (!t) return;
+  dazu('aufgabe_neu', { titel: t, fuer: 'Beide', faellig: '', uhrzeit: '', notiz: '', wiederholung: '' });
+  $('neueAufgabe').value = '';
+});
+$('formEinkauf').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var t = $('neuerArtikel').value.trim(); if (!t) return;
+  dazu('einkauf_dazu', { text: t });
+  $('neuerArtikel').value = '';
+});
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && Z.geheim && Z.person) auffrischen(false); });
+window.addEventListener('online', function () { Z.ausgang.forEach(function (a) { a.naechster = 0; }); leeren(); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') schliessen(); });
+
+/* ---------- Start ---------- */
+(function start() {
+  var ausLink = briefkastenAusText(location.hash);
+  Promise.all(['briefkasten', 'geheim', 'person', 'code', 'stand', 'ausgang', 'fehler'].map(Speicher.lies)).then(function (w) {
+    Z.briefkasten = w[0] || ''; Z.geheim = w[1] || ''; Z.person = w[2] || ''; Z.code = w[3] || '';
+    if (w[4]) Z.stand = w[4];
+    Z.ausgang = Array.isArray(w[5]) ? w[5] : []; Z.fehler = Array.isArray(w[6]) ? w[6] : [];
+    Z.ausgang.forEach(function (a) { a.naechster = 0; });
+    if (ausLink) {
+      Z.briefkasten = ausLink; Speicher.schreib('briefkasten', ausLink);
+      // Auf dem iPhone bleibt der Link in der Adresszeile, damit er beim „Zum Home-Bildschirm“ noch zu kopieren ist. Sonst wird er entfernt.
+      if (!istIos() || istInstalliert()) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+    }
+    if (!Z.geheim) { Z.geheim = hex(32); Speicher.schreib('geheim', Z.geheim); }
+    if (!Z.briefkasten || !Z.person) { zeigeStart(); return; }
+    zeigeApp(); auffrischen(true);
+  });
+  if ('serviceWorker' in navigator && location.protocol === 'https:') setTimeout(function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }, 1500);
+  setInterval(function () { if (document.visibilityState === 'visible' && Z.person) { zeichne(); } }, 60000);
+})();
+</script>
+</body>
+</html>

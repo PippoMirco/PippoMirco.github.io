@@ -7,7 +7,12 @@ Diese Seite ist öffentlich. Hier liegen zwei Dinge:
    ihrer Signatur, keine Daten und nichts Geheimes. Die leere Datei `.nojekyll` sorgt dafür, dass GitHub Pages den Ordner mit dem
    Punkt am Anfang ausliefert.
 
-2. `spiele/`: Neun Browser-Spiele ohne Anmeldung, erreichbar unter `https://pippomirco.github.io/spiele/`.
+2. `familie/`: Die Familien-Web-App (seit 15.12.2026) mit den gemeinsamen Aufgaben und der Einkaufsliste, vor allem für
+   Karos iPhone, erreichbar unter `https://pippomirco.github.io/familie/`. Hier liegt nur die leere Hülle ohne Daten, ohne
+   Geheimnisse und ohne Adresse des Dashboards. Die Quelle liegt im privaten Repo google-dashboard unter `web/familie/` und wird
+   mit `node pruefung/web/verteilen.js <Ordner dieses Repos>` hierher kopiert, nie hier allein ändern.
+
+3. `spiele/`: Neun Browser-Spiele ohne Anmeldung, erreichbar unter `https://pippomirco.github.io/spiele/`.
    - `spiele/tower-defense/` Klötzchenburg Tower Defense (Three.js ist in die Datei eingebaut, es wird nichts nachgeladen außer der Schrift)
    - `spiele/buggy/` Buggy Bergauf (seit 03.12.2026 in 3D, schräg von oben; Three.js ist in die Datei eingebaut)
    - `spiele/schach/` Schach gegen den Computer
