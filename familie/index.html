@@ -109,7 +109,7 @@ nav button.an { background: var(--blau-hell); color: var(--blau); font-weight: 7
 
 .start { max-width: 520px; margin: 0 auto; padding: calc(var(--oben) + 40px) 22px 40px; }
 .start h1 { font-size: 28px; margin: 0 0 6px; }
-.start .gross { font-size: 54px; font-weight: 800; letter-spacing: .16em; text-align: center; margin: 18px 0; color: var(--blau); }
+.start .gross { font-size: 46px; font-weight: 800; letter-spacing: .06em; text-align: center; margin: 18px 0; color: var(--blau); }
 .start ol { padding-left: 22px; }
 .start li { margin: 8px 0; }
 .start .knopf { display: block; width: 100%; margin: 10px 0; }
@@ -163,7 +163,7 @@ nav button.an { background: var(--blau-hell); color: var(--blau); font-weight: 7
    - Vorgriff: angezeigt wird immer Stand plus alle wartenden Eingaben, also sofort.
    Gültig ist immer, was im Dashboard steht. Gemeldet wird nur, was nicht geht.
    ====================================================================== */
-var FASSUNG = '9c425e0269ce';
+var FASSUNG = '548bff26407e';
 
 /* ---------- Speicher: IndexedDB, Werte mit AES-GCM verschlüsselt (Schlüssel nicht auslesbar) ---------- */
 var Speicher = (function () {
@@ -671,14 +671,15 @@ function zeigeKopplung(s) {
   if (!Z.code) { Z.code = String(1000 + (crypto.getRandomValues(new Uint16Array(1))[0] % 9000)); Speicher.schreib('code', Z.code); }
   var wer = el('div', { klasse: 'hinweis' });
   s.appendChild(el('h1', { text: 'Fast fertig' }));
-  s.appendChild(el('p', { text: 'Schick Mirco diese Zahl. Er gibt sie dem Dashboard-Bot, dann geht es hier von selbst weiter.' }));
-  s.appendChild(el('div', { klasse: 'gross', text: Z.code }));
+  s.appendChild(el('p', { text: 'Schick Mirco diese Nachricht. Er gibt sie genau so dem Dashboard-Bot, dann geht es hier von selbst weiter.' }));
+  // Seit 15.12.2026 abends (Mircos Wunsch): „karo“ steht mit in der großen Zeile, damit er nicht nachsehen muss, was davor gehört.
+  s.appendChild(el('div', { klasse: 'gross', text: 'karo ' + Z.code }));
   s.appendChild(el('button', { type: 'button', klasse: 'knopf haupt', text: '📋 Nachricht für Mirco kopieren', title: 'Kopiert „karo ' + Z.code + '“ in die Zwischenablage. Das schickst du Mirco, er gibt es dem Bot.',
     onclick: function () { var t = 'karo ' + Z.code; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { wer.textContent = '✓ Kopiert: „' + t + '“'; }, function () { wer.textContent = 'Bitte von Hand abschreiben: „' + t + '“'; }); } }));
   s.appendChild(wer);
   s.appendChild(el('button', { type: 'button', klasse: 'knopf', text: 'Neue Zahl', title: 'Würfelt eine neue Zahl, etwa wenn die alte nicht angenommen wurde. Die alte gilt dann nicht mehr.',
     onclick: function () { Z.code = ''; Speicher.weg('code'); zeigeStart(); } }));
-  s.appendChild(el('p', { klasse: 'hinweis', text: 'Mirco schreibt dem Bot „karo ' + Z.code + '“ (oder „web ' + Z.code + '“, wenn es sein eigenes Gerät ist). Die Zahl gilt 15 Minuten.' }));
+  s.appendChild(el('p', { klasse: 'hinweis', text: 'Ist es Mircos eigenes Gerät, schreibt er statt „karo“ einfach „web ' + Z.code + '“. Die Zahl gilt 15 Minuten.' }));
   var probe = function () {
     if ($('start').classList.contains('versteckt')) return;
     ruf('koppeln', { code: Z.code }).then(function (r) {
