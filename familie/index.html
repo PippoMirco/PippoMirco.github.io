@@ -107,6 +107,22 @@ nav button.an { background: var(--blau-hell); color: var(--blau); font-weight: 7
 .hinweis { font-size: 14px; color: var(--gedimmt); margin: 6px 0; }
 .anh a { color: var(--blau); display: block; padding: 4px 0; overflow-wrap: anywhere; }
 
+/* Gewicht, seit v939 */
+.kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 4px 0 10px; }
+.kachel { background: var(--blatt); border-radius: 16px; box-shadow: var(--schatten); padding: 10px 12px; }
+.kachel .k1 { font-size: 13px; color: var(--gedimmt); }
+.kachel .k2 { font-size: 24px; font-weight: 700; margin: 2px 0; }
+.kachel .k3 { font-size: 13px; color: var(--gedimmt); }
+.ab { color: var(--blau); font-weight: 700; }
+.auf { color: var(--orange); font-weight: 700; }
+.kurve { background: var(--blatt); border-radius: 18px; box-shadow: var(--schatten); padding: 8px 6px 4px; margin-bottom: 10px; }
+.kurve svg { display: block; width: 100%; height: auto; }
+.gwForm { display: flex; gap: 8px; margin: 6px 0 10px; flex-wrap: wrap; }
+.gwForm input { flex: 1; min-width: 120px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--linie); background: var(--blatt); }
+.gwForm button { padding: 0 18px; border-radius: 14px; background: var(--blau); color: #fff; font-weight: 600; min-height: 48px; }
+@media (prefers-color-scheme: dark) { .gwForm button { color: #0b1a24; } }
+.gwZahl { font-variant-numeric: tabular-nums; font-weight: 600; }
+
 .start { max-width: 520px; margin: 0 auto; padding: calc(var(--oben) + 40px) 22px 40px; }
 .start h1 { font-size: 28px; margin: 0 0 6px; }
 .start .gross { font-size: 46px; font-weight: 800; letter-spacing: .06em; text-align: center; margin: 18px 0; color: var(--blau); }
@@ -147,10 +163,20 @@ nav button.an { background: var(--blau-hell); color: var(--blau); font-weight: 7
       </form>
       <div id="listeEinkauf"></div>
     </section>
+    <!-- Seit v939: Karos Gewicht (dieselben Werte wie „Gewicht Karo“ im Dashboard). -->
+    <section id="seiteGewicht" class="versteckt">
+      <form class="gwForm" id="formGewicht" autocomplete="off">
+        <input id="gwKilo" type="text" inputmode="decimal" placeholder="kg, z. B. 64,8" aria-label="Neues Gewicht in Kilogramm">
+        <input id="gwDatum" type="date" aria-label="Datum der Messung">
+        <button type="submit" title="Trägt das Gewicht mit diesem Datum ein. Es steht danach auch im Dashboard unter „Gewicht Karo“. Sonst ändert sich nichts.">Eintragen</button>
+      </form>
+      <div id="listeGewicht"></div>
+    </section>
   </main>
   <nav>
     <button type="button" id="navAufgaben" class="an" title="Zur Seite Aufgaben wechseln."><span class="sym">✅</span><span>Aufgaben<span class="zahl versteckt" id="zahlAufgaben"></span></span></button>
     <button type="button" id="navEinkauf" title="Zur Einkaufsliste wechseln."><span class="sym">🛒</span><span>Einkauf<span class="zahl versteckt" id="zahlEinkauf"></span></span></button>
+    <button type="button" id="navGewicht" title="Zur Seite Gewicht wechseln: Verlauf, aktuelle Werte und neue Messung."><span class="sym">⚖️</span><span>Gewicht</span></button>
   </nav>
 </div>
 
@@ -163,7 +189,7 @@ nav button.an { background: var(--blau-hell); color: var(--blau); font-weight: 7
    - Vorgriff: angezeigt wird immer Stand plus alle wartenden Eingaben, also sofort.
    Gültig ist immer, was im Dashboard steht. Gemeldet wird nur, was nicht geht.
    ====================================================================== */
-var FASSUNG = '548bff26407e';
+var FASSUNG = 'c0513e145885';
 
 /* ---------- Speicher: IndexedDB, Werte mit AES-GCM verschlüsselt (Schlüssel nicht auslesbar) ---------- */
 var Speicher = (function () {
@@ -255,7 +281,7 @@ function wahl(k, vorgabe) { try { return localStorage.getItem('familie_wahl_' + 
 /* ---------- Zustand ---------- */
 var Z = {
   briefkasten: '', geheim: '', person: '', code: '',
-  stand: { aufgaben: null, einkauf: null, um: 0 },
+  stand: { aufgaben: null, einkauf: null, gewicht: null, um: 0 },
   ausgang: [], fehler: [],
   seite: wahl('seite', 'aufgaben'), filter: wahl('filter', 'alle'),
   ohneVerbindung: false, leertGerade: false, holtGerade: false
@@ -273,7 +299,7 @@ function ruf(was, daten) {
 }
 
 /* ---------- Ausgang und Vorgriff ---------- */
-function seiteVon(was) { return was.indexOf('einkauf') === 0 ? 'einkauf' : 'aufgaben'; }
+function seiteVon(was) { return was.indexOf('einkauf') === 0 ? 'einkauf' : was.indexOf('gewicht') === 0 ? 'gewicht' : 'aufgaben'; }
 function dazu(was, daten) {
   Z.ausgang.push({ kennung: hex(16), was: was, daten: daten, um: Date.now(), versuche: 0, naechster: 0 });
   Speicher.schreib('ausgang', Z.ausgang);
@@ -306,21 +332,30 @@ function vorgriffEinkauf(s, a) {
   else if (a.was === 'einkauf_weg') { nimm(s.liste); }
   else if (a.was === 'einkauf_dazu') { s.liste.push({ id: 'neu-' + a.kennung, n: d.text, kn: 'Gerade dazu', _wartet: 1 }); }
 }
+function vorgriffGewicht(s, a) {
+  if (a.was !== 'gewicht_neu') return;
+  s.punkte.push({ d: a.daten.datum, g: a.daten.gewicht, u: a.daten.uhrzeit || '', _wartet: 1 });
+  s.punkte.sort(function (x, y) { return (x.d + ' ' + (x.u || '')) < (y.d + ' ' + (y.u || '')) ? -1 : 1; });
+}
 function ansicht() {
   var au = Z.stand.aufgaben ? kopie(Z.stand.aufgaben) : null, ek = Z.stand.einkauf ? kopie(Z.stand.einkauf) : null;
+  var gw = Z.stand.gewicht ? kopie(Z.stand.gewicht) : null;
+  if (gw) { gw.punkte = gw.punkte || []; gw.k = gw.k || {}; }
   if (au) { au.offen = au.offen || []; au.erledigt = au.erledigt || []; }
   if (ek) { ek.liste = ek.liste || []; ek.wagen = ek.wagen || []; ek.oft = ek.oft || []; }
   Z.ausgang.forEach(function (a) {
     if (seiteVon(a.was) === 'aufgaben' && au) vorgriffAufgaben(au, a);
     if (seiteVon(a.was) === 'einkauf' && ek) vorgriffEinkauf(ek, a);
+    if (seiteVon(a.was) === 'gewicht' && gw) vorgriffGewicht(gw, a);
   });
-  return { aufgaben: au, einkauf: ek };
+  return { aufgaben: au, einkauf: ek, gewicht: gw };
 }
 function standUebernehmen(seite, antwort) {
   if (!antwort || antwort.ok !== true) return;
   var s = kopie(antwort); delete s.hinweis;
   if (seite === 'aufgaben' && s.offen) Z.stand.aufgaben = s;
   if (seite === 'einkauf' && s.liste) Z.stand.einkauf = s;
+  if (seite === 'gewicht' && s.punkte) Z.stand.gewicht = s;
   Z.stand.um = Date.now();
   Speicher.schreib('stand', Z.stand);
 }
@@ -366,7 +401,7 @@ function planeLeeren() {
 function beschreibe(a) {
   var d = a.daten;
   var t = { aufgabe_haken: d.erledigt === false ? 'Wieder öffnen: ' : 'Abhaken: ', aufgabe_neu: 'Neue Aufgabe: ', aufgabe_aendern: 'Ändern: ', aufgabe_schieben: 'Verschieben: ', aufgabe_loeschen: 'Löschen: ',
-    einkauf_gekauft: 'Gekauft: ', einkauf_zurueck: 'Zurück auf die Liste: ', einkauf_dazu: 'Auf die Liste: ', einkauf_wieder: 'Wieder auf die Liste: ', einkauf_weg: 'Von der Liste: ' }[a.was] || '';
+    gewicht_neu: 'Neue Messung: ' + kilo(d.gewicht) + ' kg am ' + datumText(d.datum || isoHeute()) + ' ', einkauf_gekauft: 'Gekauft: ', einkauf_zurueck: 'Zurück auf die Liste: ', einkauf_dazu: 'Auf die Liste: ', einkauf_wieder: 'Wieder auf die Liste: ', einkauf_weg: 'Von der Liste: ' }[a.was] || '';
   return t + (d.titel || d.name || d.text || '');
 }
 
@@ -380,6 +415,7 @@ function holen(nur) {
     if (r && r.ok === true && r.aufgaben) {
       if (r.person && r.person !== Z.person) { Z.person = r.person; Speicher.schreib('person', Z.person); }
       standUebernehmen('aufgaben', r.aufgaben); standUebernehmen('einkauf', r.einkauf);
+      if (r.gewicht) standUebernehmen('gewicht', r.gewicht);
     } else if (r && r.ok === true) standUebernehmen(nur, r);
     else if (r && r.fehler) Z.meldung = r.fehler;
   }).catch(function () { Z.ohneVerbindung = true; })
@@ -396,18 +432,21 @@ function auffrischen(sofort) {
 function zeichne() {
   if ($('app').classList.contains('versteckt')) return;
   var v = ansicht();
-  $('titel').textContent = Z.seite === 'einkauf' ? 'Einkauf' : 'Aufgaben';
+  $('titel').textContent = Z.seite === 'einkauf' ? 'Einkauf' : Z.seite === 'gewicht' ? (Z.person === 'Mirco' ? 'Gewicht Karo' : 'Gewicht') : 'Aufgaben';
   $('filter').classList.toggle('versteckt', Z.seite !== 'aufgaben');
   $('seiteAufgaben').classList.toggle('versteckt', Z.seite !== 'aufgaben');
   $('seiteEinkauf').classList.toggle('versteckt', Z.seite !== 'einkauf');
+  $('seiteGewicht').classList.toggle('versteckt', Z.seite !== 'gewicht');
   $('navAufgaben').classList.toggle('an', Z.seite === 'aufgaben');
   $('navEinkauf').classList.toggle('an', Z.seite === 'einkauf');
+  $('navGewicht').classList.toggle('an', Z.seite === 'gewicht');
   $('filterAndere').textContent = anderePerson();
   $('filterAndere').title = 'Nur Aufgaben zeigen, die für ' + anderePerson() + ' eingetragen sind.';
   Array.prototype.forEach.call(document.querySelectorAll('#filter .chip'), function (c) { c.classList.toggle('an', c.getAttribute('data-filter') === Z.filter); });
   zeichneMeldungen();
   zeichneAufgaben(v.aufgaben);
   zeichneEinkauf(v.einkauf);
+  zeichneGewicht(v.gewicht);
 }
 function zeichneMeldungen() {
   var m = $('meldungen'); m.textContent = '';
@@ -617,6 +656,81 @@ function artikelZeile(a, imWagen) {
   return el('div', { klasse: 'zeile' + (imWagen ? ' erledigt' : '') + (a._wartet ? ' wartet' : '') }, [kreis, text, weg]);
 }
 
+/* ---------- Gewicht, seit v939 ----------
+   Karos Messungen aus dem Dashboard (Tabelle „Gewicht (Dashboard)“). Die Kennzahlen rechnet nur das Dashboard
+   (gwKennzahlen_), hier werden sie nur gezeigt. Zunahme ▲ orange, Abnahme ▼ blau, das Vorzeichen steht immer dabei. */
+function kilo(n) { return (Math.round(Number(n) * 10) / 10).toFixed(1).replace('.', ','); }
+function kiloMitZeichen(n) { var x = Math.round(Number(n) * 10) / 10; return (x > 0 ? '+' : x < 0 ? '−' : '±') + kilo(Math.abs(x)); }
+function richtung(diff) {
+  var x = Math.round(Number(diff) * 10) / 10;
+  return el('span', { klasse: x > 0 ? 'auf' : x < 0 ? 'ab' : '', text: (x > 0 ? '▲ ' : x < 0 ? '▼ ' : '') + kiloMitZeichen(x) + ' kg' });
+}
+function kurzDatum(iso) { var p = String(iso || '').split('-'); return p.length === 3 ? p[2] + '.' + p[1] + '.' + p[0].slice(2) : ''; }
+function kachel(titel, wert, unten) { return el('div', { klasse: 'kachel' }, [el('div', { klasse: 'k1', text: titel }), el('div', { klasse: 'k2' }, [wert]), el('div', { klasse: 'k3' }, [unten || ''])]); }
+function zeichneGewicht(s) {
+  var ziel = $('listeGewicht'); ziel.textContent = '';
+  if (!$('gwDatum').value) $('gwDatum').value = isoHeute();
+  if (!s) { ziel.appendChild(el('div', { klasse: 'leer', text: 'Das Gewicht wird geholt.' })); return; }
+  var p = s.punkte, k = s.k;
+  if (!p.length) { ziel.appendChild(el('div', { klasse: 'leer', text: 'Noch keine Messung. Oben eintragen.' })); return; }
+  var letzte = p[p.length - 1];
+  var vergleich = function (v, text) { return v ? el('span', {}, [richtung(v.diff), ' ' + text]) : el('span', { text: 'zu wenig Messungen' }); };
+  ziel.appendChild(el('div', { klasse: 'kacheln' }, [
+    kachel('Aktuell', kilo(letzte.g) + ' kg', 'am ' + datumText(letzte.d) + (letzte._wartet ? ', wird gerade eingetragen' : '')),
+    kachel('Seit 30 Tagen', k.diff30 ? richtung(k.diff30.diff) : '–', k.diff30 ? 'gegenüber ' + kilo(k.diff30.wert) + ' kg am ' + kurzDatum(k.diff30.datum) : 'keine Messung vor rund 30 Tagen'),
+    kachel('Seit 90 Tagen', k.diff90 ? richtung(k.diff90.diff) : '–', k.diff90 ? 'gegenüber ' + kilo(k.diff90.wert) + ' kg am ' + kurzDatum(k.diff90.datum) : 'keine Messung vor rund 90 Tagen'),
+    k.ziel > 0 ? kachel('Bis zum Ziel', k.zielAbstand > 0 ? kilo(k.zielAbstand) + ' kg' : '✓ erreicht', 'Ziel ' + kilo(k.ziel) + ' kg' + (k.bmi ? ', BMI ' + kilo(k.bmi) : ''))
+      : kachel('Spanne', kilo(k.min) + ' bis ' + kilo(k.max), 'niedrigster und höchster Wert')
+  ]));
+  // Kurve mit Zeitraum
+  var zr = wahl('gwZeitraum', '90');
+  ziel.appendChild(el('div', { klasse: 'chips', style: 'margin:0 0 8px' }, [['90', '3 Monate'], ['365', '1 Jahr'], ['alle', 'Alles']].map(function (w) {
+    return el('button', { type: 'button', klasse: 'chip' + (zr === w[0] ? ' an' : ''), text: w[1], title: 'Zeigt die Kurve für ' + w[1] + '. Ändert nichts an den Werten.',
+      onclick: function () { merkeWahl('gwZeitraum', w[0]); zeichne(); } });
+  })));
+  var ab = zr === 'alle' ? '' : isoHeute(-Number(zr));
+  var teil = p.filter(function (x) { return !ab || x.d >= ab; });
+  if (teil.length < 2) teil = p.slice(-2);
+  ziel.appendChild(el('div', { klasse: 'kurve' }, [kurve(teil, k.ziel)]));
+  // Letzte Messungen
+  ziel.appendChild(el('div', { klasse: 'gruppe' }, [el('span', { text: 'Letzte Messungen' }), el('span', { text: String(k.anzahl || p.length) + ' insgesamt' })]));
+  var blatt = el('div', { klasse: 'blatt' });
+  p.slice(-15).reverse().forEach(function (x, i, liste) {
+    var davor = p[p.length - 2 - i];
+    blatt.appendChild(el('div', { klasse: 'zeile' + (x._wartet ? ' wartet' : '') }, [
+      el('span', { klasse: 'text' }, [el('span', { klasse: 'titel gwZahl', text: kilo(x.g) + ' kg' }), el('span', { klasse: 'meta', text: datumText(x.d) + (x.u ? ', ' + x.u + ' Uhr' : '') + (x._wartet ? ', wird eingetragen' : '') })]),
+      davor ? richtung(x.g - davor.g) : null]));
+  });
+  ziel.appendChild(blatt);
+}
+function kurve(p, zielKg) {
+  var NS = 'http://www.w3.org/2000/svg', B = 600, H = 230, L = 44, R = 12, O = 14, U = 28;
+  var mk = function (tag, a) { var e = document.createElementNS(NS, tag); Object.keys(a).forEach(function (x) { e.setAttribute(x, a[x]); }); return e; };
+  var werte = p.map(function (x) { return x.g; });
+  var lo = Math.min.apply(null, werte), hi = Math.max.apply(null, werte);
+  if (zielKg > 0 && zielKg > lo - 3 && zielKg < hi + 3) { lo = Math.min(lo, zielKg); hi = Math.max(hi, zielKg); }
+  var pad = Math.max(0.5, (hi - lo) * 0.12); lo -= pad; hi += pad;
+  var t0 = new Date(p[0].d + 'T12:00:00').getTime(), t1 = new Date(p[p.length - 1].d + 'T12:00:00').getTime();
+  if (t1 <= t0) t1 = t0 + 86400000;
+  var xf = function (d) { return L + (B - L - R) * (new Date(d + 'T12:00:00').getTime() - t0) / (t1 - t0); };
+  var yf = function (g) { return O + (H - O - U) * (hi - g) / (hi - lo); };
+  var svg = mk('svg', { viewBox: '0 0 ' + B + ' ' + H, role: 'img', 'aria-label': 'Verlauf des Gewichts von ' + datumText(p[0].d) + ' bis ' + datumText(p[p.length - 1].d) });
+  [lo + pad, (lo + hi) / 2, hi - pad].forEach(function (g) {
+    svg.appendChild(mk('line', { x1: L, x2: B - R, y1: yf(g), y2: yf(g), stroke: 'var(--linie)', 'stroke-width': 1 }));
+    var t = mk('text', { x: L - 6, y: yf(g) + 4, 'text-anchor': 'end', 'font-size': 13, fill: 'var(--gedimmt)' }); t.textContent = kilo(g); svg.appendChild(t);
+  });
+  if (zielKg > 0 && zielKg >= lo && zielKg <= hi) {
+    svg.appendChild(mk('line', { x1: L, x2: B - R, y1: yf(zielKg), y2: yf(zielKg), stroke: 'var(--gelb)', 'stroke-width': 2, 'stroke-dasharray': '6 5' }));
+    var zt = mk('text', { x: B - R, y: yf(zielKg) - 5, 'text-anchor': 'end', 'font-size': 12, fill: 'var(--gedimmt)' }); zt.textContent = 'Ziel ' + kilo(zielKg); svg.appendChild(zt);
+  }
+  svg.appendChild(mk('polyline', { points: p.map(function (x) { return xf(x.d).toFixed(1) + ',' + yf(x.g).toFixed(1); }).join(' '), fill: 'none', stroke: 'var(--blau)', 'stroke-width': 3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+  if (p.length <= 60) p.forEach(function (x) { svg.appendChild(mk('circle', { cx: xf(x.d), cy: yf(x.g), r: x._wartet ? 5 : 3.5, fill: x._wartet ? 'var(--blatt)' : 'var(--blau)', stroke: 'var(--blau)', 'stroke-width': 2 })); });
+  [[p[0].d, 'start'], [p[p.length - 1].d, 'end']].forEach(function (a) {
+    var t = mk('text', { x: a[1] === 'start' ? L : B - R, y: H - 8, 'text-anchor': a[1], 'font-size': 13, fill: 'var(--gedimmt)' }); t.textContent = kurzDatum(a[0]); svg.appendChild(t);
+  });
+  return svg;
+}
+
 /* ---------- Einrichtung und Kopplung ---------- */
 function briefkastenAusText(t) {
   var m = /(?:bk=|\/macros\/s\/)(AKfyc[\w-]{30,})/.exec(String(t || '')) || /^(AKfyc[\w-]{30,})$/.exec(String(t || '').trim());
@@ -702,6 +816,17 @@ function zeigeApp() {
 /* ---------- Bedienung ---------- */
 $('navAufgaben').addEventListener('click', function () { Z.seite = 'aufgaben'; merkeWahl('seite', 'aufgaben'); zeichne(); scrollTo(0, 0); });
 $('navEinkauf').addEventListener('click', function () { Z.seite = 'einkauf'; merkeWahl('seite', 'einkauf'); zeichne(); scrollTo(0, 0); });
+$('navGewicht').addEventListener('click', function () { Z.seite = 'gewicht'; merkeWahl('seite', 'gewicht'); zeichne(); scrollTo(0, 0); });
+$('formGewicht').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var g = Number(String($('gwKilo').value).trim().replace(',', '.'));
+  if (!(g >= 25 && g <= 250)) { alertFeld($('gwKilo'), 'Bitte das Gewicht in kg eingeben, etwa 64,8.'); return; }
+  var d = $('gwDatum').value || isoHeute();
+  if (d > isoHeute()) { alertFeld($('gwDatum'), 'Das Datum liegt in der Zukunft.'); return; }
+  var jetzt = new Date();
+  dazu('gewicht_neu', { datum: d, gewicht: Math.round(g * 10) / 10, uhrzeit: d === isoHeute() ? ('0' + jetzt.getHours()).slice(-2) + ':' + ('0' + jetzt.getMinutes()).slice(-2) : '' });
+  $('gwKilo').value = ''; $('gwKilo').blur();
+});
 $('filter').addEventListener('click', function (e) { var f = e.target.getAttribute && e.target.getAttribute('data-filter'); if (!f) return; Z.filter = f; merkeWahl('filter', f); zeichne(); });
 $('neuLaden').addEventListener('click', function () { auffrischen(true); });
 $('aufgabeMehr').addEventListener('click', function () { aufgabeFenster(null); });
@@ -738,7 +863,17 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape') schl
     if (!Z.briefkasten || !Z.person) { zeigeStart(); return; }
     zeigeApp(); auffrischen(true);
   });
-  if ('serviceWorker' in navigator && location.protocol === 'https:') setTimeout(function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }, 1500);
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    // Seit v939: Kommt eine neue Fassung der App, lädt sie sich einmal von selbst neu, damit niemand etwas aktualisieren muss.
+    // Nur wenn schon eine alte Fassung lief (nicht beim ersten Einrichten) und gerade kein Fenster offen ist.
+    var hatteAlte = !!navigator.serviceWorker.controller, neuGeladen = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hatteAlte || neuGeladen) return;
+      var los = function () { if (document.querySelector('.decke') || document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) { setTimeout(los, 3000); return; } neuGeladen = true; location.reload(); };
+      los();
+    });
+    setTimeout(function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }, 1500);
+  }
   setInterval(function () { if (document.visibilityState === 'visible' && Z.person) { zeichne(); } }, 60000);
 })();
 </script>
