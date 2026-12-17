@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Jojos Web-App, seit 17.12.2026 (Mircos Wunsch: die Kinder-App, die Jette als Android-App hat, auch für Jojo, der ein iPhone hat).
+     Quelle im privaten Repo google-dashboard unter web/jojo/, veröffentlicht im öffentlichen Repo PippoMirco.github.io unter jojo/
+     (node pruefung/web/verteilen.js <Ordner> jojo). Alles ist fest für Jojo: Mutmacher, Hörspiele, Meine Aufgaben, Trinken,
+     Meine Tickets und das englische Wort des Tages. Sie spricht über die Wege der Kinder-App (KI_WEGE in Code.gs) und koppelt
+     wie die Kinder-App („kinder 1234“ im Bot), an Konten, Rechnungen oder Mircos Aufgaben kommt sie also nie.
+     Diese Seite enthält keine Daten, keine Geheimnisse und keine Adresse des Dashboards oder Briefkastens. Die Adresse des
+     Briefkastens kommt mit dem Einrichtungslink (hinter dem #) und bleibt verschlüsselt auf dem Gerät. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f5f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14171c" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Jojo">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Jojo</title>
+<style>
+:root {
+  --grund: #f3f5f9; --blatt: #ffffff; --karte: #eef2f8; --schrift: #1b1f24; --gedimmt: #5d6672; --linie: #dde3ec;
+  --blau: #0072b2; --blau-hell: #e3f0fa; --orange: #b35f00; --orange-hell: #fff1dc; --gelb: #e69f00; --rosa: #cc79a7;
+  --gold: #f5c542; --gold-schrift: #2b1d00;
+  --schatten: 0 1px 3px rgba(20, 30, 50, .08), 0 4px 14px rgba(20, 30, 50, .06);
+  --oben: env(safe-area-inset-top, 0px); --unten: env(safe-area-inset-bottom, 0px);
+  --k1: #fff3c4; --k2: #e2f0ff; --k3: #e4f7ea; --k4: #dff4fb; --k5: #fde9c8;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --grund: #14171c; --blatt: #1d2128; --karte: #262b33; --schrift: #e9edf2; --gedimmt: #a3acb8; --linie: #333a44;
+    --blau: #56b4e9; --blau-hell: #1f3443; --orange: #f0b14a; --orange-hell: #3b2c14;
+    --schatten: 0 1px 3px rgba(0, 0, 0, .4);
+    --k1: #3a3214; --k2: #1c2c40; --k3: #1d3324; --k4: #173540; --k5: #3d2c12;
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--grund); color: var(--schrift); }
+body { font: 17px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; min-height: 100vh; overscroll-behavior-y: contain; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+input { font: inherit; font-size: 17px; color: var(--schrift); }
+.versteckt { display: none !important; }
+
+header { position: sticky; top: 0; z-index: 5; background: var(--grund); padding: calc(var(--oben) + 10px) 14px 8px; }
+.kopf { display: flex; align-items: center; gap: 8px; }
+.kopf h1 { font-size: 26px; margin: 0; flex: 1; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rund { flex: none; width: 42px; height: 42px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 20px; background: var(--blatt); box-shadow: var(--schatten); }
+main { padding: 0 12px calc(var(--unten) + 40px); max-width: 640px; margin: 0 auto; }
+.meldung { margin: 8px 4px; padding: 10px 14px; border-radius: 14px; font-size: 15px; }
+.meldung.warn { background: var(--orange-hell); border: 1px solid var(--gelb); }
+.meldung.grau { color: var(--gedimmt); padding: 4px 6px; }
+.meldung button, .meldung a { text-decoration: underline; color: var(--blau); padding: 0; }
+
+/* Startseite */
+.wortkarte { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; background: var(--blatt); border-radius: 24px; box-shadow: var(--schatten); padding: 14px 18px; min-height: 100px; margin: 4px 0 12px; }
+.wortkarte .flagge { font-size: 40px; }
+.wortkarte .w1 { font-size: 13px; font-weight: 700; color: var(--blau); }
+.wortkarte .w2 { font-size: 24px; font-weight: 800; overflow-wrap: anywhere; }
+.wortkarte .w3 { font-size: 14px; color: var(--gedimmt); }
+.kacheln { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 12px; }
+.kachel { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 140px; border-radius: 24px; box-shadow: var(--schatten); padding: 14px 8px; text-align: center; }
+.kachel.breit { grid-column: 1 / -1; }
+.kachel .bild { font-size: 46px; line-height: 1.1; }
+.kachel .name { font-size: 20px; font-weight: 700; }
+.kachel .info { font-size: 14px; color: var(--gedimmt); min-height: 19px; }
+
+/* Listen */
+.gruppe { margin: 14px 4px 6px; font-size: 14px; font-weight: 700; color: var(--gedimmt); text-transform: uppercase; letter-spacing: .04em; display: flex; justify-content: space-between; }
+.blatt { background: var(--blatt); border-radius: 18px; box-shadow: var(--schatten); overflow: hidden; }
+.zeile { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--linie); min-height: 56px; }
+.zeile:first-child { border-top: 0; }
+.kreis { flex: none; width: 46px; height: 46px; display: inline-flex; align-items: center; justify-content: center; }
+.kreis span { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--blau); display: inline-flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700; color: #fff; }
+.kreis.voll span { background: var(--blau); }
+@media (prefers-color-scheme: dark) { .kreis.voll span { color: #0b1a24; } }
+.text { flex: 1; min-width: 0; text-align: left; }
+.titel { display: block; overflow-wrap: anywhere; font-size: 18px; }
+.erledigt .titel { text-decoration: line-through; color: var(--gedimmt); }
+.meta { display: block; font-size: 13px; color: var(--gedimmt); }
+.meta.neu { color: var(--orange); }
+.klein { flex: none; width: 44px; height: 44px; border-radius: 50%; font-size: 20px; display: inline-flex; align-items: center; justify-content: center; color: var(--gedimmt); }
+.klein.blau { color: var(--blau); }
+.klein.herz { color: var(--rosa); }
+.leer { padding: 22px 16px; text-align: center; color: var(--gedimmt); }
+.wartet { opacity: .62; }
+.gross { padding: 18px 16px; font-size: 20px; font-weight: 700; text-align: center; }
+
+.eingabe { display: flex; gap: 8px; margin: 6px 0 10px; }
+.eingabe input { flex: 1; min-width: 0; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--linie); background: var(--blatt); }
+.eingabe button { padding: 0 16px; border-radius: 14px; background: var(--blau); color: #fff; font-weight: 700; min-width: 52px; min-height: 48px; }
+.eingabe button.zweit { background: var(--blatt); color: var(--blau); border: 1px solid var(--linie); }
+@media (prefers-color-scheme: dark) { .eingabe button { color: #0b1a24; } .eingabe button.zweit { color: var(--blau); } }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 6px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; padding: 7px 14px; border-radius: 999px; background: var(--blatt); border: 1px solid var(--linie); font-size: 15px; white-space: nowrap; }
+.chip.an { background: var(--blau); color: #fff; border-color: var(--blau); }
+@media (prefers-color-scheme: dark) { .chip.an { color: #0b1a24; } }
+.zeilekopf { display: flex; align-items: center; gap: 8px; margin: 4px 4px 8px; font-size: 14px; color: var(--gedimmt); }
+.zeilekopf > span { flex: 1; }
+
+.karte { background: var(--blatt); border-radius: 22px; box-shadow: var(--schatten); padding: 18px; margin-bottom: 12px; }
+.mitte { text-align: center; }
+.knopf { display: inline-block; padding: 13px 16px; border-radius: 16px; font-weight: 700; background: var(--karte); font-size: 17px; }
+.knopf.haupt { background: var(--blau); color: #fff; }
+@media (prefers-color-scheme: dark) { .knopf.haupt { color: #0b1a24; } }
+.knopf.voll { display: block; width: 100%; margin: 8px 0; }
+.knopf[disabled] { opacity: .5; }
+.hinweis { font-size: 14px; color: var(--gedimmt); margin: 6px 0; }
+.blaukopf { font-size: 14px; font-weight: 700; color: var(--blau); margin: 4px 4px 6px; }
+
+/* Weiterhören */
+.weiter { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; background: var(--blau-hell); border-radius: 20px; padding: 14px 16px; margin: 4px 0 10px; }
+.weiter .pf { font-size: 32px; color: var(--blau); }
+
+/* Trinken */
+.trink { display: flex; gap: 10px; align-items: center; }
+.trink .links { flex: 1; text-align: center; }
+.trink .ml { font-size: 38px; font-weight: 800; }
+.trink .rechts { display: flex; flex-direction: column; gap: 10px; }
+.menge { width: 64px; height: 64px; border-radius: 50%; background: var(--blau-hell); color: var(--blau); font-weight: 800; font-size: 15px; border: 2px solid var(--blau);
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.menge.druck { background: var(--blau); color: #fff; }
+.glas svg { width: 100%; max-width: 230px; height: auto; display: block; margin: 6px auto 0; }
+.woche { display: flex; justify-content: space-between; padding: 4px 8px; }
+.woche .tag { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; color: var(--gedimmt); }
+.woche .saeule { width: 22px; height: 52px; border-radius: 6px; background: var(--karte); display: flex; align-items: flex-end; overflow: hidden; }
+.woche .saeule i { display: block; width: 100%; background: var(--blau); }
+.woche .tag.heute { color: var(--schrift); font-weight: 700; }
+
+/* Tickets */
+.tickets { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 4px; }
+.gt { flex: none; border-radius: 12px; padding: 8px 12px; background: linear-gradient(135deg, #ffe58a, var(--gold), #b8860b); color: var(--gold-schrift); text-align: center; font-weight: 700; font-size: 14px; }
+.gt small { display: block; font-weight: 400; font-size: 11px; }
+.frei { font-weight: 700; color: var(--orange); }
+
+/* Mutmacher */
+.satz { font-size: 20px; line-height: 1.35; margin: 0 0 10px; }
+.satz:first-child { font-size: 24px; font-weight: 800; }
+.stimmen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stimme { border-radius: 20px; background: var(--blatt); box-shadow: var(--schatten); padding: 14px 6px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 14px; text-align: center; }
+.stimme .b { font-size: 34px; }
+.stimme.an { background: var(--blau-hell); font-weight: 700; outline: 2px solid var(--blau); }
+
+/* Wort */
+.wortgross { font-size: 36px; font-weight: 800; line-height: 1.15; margin: 6px 0 10px; overflow-wrap: anywhere; }
+.trenn { border: 0; border-top: 1px solid var(--linie); margin: 14px 0; }
+
+/* Fenster */
+.decke { position: fixed; inset: 0; z-index: 20; background: rgba(10, 15, 25, .42); display: flex; align-items: flex-end; justify-content: center; }
+.fenster { background: var(--blatt); width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto; border-radius: 22px 22px 0 0; padding: 18px 16px calc(var(--unten) + 18px); }
+.fenster h2 { margin: 0 0 12px; font-size: 21px; }
+.feld { display: block; margin: 10px 0; }
+.feld > span { display: block; font-size: 14px; color: var(--gedimmt); margin-bottom: 4px; }
+.feld input { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--linie); background: var(--grund); }
+.reihe { display: flex; gap: 8px; }
+.reihe > * { flex: 1; }
+
+.start { max-width: 520px; margin: 0 auto; padding: calc(var(--oben) + 40px) 22px 40px; }
+.start h1 { font-size: 28px; margin: 0 0 6px; }
+.start .gross { font-size: 42px; font-weight: 800; letter-spacing: .05em; text-align: center; margin: 18px 0; color: var(--blau); }
+.start ol { padding-left: 22px; }
+.start li { margin: 8px 0; }
+.start .knopf { display: block; width: 100%; margin: 10px 0; text-align: center; }
+</style>
+</head>
+<body>
+<div id="start" class="start versteckt"></div>
+
+<div id="app" class="versteckt">
+  <header>
+    <div class="kopf">
+      <button class="rund versteckt" id="zurueck" type="button" title="Zurück zur Startseite. Es wird nichts geändert." aria-label="Zurück">‹</button>
+      <h1 id="titel">Hallo Jojo</h1>
+      <button class="rund versteckt" id="suchen" type="button" title="Öffnet die Suche über alle Hörspiel-Reihen, etwa „Bibi 116“ oder „Hexenbesen“. Noch einmal antippen schließt sie. Es wird nichts geändert." aria-label="Suchen">🔍</button>
+      <button class="rund" id="neuLaden" type="button" title="Neu laden: holt den neuesten Stand vom Dashboard. Es wird nichts geändert." aria-label="Neu laden">↻</button>
+    </div>
+  </header>
+  <main>
+    <div id="meldungen"></div>
+    <section id="seite-start"></section>
+    <section id="seite-mutmacher" class="versteckt"></section>
+    <section id="seite-hoerspiele" class="versteckt"></section>
+    <section id="seite-aufgaben" class="versteckt"></section>
+    <section id="seite-trinken" class="versteckt"></section>
+    <section id="seite-tickets" class="versteckt"></section>
+    <section id="seite-wort" class="versteckt"></section>
+  </main>
+</div>
+
+<script>
+'use strict';
+/* ======================================================================
+   Jojos Web-App. Aufbau wie die Kinder-App und die Familien-Web-App (Lager, Ausgang, Vorgriff):
+   - Stand: je Seite der letzte Stand vom Dashboard, verschlüsselt im Gerät. Die App zeigt ihn sofort.
+   - Ausgang: Abhaken, Eintragen, Trinken und Hörspiel-Haken warten dort, bis das Dashboard sie angenommen hat, auch ohne Netz.
+   - Vorgriff: angezeigt wird immer Stand plus alle wartenden Eingaben.
+   Direkt (nur mit Netz) gehen: Ticket einlösen, „Kann ich schon“, Stimme wählen, Mutmacher-Ton holen, Album suchen.
+   Gültig ist immer, was im Dashboard steht. Gemeldet wird nur, was nicht geht.
+   ====================================================================== */
+var FASSUNG = '044a0487ee09';
+var KIND = 'Jojo';          // So heißt er bei Aufgaben, Trinken, Mutmacher und Wort (kiKind_ im Dashboard)
+var HP = 'johann';          // So heißt er bei Hörspielen und Goldenen Tickets
+
+/* ---------- Speicher: IndexedDB, Werte mit AES-GCM verschlüsselt (Schlüssel nicht auslesbar) ---------- */
+var Speicher = (function () {
+  var dbVersprechen = null, schluesselVersprechen = null, notfall = {};
+  function db() {
+    if (dbVersprechen) return dbVersprechen;
+    dbVersprechen = new Promise(function (ok, nein) {
+      try {
+        var r = indexedDB.open('jojo-web', 1);
+        r.onupgradeneeded = function () { r.result.createObjectStore('kv'); };
+        r.onsuccess = function () { ok(r.result); };
+        r.onerror = function () { nein(r.error); };
+      } catch (e) { nein(e); }
+    });
+    return dbVersprechen;
+  }
+  function roh(art, schl, wert) {
+    return db().then(function (d) {
+      return new Promise(function (ok, nein) {
+        var t = d.transaction('kv', art === 'get' ? 'readonly' : 'readwrite'), s = t.objectStore('kv');
+        var r = art === 'get' ? s.get(schl) : (art === 'del' ? s.delete(schl) : s.put(wert, schl));
+        r.onsuccess = function () { ok(r.result); };
+        r.onerror = function () { nein(r.error); };
+      });
+    });
+  }
+  function schluessel() {
+    if (schluesselVersprechen) return schluesselVersprechen;
+    schluesselVersprechen = roh('get', '_schluessel').then(function (k) {
+      if (k) return k;
+      return crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']).then(function (neu) {
+        return roh('put', '_schluessel', neu).then(function () { return neu; });
+      });
+    });
+    return schluesselVersprechen;
+  }
+  function lies(name) {
+    return Promise.all([schluessel(), roh('get', name)]).then(function (x) {
+      var k = x[0], w = x[1];
+      if (!w) return null;
+      return crypto.subtle.decrypt({ name: 'AES-GCM', iv: w.iv }, k, w.daten).then(function (klar) {
+        return JSON.parse(new TextDecoder().decode(klar));
+      });
+    }).catch(function () { return name in notfall ? notfall[name] : null; });
+  }
+  function schreib(name, wert) {
+    notfall[name] = wert;
+    return schluessel().then(function (k) {
+      var iv = crypto.getRandomValues(new Uint8Array(12));
+      return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, new TextEncoder().encode(JSON.stringify(wert))).then(function (daten) {
+        return roh('put', name, { iv: iv, daten: daten });
+      });
+    }).catch(function () { /* ohne Speicher läuft die Seite mit dem Stand im Arbeitsspeicher weiter */ });
+  }
+  function weg(name) { delete notfall[name]; return roh('del', name).catch(function () {}); }
+  return { lies: lies, schreib: schreib, weg: weg };
+})();
+
+/* ---------- kleine Helfer ---------- */
+function $(id) { return document.getElementById(id); }
+function el(tag, attr, kinder) {
+  var e = document.createElement(tag);
+  Object.keys(attr || {}).forEach(function (k) {
+    var v = attr[k];
+    if (v === null || v === undefined || v === false) return;
+    if (k === 'text') e.textContent = v;
+    else if (k === 'klasse') e.className = v;
+    else if (k.indexOf('on') === 0) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  });
+  (kinder || []).forEach(function (c) { if (c !== null && c !== undefined && c !== false) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+  return e;
+}
+/** Ein Knopf mit Tooltip (Mircos Regel: jeder Knopf sagt, was beim Tippen passiert). */
+function knopf(text, hilfe, klick, klasse, extra) {
+  return el('button', Object.assign({ type: 'button', klasse: klasse || 'knopf', text: text, title: hilfe, onclick: klick }, extra || {}));
+}
+function hex(n) { var a = crypto.getRandomValues(new Uint8Array(n)); return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
+function isoTag(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function isoHeute(plus) { var d = new Date(); d.setDate(d.getDate() + (plus || 0)); return isoTag(d); }
+function kurzDatum(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? Number(m[3]) + '.' + Number(m[2]) + '.' : String(iso || ''); }
+function mlText(ml) { return Number(ml).toLocaleString('de-DE') + ' ml'; }
+function literText(ml) { var l = ml / 1000; return (Math.round(l * 10) / 10).toLocaleString('de-DE') + ' l'; }
+function kopie(o) { return JSON.parse(JSON.stringify(o)); }
+// Nur Bedienwünsche (gewählte Reihe, Filter) liegen im localStorage, nie Daten oder Geheimnisse.
+function merkeWahl(k, v) { try { localStorage.setItem('jojo_wahl_' + k, v); } catch (e) {} }
+function wahl(k, vorgabe) { try { return localStorage.getItem('jojo_wahl_' + k) || vorgabe; } catch (e) { return vorgabe; } }
+var TAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+
+/* ---------- Zustand ---------- */
+var SEITEN = {
+  start: 'Hallo Jojo', mutmacher: 'Mutmacher', hoerspiele: 'Hörspiele', aufgaben: 'Meine Aufgaben',
+  trinken: 'Trinken', tickets: 'Meine Tickets', wort: 'Wort des Tages'
+};
+// Welcher Weg den Stand welcher Seite holt.
+var HOLWEG = { aufgaben: 'kinder_aufgaben', trinken: 'trinken', tickets: 'tickets', wort: 'kinder_wort', mutmacher: 'mutmacher', hoerspiele: 'hoerspiele' };
+var Z = {
+  briefkasten: '', geheim: '', gekoppelt: false, code: '',
+  stand: {}, ausgang: [], fehler: [], meldung: '',
+  seite: 'start', ohneVerbindung: false, leertGerade: false, holt: {}
+};
+
+/* ---------- Netz: über den Briefkasten an doPost, wie die Kinder-App (art handy, Kindergerät) ---------- */
+function ruf(was, daten) {
+  var body = Object.assign({}, daten || {}, { art: 'handy', geraet: Z.geheim, was: was });
+  var abbruch = new AbortController(), uhrzeit = setTimeout(function () { abbruch.abort(); }, 90000);
+  // text/plain ohne eigene Kopfzeilen: So fragt der Browser nicht vorab nach (CORS), Apps Script liest den Inhalt trotzdem.
+  return fetch(Z.briefkasten, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', signal: abbruch.signal, cache: 'no-store', credentials: 'omit' })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .finally(function () { clearTimeout(uhrzeit); });
+}
+function nichtGekoppelt(antwort) {
+  if (!antwort || antwort.gekoppelt !== false) return false;
+  Z.gekoppelt = false; Speicher.weg('gekoppelt');
+  zeigeStart();
+  return true;
+}
+
+/* ---------- Stand ---------- */
+function standUebernehmen(seite, antwort) {
+  if (!antwort || antwort.ok !== true) return;
+  var s = kopie(antwort);
+  var passt = { aufgaben: s.kinder, trinken: s.trinken, tickets: s.tickets, wort: s.kwortSeite || s.wort !== undefined, mutmacher: s.saetze, hoerspiele: s.folgen }[seite];
+  if (!passt) return;
+  delete s.hinweis;
+  s._um = Date.now();
+  Z.stand[seite] = s;
+  Speicher.schreib('stand_' + seite, s);
+}
+function holen(seite) {
+  if (!Z.geheim || !Z.briefkasten || !Z.gekoppelt || Z.holt[seite]) return Promise.resolve();
+  Z.holt[seite] = true;
+  var daten = (seite === 'wort' || seite === 'mutmacher') ? { kind: KIND } : {};
+  return ruf(HOLWEG[seite], daten).then(function (r) {
+    Z.ohneVerbindung = false;
+    if (nichtGekoppelt(r)) return;
+    if (r && r.ok === true) standUebernehmen(seite, r);
+    else if (r && r.fehler && !r.warten) Z.meldung = r.fehler;
+  }).catch(function () { Z.ohneVerbindung = true; })
+    .finally(function () { Z.holt[seite] = false; zeichne(); leeren(); });
+}
+/** Holt, was alt ist. Die Startseite braucht Wort, Aufgaben, Trinken und Tickets, die Hörspiele erst beim Öffnen (sie sind groß). */
+function auffrischen(sofort) {
+  var alt = function (s, ms) { var x = Z.stand[s]; return sofort || !x || Date.now() - (x._um || 0) > ms; };
+  var liste = Z.seite === 'start' ? ['wort', 'aufgaben', 'trinken', 'tickets'] : [Z.seite];
+  if (Z.seite === 'start' && Z.stand.mutmacher === undefined) liste.push('mutmacher');
+  // Das Wort von gestern gilt nicht als heutiges.
+  if (Z.stand.wort && Z.stand.wort.heute !== isoHeute() && liste.indexOf('wort') === -1) liste.push('wort');
+  liste.forEach(function (s) {
+    var wortVonGestern = s === 'wort' && Z.stand.wort && Z.stand.wort.heute !== isoHeute();
+    if (wortVonGestern || alt(s, 60000)) holen(s);
+  });
+  leeren();
+}
+
+/* ---------- Ausgang und Vorgriff ---------- */
+function seiteVon(was) { return was.indexOf('kinder_') === 0 ? 'aufgaben' : was.indexOf('trinken') === 0 ? 'trinken' : 'hoerspiele'; }
+function dazu(was, daten, text) {
+  Z.ausgang.push({ kennung: hex(16), was: was, daten: daten, text: text, um: Date.now(), versuche: 0, naechster: 0 });
+  Speicher.schreib('ausgang', Z.ausgang);
+  zeichne();
+  leeren();
+}
+function vorgriffAufgaben(s, a) {
+  var k = s.kinder[KIND], d = a.daten;
+  var nimm = function (liste) { for (var j = 0; j < liste.length; j++) if (liste[j].id === d.id) return liste.splice(j, 1)[0]; return null; };
+  var x;
+  if (a.was === 'kinder_haken') {
+    if (d.erledigt !== false) { x = nimm(k.offen); if (x) { x._wartet = 1; k.erledigt.unshift(x); } }
+    else { x = nimm(k.erledigt); if (x) { x._wartet = 1; k.offen.push(x); } }
+  } else if (a.was === 'kinder_neu') {
+    if (!k.offen.concat(k.erledigt).some(function (o) { return o.id === 'K' + d.schluessel; }))
+      k.offen.push({ id: 'K' + d.schluessel, titel: d.titel, wdh: d.wdh, eigen: true, _wartet: 1 });
+  } else if (a.was === 'kinder_weg') { nimm(k.offen); nimm(k.erledigt); }
+}
+function vorgriffTrinken(s, a) {
+  var tage = s.trinken[KIND].tage, t = tage.filter(function (x) { return x.d === a.daten.datum; })[0];
+  if (t) { t.ml = Math.max(0, t.ml + a.daten.ml); t._wartet = 1; }
+}
+function vorgriffHoerspiele(s, a) {
+  (a.daten.aenderungen || []).forEach(function (x) { markeSetzen(s, x); });
+}
+function markeSetzen(s, x) {
+  s.marken = s.marken || {};
+  var k = x.reihe + '|' + x.nr;
+  if (!s.marken[k]) s.marken[k] = {};
+  if (x.gehoert || x.herz) s.marken[k][x.person] = x.herz ? 'gh' : 'g';
+  else delete s.marken[k][x.person];
+}
+function ansicht(seite) {
+  var s = Z.stand[seite];
+  if (!s) return null;
+  s = kopie(s);
+  if (seite === 'aufgaben') { s.kinder = s.kinder || {}; s.kinder[KIND] = s.kinder[KIND] || { offen: [], erledigt: [] }; }
+  if (seite === 'trinken') {
+    s.trinken = s.trinken || {};
+    var tage = (s.trinken[KIND] && s.trinken[KIND].tage) || [];
+    // Ist der Stand von gestern, fehlt heute noch. Dann rutscht die Woche hier einen Tag weiter, mit 0 für heute.
+    if (!tage.length || tage[tage.length - 1].d !== isoHeute()) {
+      var neu = [];
+      for (var n = 6; n >= 0; n--) { var tag = isoHeute(-n); neu.push(tage.filter(function (x) { return x.d === tag; })[0] || { d: tag, ml: 0 }); }
+      tage = neu;
+    }
+    s.trinken[KIND] = { tage: tage };
+  }
+  Z.ausgang.forEach(function (a) {
+    if (seiteVon(a.was) !== seite) return;
+    if (seite === 'aufgaben') vorgriffAufgaben(s, a);
+    if (seite === 'trinken') vorgriffTrinken(s, a);
+    if (seite === 'hoerspiele') vorgriffHoerspiele(s, a);
+  });
+  return s;
+}
+function istFehlerHinweis(h) { return /^⚠/.test(String(h || '')); }
+function leeren() {
+  if (Z.leertGerade || !Z.geheim || !Z.briefkasten || !Z.gekoppelt) return;
+  var a = Z.ausgang.filter(function (x) { return x.naechster <= Date.now(); })[0];
+  if (!a) { planeLeeren(); return; }
+  Z.leertGerade = true;
+  var weiter = function (warten) {
+    Z.leertGerade = false;
+    Speicher.schreib('ausgang', Z.ausgang); Speicher.schreib('fehler', Z.fehler);
+    zeichne();
+    if (warten) { var stufen = [5, 15, 45, 120]; a.naechster = Date.now() + 1000 * stufen[Math.min(a.versuche, stufen.length - 1)]; a.versuche++; planeLeeren(); }
+    else setTimeout(leeren, 50);
+  };
+  var seite = seiteVon(a.was);
+  ruf(a.was, Object.assign({ auftrag: a.kennung }, a.daten)).then(function (r) {
+    Z.ohneVerbindung = false;
+    if (nichtGekoppelt(r)) { Z.leertGerade = false; return; }
+    if (r && (r.warten === true || (r.ok === false && r.grund && !r.fehler))) return weiter(true);
+    var raus = function () { Z.ausgang = Z.ausgang.filter(function (x) { return x !== a; }); };
+    if (r && r.doppelt === true) { raus(); weiter(false); return holen(seite); }
+    if (r && r.ok === true && !istFehlerHinweis(r.hinweis)) {
+      raus();
+      // Die Hörspiele schicken keinen ganzen Stand zurück, nur was gesetzt wurde. Das kommt hier in den gemerkten Stand.
+      if (seite === 'hoerspiele') { if (Z.stand.hoerspiele) { (r.gesetzt || a.daten.aenderungen || []).forEach(function (x) { markeSetzen(Z.stand.hoerspiele, x); }); Speicher.schreib('stand_hoerspiele', Z.stand.hoerspiele); } }
+      else standUebernehmen(seite, r);
+      return weiter(false);
+    }
+    raus();
+    if (r && r.ok === true) standUebernehmen(seite, r);
+    Z.fehler.push({ kennung: a.kennung, text: a.text || '', grund: String((r && (r.fehler || r.hinweis)) || 'Das Dashboard hat es nicht angenommen.').replace(/^⚠\s*/, '') });
+    weiter(false);
+  }).catch(function () { Z.ohneVerbindung = true; weiter(true); });
+}
+var leerenUhr = null;
+function planeLeeren() {
+  clearTimeout(leerenUhr);
+  if (!Z.ausgang.length) return;
+  var naechster = Math.min.apply(null, Z.ausgang.map(function (x) { return x.naechster; }));
+  leerenUhr = setTimeout(leeren, Math.max(500, naechster - Date.now()));
+}
+
+/* ---------- Seiten wechseln ---------- */
+function geheZu(seite, ohneVerlauf) {
+  if (!SEITEN[seite]) seite = 'start';
+  if (Z.seite !== seite && !ohneVerlauf) { try { history.pushState({ s: seite }, ''); } catch (e) {} }
+  Z.seite = seite;
+  if (seite !== 'hoerspiele') hs.suche = null;
+  zeichne();
+  scrollTo(0, 0);
+  auffrischen(false);
+}
+window.addEventListener('popstate', function (e) { geheZu(e.state && e.state.s ? e.state.s : 'start', true); });
+
+/* ---------- Zeichnen ---------- */
+function zeichne() {
+  if ($('app').classList.contains('versteckt')) return;
+  $('titel').textContent = SEITEN[Z.seite];
+  $('zurueck').classList.toggle('versteckt', Z.seite === 'start');
+  $('suchen').classList.toggle('versteckt', Z.seite !== 'hoerspiele');
+  Object.keys(SEITEN).forEach(function (s) { $('seite-' + s).classList.toggle('versteckt', s !== Z.seite); });
+  zeichneMeldungen();
+  ({ start: zeichneStart, mutmacher: zeichneMutmacher, hoerspiele: zeichneHoerspiele, aufgaben: zeichneAufgaben,
+     trinken: zeichneTrinken, tickets: zeichneTickets, wort: zeichneWort })[Z.seite]($('seite-' + Z.seite));
+}
+function zeichneMeldungen() {
+  var m = $('meldungen'); m.textContent = '';
+  if (Z.meldung) m.appendChild(el('div', { klasse: 'meldung warn' }, ['⚠ ' + Z.meldung + ' ', knopf('Ausblenden', 'Blendet diesen Hinweis aus. Es wird nichts geändert.', function () { Z.meldung = ''; zeichne(); }, '')]));
+  Z.fehler.forEach(function (f) {
+    m.appendChild(el('div', { klasse: 'meldung warn' }, ['⚠ Nicht übernommen: ' + f.text + '. ' + f.grund + ' ',
+      knopf('Verstanden', 'Blendet den Hinweis aus. Die Eingabe ist nicht im Dashboard angekommen und wird nicht noch einmal geschickt.', function () { Z.fehler = Z.fehler.filter(function (x) { return x !== f; }); Speicher.schreib('fehler', Z.fehler); zeichne(); }, '')]));
+  });
+  if (Z.ausgang.some(function (a) { return Date.now() - a.um > 120000; }))
+    m.appendChild(el('div', { klasse: 'meldung grau', text: 'Noch nicht alles ist beim Dashboard angekommen. Es wird gleich noch einmal geschickt.' }));
+  var s = Z.stand[Z.seite === 'start' ? 'aufgaben' : Z.seite];
+  if (Z.ohneVerbindung && s && Date.now() - (s._um || 0) > 600000) {
+    var d = new Date(s._um);
+    m.appendChild(el('div', { klasse: 'meldung grau', text: 'Kein Internet. Das ist der Stand von ' + kurzDatum(isoTag(d)) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ' Uhr.' }));
+  }
+}
+
+/* ---------- Startseite ---------- */
+function zeichneStart(z) {
+  z.textContent = '';
+  var w = Z.stand.wort, wort = w && w.heute === isoHeute() && w.wort ? w.wort.wort : '';
+  z.appendChild(el('button', { type: 'button', klasse: 'wortkarte', title: 'Öffnet dein englisches Wort des Tages. Dort siehst du, was es heißt, und kannst es dir vorlesen lassen. Es wird nichts geändert.', onclick: function () { geheZu('wort'); } }, [
+    el('span', { klasse: 'flagge', text: '🇺🇸' }),
+    el('span', {}, [el('span', { klasse: 'w1', text: 'Englisches Wort des Tages' }), el('br'), el('span', { klasse: 'w2', text: wort || (Z.holt.wort ? 'Wird geholt …' : 'Tippe hier') }), el('br'),
+      el('span', { klasse: 'w3', text: 'Tippe hier, dann siehst du, was es heißt.' })])]));
+  var au = ansicht('aufgaben'), tr = ansicht('trinken'), ti = Z.stand.tickets;
+  var offen = au ? au.kinder[KIND].offen.length : null;
+  var heuteMl = tr ? tr.trinken[KIND].tage[tr.trinken[KIND].tage.length - 1].ml : null;
+  var ich = ti && (ti.tickets || []).filter(function (p) { return p.id === HP; })[0];
+  var kacheln = [
+    ['mutmacher', '🌟', 'Mutmacher', 'Zum Anhören', '--k1', 'Öffnet deine Mutmacher: schöne Sätze für dich zum Anhören. Es wird nichts geändert.'],
+    ['hoerspiele', '🎧', 'Hörspiele', 'Abhaken und starten', '--k2', 'Öffnet die Hörspiele: abhaken, was du gehört hast, Herzen setzen und Folgen in Apple Music starten.'],
+    ['aufgaben', '✅', 'Meine Aufgaben', offen === null ? '' : offen === 0 ? 'Alles geschafft 🎉' : offen + ' offen', '--k3', 'Öffnet deine Aufgaben. Dort kannst du abhaken und neue eintragen.'],
+    ['trinken', '💧', 'Trinken', heuteMl === null ? '' : literText(heuteMl) + ' von ' + literText((tr && tr.ziel) || 2000), '--k4', 'Öffnet dein Wasserglas: Was du trinkst, tippst du dort ein.'],
+    ['tickets', '🎫', 'Meine Tickets', ich ? (ich.frei === 1 ? '1 Ticket frei' : ich.frei + ' Tickets frei') : '', '--k5', 'Öffnet deine Goldenen Tickets. Einlösen geht dort nur mit deinem Passwort.']
+  ];
+  var raster = el('div', { klasse: 'kacheln' });
+  kacheln.forEach(function (k, i) {
+    // Ungerade Zahl: Die letzte Kachel ist breit, damit alles symmetrisch bleibt (Mircos Regel aus der Handy-App).
+    var breit = i === kacheln.length - 1 && kacheln.length % 2 === 1;
+    raster.appendChild(el('button', { type: 'button', klasse: 'kachel' + (breit ? ' breit' : ''), style: 'background:var(' + k[4] + ')', title: k[5], onclick: function () { geheZu(k[0]); } }, [
+      el('span', { klasse: 'bild', text: k[1] }), el('span', { klasse: 'name', text: k[2] }), el('span', { klasse: 'info', text: k[3] })]));
+  });
+  z.appendChild(raster);
+}
+
+/* ---------- Meine Aufgaben ---------- */
+var auWdh = '';
+var WDH_TEXT = { taeglich: 'jeden Tag', woechentlich: 'jede Woche' };
+function zeichneAufgaben(z) {
+  z.textContent = '';
+  var chips = el('div', { klasse: 'chips' });
+  [['', 'einmal', 'Die neue Aufgabe gibt es einmal. Ist sie abgehakt, ist sie am nächsten Tag weg.'], ['taeglich', 'jeden Tag', 'Die neue Aufgabe kommt jeden Tag wieder, zum Beispiel Zähne putzen.'],
+   ['woechentlich', 'jede Woche', 'Die neue Aufgabe kommt jede Woche wieder, zum Beispiel Zimmer aufräumen. Am Montag ist sie wieder offen.']].forEach(function (c) {
+    chips.appendChild(knopf(c[1], c[2], function () { auWdh = c[0]; zeichne(); }, 'chip' + (auWdh === c[0] ? ' an' : '')));
+  });
+  var feld = el('input', { type: 'text', placeholder: 'Neue Aufgabe', enterkeyhint: 'done', 'aria-label': 'Neue Aufgabe', maxlength: '200' });
+  var form = el('form', { klasse: 'eingabe', autocomplete: 'off', onsubmit: function (e) {
+    e.preventDefault();
+    var t = feld.value.replace(/\s+/g, ' ').trim(); if (!t) return;
+    // Der Schlüssel wird die Kennung der Aufgabe. So lässt sie sich sofort abhaken, und doppelt geschickt entsteht sie nur einmal.
+    dazu('kinder_neu', { kind: KIND, titel: t, wdh: auWdh, von: KIND, schluessel: hex(16) }, '„' + t + '“ eintragen');
+    feld.value = '';
+  } }, [feld, el('button', { type: 'submit', title: 'Trägt die Aufgabe in deine Liste ein, auch im Dashboard. Keine Rückfrage.', 'aria-label': 'Aufgabe eintragen', text: '＋' })]);
+  z.appendChild(form); z.appendChild(chips);
+  var s = ansicht('aufgaben');
+  if (!s) { z.appendChild(el('div', { klasse: 'leer', text: 'Einen Moment, deine Aufgaben werden geholt.' })); return; }
+  var k = s.kinder[KIND];
+  var ids = {}; k.offen.forEach(function (o) { ids[o.id] = 1; });
+  var erledigt = k.erledigt.filter(function (o) { return !ids[o.id]; });
+  if (!k.offen.length && !erledigt.length) { z.appendChild(el('div', { klasse: 'leer', text: 'Du hast noch keine Aufgaben. Oben kannst du eine eintragen.' })); return; }
+  if (!k.offen.length) z.appendChild(el('div', { klasse: 'gross', text: 'Super, alles geschafft! 🎉' }));
+  else { var b1 = el('div', { klasse: 'blatt' }); k.offen.forEach(function (o) { b1.appendChild(aufgabeZeile(o, false)); }); z.appendChild(b1); }
+  if (erledigt.length) {
+    z.appendChild(el('div', { klasse: 'gruppe' }, [el('span', { text: 'Geschafft' }), el('span', { text: String(erledigt.length) })]));
+    var b2 = el('div', { klasse: 'blatt' }); erledigt.forEach(function (o) { b2.appendChild(aufgabeZeile(o, true)); }); z.appendChild(b2);
+  }
+}
+function aufgabeZeile(o, fertig) {
+  var unter = [WDH_TEXT[o.wdh] || '', o._wartet ? '⏳' : ''].filter(Boolean).join(' · ');
+  return el('div', { klasse: 'zeile' + (fertig ? ' erledigt' : '') + (o._wartet ? ' wartet' : '') }, [
+    el('button', { type: 'button', klasse: 'kreis' + (fertig ? ' voll' : ''), 'aria-label': fertig ? 'Haken wieder wegnehmen' : 'Als geschafft abhaken',
+      title: fertig ? 'Nimmt den Haken bei „' + o.titel + '“ wieder weg.' : 'Hakt „' + o.titel + '“ als geschafft ab. Das steht dann auch im Dashboard.',
+      onclick: function () { dazu('kinder_haken', { id: o.id, erledigt: !fertig }, '„' + o.titel + '“ ' + (fertig ? 'wieder öffnen' : 'abhaken')); } }, [el('span', { text: fertig ? '✓' : '' })]),
+    el('div', { klasse: 'text' }, [el('span', { klasse: 'titel', text: o.titel }), unter ? el('span', { klasse: 'meta', text: unter }) : null]),
+    // Löschen darf die Kinder-App nur, was ein Kind selbst eingetragen hat (das Dashboard prüft das auch).
+    o.eigen ? knopf('🗑', 'Löscht diese Aufgabe. Vorher kommt eine Rückfrage.', function () { loeschenFrage(o); }, 'klein', { 'aria-label': 'Aufgabe löschen' }) : null]);
+}
+function loeschenFrage(o) {
+  fenster('Aufgabe löschen?', [el('p', { text: '„' + o.titel + '“ wird aus deiner Liste gelöscht' + (o.wdh ? ' und kommt nicht wieder.' : '.') })], [
+    knopf('Abbrechen', 'Schließt das Fenster. Es wird nichts gelöscht.', schliessen),
+    knopf('Löschen', 'Löscht die Aufgabe, auch im Dashboard. Das lässt sich nicht zurücknehmen.', function () { schliessen(); dazu('kinder_weg', { id: o.id, bestaetigt: true }, '„' + o.titel + '“ löschen'); }, 'knopf haupt')]);
+}
+
+/* ---------- Trinken ---------- */
+var TRINK_MENGEN = [50, 100, 200, 250, 300, 500];
+var trZuletzt = '';
+function zeichneTrinken(z) {
+  z.textContent = '';
+  var s = ansicht('trinken');
+  if (!s) { z.appendChild(el('div', { klasse: 'leer', text: 'Einen Moment, das Glas wird geholt …' })); return; }
+  var ziel = s.ziel > 0 ? s.ziel : 2000, tage = s.trinken[KIND].tage, ml = tage[tage.length - 1].ml;
+  var text = ml >= ziel ? 'Geschafft, ' + literText(ziel) + ' sind drin! 🎉' : ml === 0 ? 'Noch nichts getrunken. Ziel: ' + literText(ziel) : 'Noch ' + mlText(ziel - ml) + ' bis ' + literText(ziel);
+  var rechts = el('div', { klasse: 'rechts' });
+  TRINK_MENGEN.forEach(function (m) { rechts.appendChild(mengenKreis(m, ml)); });
+  z.appendChild(el('div', { klasse: 'karte' }, [el('div', { klasse: 'trink' }, [
+    el('div', { klasse: 'links' }, [el('div', { klasse: 'ml', text: mlText(ml) }), el('div', { klasse: 'hinweis', text: text }), el('div', { klasse: 'glas' }, [glas(ml, ziel)]),
+      el('div', { klasse: 'hinweis', style: 'color:var(--blau);min-height:20px', text: trZuletzt })]),
+    rechts]),
+    el('div', { klasse: 'hinweis mitte', text: 'Tippen füllt das Glas. Lange drücken nimmt die Menge wieder heraus.' })]));
+  var feld = el('input', { type: 'text', inputmode: 'numeric', placeholder: 'Andere Menge in ml', 'aria-label': 'Andere Menge in ml', maxlength: '4' });
+  var eigene = function (vz) { var m = parseInt(feld.value.replace(/\D/g, ''), 10); if (!(m >= 1 && m <= 2000)) { feld.focus(); return; } trinkDazu(vz * m, ml); feld.value = ''; feld.blur(); };
+  z.appendChild(el('form', { klasse: 'eingabe', autocomplete: 'off', onsubmit: function (e) { e.preventDefault(); eigene(1); } }, [feld,
+    el('button', { type: 'submit', text: '＋', 'aria-label': 'Dazu', title: 'Füllt die eingetippte Menge ins Glas, höchstens 2000 ml auf einmal. Das steht dann auch im Dashboard. Keine Rückfrage.' }),
+    knopf('−', 'Nimmt die eingetippte Menge wieder aus dem Glas, zum Beispiel nach einem Vertipper. Leerer als leer wird das Glas nicht. Keine Rückfrage.', function () { eigene(-1); }, 'zweit', { 'aria-label': 'Weg' })]));
+  z.appendChild(el('div', { klasse: 'gruppe' }, [el('span', { text: 'Die letzten 7 Tage' })]));
+  var woche = el('div', { klasse: 'woche' });
+  tage.forEach(function (t, i) {
+    var h = Math.max(0, Math.min(1, t.ml / ziel)) * 100, wt = new Date(t.d + 'T12:00:00').getDay();
+    woche.appendChild(el('div', { klasse: 'tag' + (i === tage.length - 1 ? ' heute' : '') }, [
+      el('div', { klasse: 'saeule' }, [el('i', { style: 'height:' + h + '%' })]),
+      el('span', { text: TAGE[wt] }), el('span', { text: t.ml >= ziel ? '✓' : t.ml === 0 ? '–' : literText(t.ml) })]));
+  });
+  z.appendChild(el('div', { klasse: 'karte', style: 'padding:12px 8px' }, [woche]));
+}
+function trinkDazu(menge, ml) {
+  if (menge < 0 && ml <= 0) { trZuletzt = 'Das Glas ist schon leer.'; zeichne(); return; }
+  var echt = menge < 0 ? -Math.min(-menge, ml) : menge;
+  trZuletzt = echt > 0 ? '＋ ' + mlText(echt) : '− ' + mlText(-echt) + ' wieder herausgenommen';
+  dazu('trinken_dazu', { kind: KIND, ml: echt, datum: isoHeute() }, echt > 0 ? mlText(echt) + ' ins Glas' : mlText(-echt) + ' aus dem Glas nehmen');
+}
+/** Ein Kreis mit fester Menge. Tippen füllt, lange drücken (eine halbe Sekunde) nimmt dieselbe Menge wieder heraus. */
+function mengenKreis(m, ml) {
+  var uhr = null, lang = false;
+  var k = el('button', { type: 'button', klasse: 'menge', text: m, 'aria-label': m + ' Milliliter',
+    title: 'Tippen füllt ' + m + ' ml ins Glas. Lange drücken nimmt ' + m + ' ml wieder heraus. Keine Rückfrage.' });
+  k.addEventListener('pointerdown', function () { lang = false; k.classList.add('druck'); clearTimeout(uhr); uhr = setTimeout(function () { lang = true; k.classList.remove('druck'); if (navigator.vibrate) navigator.vibrate(30); trinkDazu(-m, ml); }, 550); });
+  var ende = function () { clearTimeout(uhr); k.classList.remove('druck'); };
+  k.addEventListener('pointerup', ende); k.addEventListener('pointerleave', ende); k.addEventListener('pointercancel', ende);
+  k.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  k.addEventListener('click', function () { if (lang) { lang = false; return; } trinkDazu(m, ml); });
+  return k;
+}
+function glas(ml, ziel) {
+  var NS = 'http://www.w3.org/2000/svg';
+  var mk = function (tag, a) { var e = document.createElementNS(NS, tag); Object.keys(a).forEach(function (x) { e.setAttribute(x, a[x]); }); return e; };
+  var B = 200, H = 300, oben = 14, unten = 286, ol = 22, or = 178, ul = 46, ur = 154;
+  var anteil = Math.max(0, Math.min(1, ml / ziel)), y = unten - (unten - oben) * anteil;
+  var xl = function (yy) { return ul + (ol - ul) * (unten - yy) / (unten - oben); }, xr = function (yy) { return ur + (or - ur) * (unten - yy) / (unten - oben); };
+  var svg = mk('svg', { viewBox: '0 0 ' + B + ' ' + H, role: 'img', 'aria-label': 'Wasserglas: ' + mlText(ml) + ' von ' + mlText(ziel) });
+  var defs = mk('defs', {}), grad = mk('linearGradient', { id: 'wasser', x1: '0', y1: '0', x2: '0', y2: '1' });
+  [['0', '#8fd0f5'], ['0.5', '#56b4e9'], ['1', '#2e8fcb']].forEach(function (s) { grad.appendChild(mk('stop', { offset: s[0], 'stop-color': s[1] })); });
+  defs.appendChild(grad); svg.appendChild(defs);
+  if (anteil > 0) svg.appendChild(mk('path', { d: 'M' + xl(y) + ' ' + y + ' L' + xr(y) + ' ' + y + ' L' + ur + ' ' + unten + ' L' + ul + ' ' + unten + ' Z', fill: 'url(#wasser)' }));
+  [0.25, 0.5, 0.75].forEach(function (f) { var yy = unten - (unten - oben) * f; svg.appendChild(mk('line', { x1: xr(yy) - 14, x2: xr(yy) - 2, y1: yy, y2: yy, stroke: 'var(--gedimmt)', 'stroke-width': 2 })); });
+  svg.appendChild(mk('path', { d: 'M' + ol + ' ' + oben + ' L' + ul + ' ' + unten + ' Q' + ul + ' ' + (unten + 6) + ' ' + (ul + 8) + ' ' + (unten + 6) + ' L' + (ur - 8) + ' ' + (unten + 6) + ' Q' + ur + ' ' + (unten + 6) + ' ' + ur + ' ' + unten + ' L' + or + ' ' + oben,
+    fill: 'none', stroke: 'var(--blau)', 'stroke-width': 5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+  return svg;
+}
+
+/* ---------- Meine Tickets ---------- */
+function zeichneTickets(z) {
+  z.textContent = '';
+  var s = Z.stand.tickets;
+  if (!s) { z.appendChild(el('div', { klasse: 'leer', text: 'Einen Moment, deine Tickets werden geholt …' })); return; }
+  var n = s.naechstes || {};
+  if (n.name) z.appendChild(el('div', { klasse: 'hinweis mitte', text: 'Das nächste Ticket (' + n.name + ') gibt es am ' + freiAbText(n.freiAb) + '.' }));
+  var p = (s.tickets || []).filter(function (x) { return x.id === HP; })[0];
+  if (!p) { z.appendChild(el('div', { klasse: 'leer', text: 'Hier sind gerade keine Tickets zu sehen. Bitte oben auf ↻ tippen.' })); return; }
+  var karte = el('div', { klasse: 'karte' });
+  karte.appendChild(el('div', { klasse: 'zeilekopf', style: 'margin:0 0 10px;font-size:21px;color:var(--schrift)' }, [el('span', { text: (p.emoji || '👦') + ' ' + p.name, style: 'font-weight:800' }),
+    el('b', { klasse: p.frei > 0 ? 'frei' : '', style: 'font-size:15px', text: p.frei === 1 ? '1 Ticket frei' : p.frei + ' Tickets frei' })]));
+  if (!p.freie || !p.freie.length) karte.appendChild(el('div', { klasse: 'hinweis', text: 'Gerade hast du kein freies Ticket. Das nächste kommt am Monatsersten.' }));
+  else {
+    var reihe = el('div', { klasse: 'tickets' });
+    p.freie.forEach(function (t, i) {
+      var extra = t.art === 'extra';
+      reihe.appendChild(el('div', { klasse: 'gt' }, [extra ? '⭐ Extra' : '🎫 ' + t.name, extra && t.grund ? el('small', { text: t.grund }) : null, i === 0 ? el('small', { text: 'geht als nächstes weg' }) : null]));
+    });
+    karte.appendChild(reihe);
+  }
+  if (!p.passwort) karte.appendChild(el('div', { klasse: 'hinweis', style: 'color:var(--orange)', text: '⚠ Du hast noch kein Passwort. Das richten Mama oder Papa im Dashboard ein (Seite Goldene Tickets).' }));
+  else if (p.gesperrtBis) karte.appendChild(el('div', { klasse: 'hinweis', style: 'color:var(--orange)', text: '⚠ Zu viele falsche Versuche. Dein Passwort ist bis ' + p.gesperrtBis + ' Uhr gesperrt.' }));
+  var los = knopf('🎫 Ticket einlösen', 'Öffnet ein Fenster: eintragen, wofür das Ticket ist, und dein Passwort eintippen. Eingelöst wird erst mit „Endgültig einlösen“. Das lässt sich hier nicht zurücknehmen.',
+    function () { einloesenFenster(p, s.vorschlaege || []); }, 'knopf haupt voll');
+  if (!(p.frei > 0 && p.passwort && !p.gesperrtBis)) los.disabled = true;
+  karte.appendChild(los);
+  if (p.zuletzt && p.zuletzt.length) {
+    karte.appendChild(el('div', { klasse: 'blaukopf', style: 'margin:10px 0 4px', text: 'Zuletzt eingelöst' }));
+    p.zuletzt.slice(0, 5).forEach(function (e) { karte.appendChild(el('div', { klasse: 'hinweis', style: 'margin:2px 0', text: '• ' + kurzDatum(e.datum) + ': ' + e.wofuer + (e.extra ? ' (Extra-Ticket)' : '') })); });
+  }
+  z.appendChild(karte);
+  z.appendChild(el('div', { klasse: 'hinweis mitte', text: 'Einlösen geht mit deinem Passwort und ist endgültig. Es geht immer das älteste Ticket weg.' }));
+}
+function freiAbText(s) { var m = /^\d{4}-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(String(s || '')); return m ? Number(m[2]) + '.' + Number(m[1]) + '. um ' + Number(m[3]) + ':' + m[4] + ' Uhr' : String(s || ''); }
+function einloesenFenster(p, vorschlaege) {
+  var wofuer = el('input', { type: 'text', maxlength: '200', placeholder: 'Wofür?' });
+  var pw = el('input', { type: 'password', maxlength: '40', autocomplete: 'off', placeholder: 'Dein Passwort' });
+  var lage = el('div', { klasse: 'hinweis' });
+  var chips = el('div', { klasse: 'chips' });
+  vorschlaege.forEach(function (v) { chips.appendChild(knopf(v, 'Trägt „' + v + '“ bei Wofür ein. Eingelöst wird noch nicht.', function () { wofuer.value = v; }, 'chip')); });
+  var n = p.freie && p.freie[0];
+  var laeuft = false;
+  var senden = function () {
+    if (laeuft) return;
+    if (!wofuer.value.trim()) { lage.textContent = '⚠ Bitte eintragen, wofür das Ticket ist.'; wofuer.focus(); return; }
+    if (!pw.value) { lage.textContent = '⚠ Bitte dein Passwort eintippen.'; pw.focus(); return; }
+    laeuft = true; lage.textContent = 'Einen Moment …';
+    ruf('ticket_einloesen', { person: HP, wofuer: wofuer.value.trim(), passwort: pw.value, gesehenFrei: p.frei, bestaetigt: true }).then(function (a) {
+      laeuft = false;
+      if (nichtGekoppelt(a)) { schliessen(); return; }
+      if (a && a.ok === true) {
+        standUebernehmen('tickets', a); schliessen(); zeichne();
+        var e = a.eingeloest || { name: p.name, wofuer: wofuer.value.trim() };
+        fenster('🎉 Eingelöst!', [el('div', { klasse: 'mitte', style: 'font-size:56px', text: '🎫' }), el('p', { klasse: 'mitte', text: (e.name || p.name) + ', viel Spaß mit: ' + e.wofuer }),
+          e.ticket ? el('p', { klasse: 'hinweis mitte', text: e.extra ? 'Verbraucht: ein Extra-Ticket' : 'Verbraucht: das Ticket von ' + e.ticket }) : null],
+          [knopf('Juhu!', 'Schließt das Fenster. Das Ticket ist schon eingelöst, hier passiert nichts mehr.', schliessen, 'knopf haupt')]);
+        return;
+      }
+      if (a && a.stand) standUebernehmen('tickets', a.stand);
+      if (a && a.passwortFalsch) pw.value = '';
+      lage.textContent = '⚠ ' + ((a && a.fehler) || 'Das ging nicht, es wurde nichts eingelöst.');
+      if (a && a.veraltet) { schliessen(); Z.meldung = a.fehler; zeichne(); }
+    }).catch(function () {
+      laeuft = false;
+      // Kommt keine Antwort, kann das Dashboard trotzdem eingelöst haben. Deshalb nichts versprechen und den Stand neu holen.
+      lage.textContent = '⚠ Keine Antwort vom Dashboard. Ob das Ticket eingelöst wurde, ist unklar. Bitte das Fenster schließen und nachsehen, die Liste wird gerade neu geholt.';
+      holen('tickets');
+    });
+  };
+  fenster('🎫 Ticket einlösen', [
+    n ? el('p', { klasse: 'hinweis', text: 'Es geht weg: ' + (n.art === 'extra' ? 'das Extra-Ticket' + (n.grund ? ' („' + n.grund + '“)' : '') : 'das Ticket von ' + n.name) + '.' }) : null,
+    el('label', { klasse: 'feld' }, [el('span', { text: 'Wofür?' }), wofuer]), chips,
+    el('label', { klasse: 'feld' }, [el('span', { text: 'Dein Passwort' }), pw]),
+    el('p', { style: 'color:var(--orange);font-weight:700;font-size:14px', text: 'Einlösen ist endgültig.' }), lage],
+    [knopf('Abbrechen', 'Schließt das Fenster. Es wird nichts eingelöst.', function () { if (!laeuft) schliessen(); }),
+     knopf('Endgültig einlösen', 'Schickt alles ans Dashboard. Stimmt das Passwort, ist dein ältestes freies Ticket danach eingelöst. Das lässt sich nicht zurücknehmen. Nach fünf falschen Versuchen ist das Passwort 15 Minuten gesperrt.', senden, 'knopf haupt')]);
+}
+
+/* ---------- Wort des Tages ---------- */
+var wortZeigen = '', wortStumm = false;
+function vorlesen(text) {
+  wortStumm = false;
+  try {
+    var s = window.speechSynthesis;
+    if (!s || !text) throw new Error('keine Sprachausgabe');
+    s.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    // Amerikanisches Englisch wie in der Kinder-App (Mircos Wunsch vom 09.12.2026), sonst irgendein Englisch.
+    var stimmen = s.getVoices() || [];
+    var v = stimmen.filter(function (x) { return /^en[-_]US/i.test(x.lang); })[0] || stimmen.filter(function (x) { return /^en/i.test(x.lang); })[0];
+    if (v) u.voice = v;
+    u.lang = v ? v.lang : 'en-US'; u.rate = 0.85;
+    s.speak(u);
+  } catch (e) { wortStumm = true; zeichne(); }
+}
+function zeichneWort(z) {
+  z.textContent = '';
+  var d = Z.stand.wort, w = d && d.wort;
+  var karte = el('div', { klasse: 'karte' });
+  karte.appendChild(el('div', { klasse: 'blaukopf', style: 'margin:0', text: '🇺🇸 Heute' + (w && w.thema ? ' · ' + w.thema : '') }));
+  if (!d) karte.appendChild(el('div', { klasse: 'hinweis', text: 'Einen Moment, dein Wort wird geholt.' }));
+  else if (!w) karte.appendChild(el('div', { klasse: 'hinweis', text: 'Es sind noch keine Wörter da.' }));
+  else {
+    var zeigen = wortZeigen === w.id;
+    karte.appendChild(el('div', { klasse: 'wortgross', text: w.wort }));
+    karte.appendChild(knopf('🔊 Anhören', 'Das iPhone liest dir das englische Wort vor. Es wird nichts geändert.', function () { vorlesen(w.wort); }, 'knopf voll'));
+    if (wortStumm) karte.appendChild(el('div', { klasse: 'hinweis', text: 'Vorlesen geht gerade nicht. Ist der Ton an?' }));
+    if (zeigen) karte.appendChild(el('div', { style: 'font-size:22px;margin:8px 0', text: w.uebersetzung }));
+    else karte.appendChild(knopf('Was heißt das?', 'Zeigt dir, was das Wort auf Deutsch heißt. Es wird nichts geändert.', function () { wortZeigen = w.id; zeichne(); }, 'knopf haupt voll'));
+    if (w.beispiel) {
+      karte.appendChild(el('hr', { klasse: 'trenn' }));
+      karte.appendChild(el('div', { klasse: 'blaukopf', style: 'margin:0 0 4px', text: 'Ein Satz dazu' }));
+      karte.appendChild(el('div', { style: 'font-size:19px', text: w.beispiel }));
+      if (zeigen && w.beispielDe) karte.appendChild(el('div', { klasse: 'hinweis', style: 'font-size:16px', text: w.beispielDe }));
+      karte.appendChild(knopf('🔊 Satz anhören', 'Das iPhone liest dir den englischen Satz vor. Es wird nichts geändert.', function () { vorlesen(w.beispiel); }, 'knopf voll'));
+    }
+  }
+  z.appendChild(karte);
+  if (w) {
+    if ((d.kannNoch || 0) > 0) z.appendChild(knopf('Kann ich schon', 'Dieses Wort kommt dann nicht wieder, und du bekommst für heute ein anderes. Vorher wirst du noch einmal gefragt. Das geht nur mit Internet.', function () { kannFrage(w); }, 'knopf voll'));
+    else z.appendChild(el('div', { klasse: 'hinweis', text: 'Für heute reicht es mit „Kann ich schon“. Morgen kommt ein neues Wort.' }));
+  }
+  var frueher = (d && d.frueher) || [];
+  if (frueher.length) {
+    z.appendChild(el('div', { klasse: 'blaukopf', style: 'margin-top:14px', text: 'Die letzten Tage' }));
+    var blatt = el('div', { klasse: 'blatt' });
+    frueher.forEach(function (x) {
+      blatt.appendChild(el('button', { type: 'button', klasse: 'zeile', style: 'width:100%;text-align:left', title: 'Liest dir „' + x.wort + '“ vor. Es wird nichts geändert.', onclick: function () { vorlesen(x.wort); } }, [
+        el('span', { klasse: 'text' }, [el('span', { klasse: 'titel', style: 'font-weight:700', text: x.wort }), el('span', { klasse: 'meta', style: 'font-size:15px', text: x.uebersetzung })]),
+        el('span', { klasse: 'meta', text: kurzDatum(x.am) })]));
+    });
+    z.appendChild(blatt);
+    z.appendChild(el('div', { klasse: 'hinweis', text: 'Tippe auf ein Wort, dann liest das iPhone es dir vor.' }));
+  }
+  var st = d && d.stand;
+  if (st && st.gesamt > 0) z.appendChild(el('div', { klasse: 'hinweis', text: (st.gesehen + st.kann) + ' von ' + st.gesamt + ' Wörtern hattest du schon · ' + st.kann + ' kannst du' }));
+}
+function kannFrage(w) {
+  fenster('„' + w.wort + '“ kannst du schon?', [el('p', { text: 'Dann kommt es nicht wieder, und du bekommst für heute ein anderes Wort.' })], [
+    knopf('Abbrechen', 'Schließt das Fenster. Es wird nichts geändert.', schliessen),
+    knopf('Kann ich', 'Merkt sich, dass du dieses Wort schon kannst, und holt ein anderes. Zurücknehmen können das nur Mama oder Papa.', function () {
+      schliessen(); wortZeigen = '';
+      ruf('kinder_wort_kann', { kind: KIND, id: w.id, wort: w.wort }).then(function (a) {
+        if (nichtGekoppelt(a)) return;
+        if (a && a.ok === true) standUebernehmen('wort', a); else Z.meldung = (a && a.fehler) || 'Das ging gerade nicht.';
+        zeichne();
+      }).catch(function () { Z.meldung = 'Kein Internet. „Kann ich schon“ geht nur mit Internet.'; zeichne(); });
+    }, 'knopf haupt')]);
+}
+
+/* ---------- Mutmacher ---------- */
+// Der Ton kommt als MP3 vom Dashboard und bleibt verschlüsselt auf dem iPhone liegen (eine Fassung), damit er auch ohne Netz spielt.
+// iPhone-Falle: Abspielen geht nur direkt nach einem Tipp. Deshalb spielt der Tipp sofort einen stillen Ton auf demselben
+// Abspieler an, danach darf er auch den Ton spielen, der erst eine halbe Minute später vom Dashboard kommt.
+var ton = new Audio(), tonUrl = '', mutLage = { holt: false, spielt: false, hinweis: '' };
+ton.addEventListener('ended', function () { mutLage.spielt = false; zeichne(); });
+ton.addEventListener('pause', function () { if (mutLage.spielt) { mutLage.spielt = false; zeichne(); } });
+var STILL = (function () {
+  // 0,1 Sekunden Stille als WAV, hier gebaut statt aus einer Datei.
+  var n = 800, b = new Uint8Array(44 + n), v = new DataView(b.buffer), s = function (o, t) { for (var i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); };
+  s(0, 'RIFF'); v.setUint32(4, 36 + n, true); s(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); s(36, 'data'); v.setUint32(40, n, true);
+  for (var i = 0; i < n; i++) b[44 + i] = 128;
+  var t = ''; for (var j = 0; j < b.length; j++) t += String.fromCharCode(b[j]);
+  return 'data:audio/wav;base64,' + btoa(t);
+})();
+function tonSpielen(b64) {
+  try {
+    var roh = atob(b64), bytes = new Uint8Array(roh.length);
+    for (var i = 0; i < roh.length; i++) bytes[i] = roh.charCodeAt(i);
+    if (tonUrl) URL.revokeObjectURL(tonUrl);
+    tonUrl = URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }));
+    ton.src = tonUrl;
+    return ton.play().then(function () { mutLage.spielt = true; zeichne(); }, function () { mutLage.hinweis = 'Abspielen ging gerade nicht. Bitte noch einmal auf „Anhören“ tippen.'; zeichne(); });
+  } catch (e) { mutLage.hinweis = 'Abspielen ging gerade nicht. Ist der Ton an?'; zeichne(); return Promise.resolve(); }
+}
+function mutAbspielen() {
+  if (mutLage.spielt) { ton.pause(); mutLage.spielt = false; zeichne(); return; }
+  if (mutLage.holt) return;
+  mutLage.hinweis = '';
+  var fassung = Z.stand.mutmacher && Z.stand.mutmacher.fassung;
+  try { ton.src = STILL; ton.play().catch(function () {}); } catch (e) {}
+  Speicher.lies('mutton').then(function (gemerkt) {
+    if (gemerkt && gemerkt.b64 && fassung && gemerkt.fassung === fassung) return tonSpielen(gemerkt.b64);
+    mutLage.holt = true; zeichne();
+    return ruf('mutmacher_ton', { kind: KIND }).then(function (a) {
+      mutLage.holt = false;
+      if (nichtGekoppelt(a)) return;
+      if (!a || a.ok !== true || !a.audio) { mutLage.hinweis = (a && a.fehler) || 'Gerade keine Verbindung zum Dashboard. Versuch es gleich noch einmal.'; zeichne(); return; }
+      Speicher.schreib('mutton', { fassung: a.fassung || '', b64: a.audio });
+      return tonSpielen(a.audio);
+    }, function () {
+      mutLage.holt = false;
+      // Ohne Netz geht notfalls auch die ältere Fassung (etwa die vorige Stimme), besser als gar nichts.
+      if (gemerkt && gemerkt.b64) return tonSpielen(gemerkt.b64);
+      mutLage.hinweis = 'Kein Internet. Beim ersten Mal braucht der Mutmacher Internet, danach geht er auch ohne.'; zeichne();
+    });
+  });
+}
+function zeichneMutmacher(z) {
+  z.textContent = '';
+  var d = Z.stand.mutmacher;
+  z.appendChild(el('div', { klasse: 'karte mitte' }, [
+    el('div', { style: 'font-size:52px', text: '🌟' }), el('div', { style: 'font-size:26px;font-weight:800', text: 'Hallo Jojo!' }),
+    el('div', { klasse: 'hinweis', style: 'font-size:16px', text: 'Hör dir deine Mutmacher an. Sie sind jeden Tag für dich da.' }),
+    (function () {
+      var b = knopf(mutLage.holt ? '⏳ Kommt gleich …' : mutLage.spielt ? '⏹ Anhalten' : '▶ Anhören',
+        mutLage.spielt ? 'Hält das Vorlesen an. Es wird nichts geändert.' : 'Liest dir deine Mutmacher vor. Beim allerersten Mal mit einer Stimme dauert es etwa eine halbe Minute, danach geht es sofort, auch ohne Internet. Es wird nichts geändert.',
+        mutAbspielen, 'knopf haupt voll');
+      if (mutLage.holt) b.disabled = true;
+      return b;
+    })(),
+    mutLage.holt ? el('div', { klasse: 'hinweis', text: 'Die Stimme wird gerade gemacht. Beim ersten Mal dauert das etwa eine halbe Minute.' }) : null,
+    mutLage.hinweis ? el('div', { klasse: 'hinweis', text: mutLage.hinweis }) : null]));
+  if (!d) { z.appendChild(el('div', { klasse: 'leer', text: 'Wird geholt …' })); return; }
+  var saetze = el('div', { klasse: 'karte' });
+  (d.saetze || []).forEach(function (t) { saetze.appendChild(el('p', { klasse: 'satz', text: t })); });
+  z.appendChild(saetze);
+  if (d.stimmen && d.stimmen.length) {
+    z.appendChild(el('div', { klasse: 'blaukopf', text: 'Wer soll es dir sagen?' }));
+    var reihe = el('div', { klasse: 'stimmen' });
+    d.stimmen.forEach(function (s) {
+      var an = s.k === d.stimme;
+      reihe.appendChild(el('button', { type: 'button', klasse: 'stimme' + (an ? ' an' : ''), title: an ? s.name + ' ist deine Stimme. Es wird nichts geändert.' : 'Ab jetzt spricht ' + s.name + ' deine Mutmacher, auch in Jettes App bleibt ihre eigene Wahl. Keine Rückfrage.',
+        onclick: function () {
+          if (an || mutLage.holt) return;
+          ton.pause(); mutLage.spielt = false;
+          ruf('mutmacher_stimme', { kind: KIND, stimme: s.k }).then(function (a) {
+            if (nichtGekoppelt(a)) return;
+            if (a && a.ok === true) standUebernehmen('mutmacher', a); else Z.meldung = (a && a.fehler) || 'Das ging gerade nicht.';
+            zeichne();
+          }).catch(function () { Z.meldung = 'Kein Internet. Die Stimme wechseln geht nur mit Internet.'; zeichne(); });
+        } }, [el('span', { klasse: 'b', text: s.bild }), el('span', { text: s.name }), an ? el('span', { style: 'color:var(--blau);font-size:12px', text: '✓ deine' }) : null]));
+    });
+    z.appendChild(reihe);
+    z.appendChild(el('div', { klasse: 'hinweis', text: 'Tippe auf eine Stimme und dann auf „Anhören“. Du kannst sie jederzeit wechseln.' }));
+  }
+}
+
+/* ---------- Hörspiele ---------- */
+var NEU_TAGE = 30;
+var hs = { suche: null, albumGefunden: {}, albumSucht: '' };
+function suchForm(s) { return String(s || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss'); }
+function folgeZahl(nr) { var m = /^\s*(\d+)/.exec(String(nr || '')); return m ? Number(m[1]) : Infinity; }
+function folgenVon(d, id) {
+  var gesehen = {};
+  return ((d.folgen || {})[id] || []).map(function (f) { return { nr: String(f[0]), titel: String(f[1] || ''), jahr: String(f[2] || ''), neu: String(f[3] || ''), apple: f.length > 4 ? String(f[4] || '') : '' }; })
+    .filter(function (f) { if (gesehen[f.nr]) return false; gesehen[f.nr] = 1; return true; });
+}
+function marke(d, r, f) { var m = (d.marken || {})[r + '|' + f.nr]; return m ? m[HP] || '' : ''; }
+function hsSetzen(r, f, gehoert, herz) {
+  dazu('hoerspiele_setzen', { aenderungen: [{ reihe: r.id, nr: f.nr, person: HP, gehoert: gehoert || herz, herz: herz }] }, r.name + ' ' + f.nr + ' merken');
+}
+function appleAdresse(a) { return /^\d+$/.test(a) ? 'https://music.apple.com/de/album/' + a : a; }
+function hsZeile(d, r, f, mitReihe) {
+  var m = marke(d, r.id, f), gehoert = !!m, herz = m === 'gh';
+  var frisch = f.neu.length >= 10 && f.neu.slice(0, 10) >= isoHeute(-NEU_TAGE);
+  var unter = [mitReihe ? (r.emoji + ' ' + r.name).trim() : '', f.jahr, frisch ? 'neu' : ''].filter(Boolean).join(' · ');
+  var schl = r.id + '|' + f.nr, bekannt = f.apple || hs.albumGefunden[schl] || '';
+  var merken = function () { merkeWahl('hs_zuletzt', schl); };
+  var start;
+  if (bekannt) {
+    // Ein echter Link: So öffnet das iPhone die Folge direkt in Apple Music.
+    start = el('a', { klasse: 'klein blau', href: appleAdresse(bekannt), target: '_blank', rel: 'noopener', 'aria-label': 'In Apple Music öffnen',
+      title: 'Öffnet „' + f.titel + '“ in Apple Music. Im Dashboard ändert sich nichts.', onclick: merken, text: '▶' });
+  } else {
+    start = knopf(hs.albumSucht === schl ? '⏳' : '▶', 'Sucht die Folge bei Apple Music. Danach noch einmal auf ▶ tippen, dann geht sie dort auf. Im Dashboard ändert sich nichts.', function () {
+      if (hs.albumSucht) return;
+      merken(); hs.albumSucht = schl; Z.meldung = ''; zeichne();
+      ruf('hoerspiele_apple', { reihe: r.id, nr: f.nr }).then(function (a) {
+        hs.albumSucht = '';
+        if (nichtGekoppelt(a)) return;
+        if (a && a.ok === true && /^https:\/\/music\.apple\.com\//.test(a.url || '')) {
+          hs.albumGefunden[schl] = a.url;
+          Z.meldung = a.gefunden ? '' : 'Kein Album sicher gefunden. ▶ öffnet jetzt die Suche in Apple Music.';
+        } else Z.meldung = (a && a.fehler) || 'Die Folge ließ sich gerade nicht finden.';
+        zeichne();
+      }).catch(function () { hs.albumSucht = ''; Z.meldung = 'Kein Internet. Die Folge lässt sich gerade nicht suchen.'; zeichne(); });
+    }, 'klein blau', { 'aria-label': 'In Apple Music suchen' });
+  }
+  return el('div', { klasse: 'zeile' }, [
+    knopf(gehoert ? '✓' : '○', gehoert ? 'Nimmt den Haken bei Folge ' + f.nr + ' wieder weg.' : 'Hakt Folge ' + f.nr + ' als gehört ab.', function () { hsSetzen(r, f, !gehoert, false); }, 'klein blau', { 'aria-label': gehoert ? 'Haken wegnehmen' : 'Als gehört abhaken', style: 'font-size:24px;font-weight:700' }),
+    el('div', { klasse: 'text' }, [el('span', { klasse: 'titel', style: 'font-size:16px' + (gehoert ? ';color:var(--gedimmt)' : ''), text: f.nr + '  ' + f.titel }), unter ? el('span', { klasse: 'meta' + (frisch ? ' neu' : ''), text: unter }) : null]),
+    knopf(herz ? '♥' : '♡', herz ? 'Nimmt das Herz bei Folge ' + f.nr + ' wieder weg.' : 'Merkt Folge ' + f.nr + ' als Lieblingsfolge. Das setzt den Haken mit.', function () { hsSetzen(r, f, gehoert || !herz, !herz); }, 'klein' + (herz ? ' herz' : ''), { 'aria-label': herz ? 'Herz wegnehmen' : 'Als Lieblingsfolge merken' }),
+    start]);
+}
+function zeichneHoerspiele(z) {
+  // Während Jojo im Suchfeld tippt, nicht neu zeichnen (sonst springt die Tastatur weg). Die Treffer zeichnet das Feld selbst.
+  if (hs.suche !== null && document.activeElement && document.activeElement.id === 'hsSuche' && z.contains(document.activeElement)) return;
+  z.textContent = '';
+  var d = ansicht('hoerspiele');
+  if (!d) { z.appendChild(el('div', { klasse: 'leer', text: 'Einen Moment, die Hörspiele werden geholt. Beim ersten Mal dauert das ein paar Sekunden.' })); return; }
+  var reihen = (d.reihen || []).filter(function (r) { return r.id; });
+  var reihe = reihen.filter(function (r) { return r.id === wahl('hs_reihe', ''); })[0] || reihen[0];
+  if (hs.suche !== null) {
+    var feld = el('input', { id: 'hsSuche', type: 'search', value: hs.suche, placeholder: 'Titel, Nummer oder Reihe suchen', 'aria-label': 'Hörspiel suchen', style: 'width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--linie);background:var(--blatt)' });
+    var ergebnis = el('div');
+    var suchen = function () {
+      hs.suche = feld.value;
+      ergebnis.textContent = '';
+      var woerter = suchForm(hs.suche).split(/\s+/).filter(Boolean);
+      var aktiv = woerter.length && (woerter.join('').length >= 2 || woerter.every(function (w) { return /^\d+$/.test(w); }));
+      if (!aktiv) { ergebnis.appendChild(el('div', { klasse: 'hinweis', text: 'Sucht in allen Reihen, etwa „Hexenbesen“, „Bibi 116“ oder „2015“.' })); return; }
+      var treffer = [];
+      [reihe].concat(reihen.filter(function (r) { return r !== reihe; })).forEach(function (r) {
+        folgenVon(d, r.id).forEach(function (f) {
+          var text = suchForm(r.name + ' ' + f.titel);
+          if (woerter.every(function (w) { return /^\d+$/.test(w) ? Number(w) === folgeZahl(f.nr) || f.jahr === w || text.indexOf(w) >= 0 : text.indexOf(w) >= 0 || suchForm(f.nr) === w; })) treffer.push([r, f]);
+        });
+      });
+      ergebnis.appendChild(el('div', { klasse: 'hinweis', text: treffer.length ? treffer.length + ' Treffer' : 'Keine Folge gefunden.' }));
+      if (treffer.length) { var b = el('div', { klasse: 'blatt' }); treffer.slice(0, 200).forEach(function (t) { b.appendChild(hsZeile(d, t[0], t[1], true)); }); ergebnis.appendChild(b); }
+    };
+    feld.addEventListener('input', suchen);
+    z.appendChild(feld); z.appendChild(ergebnis); suchen();
+    setTimeout(function () { if (document.activeElement !== feld && hs.suche === '') feld.focus(); }, 50);
+    return;
+  }
+  var chips = el('div', { klasse: 'chips' });
+  reihen.forEach(function (r) { chips.appendChild(knopf((r.emoji + ' ' + r.name).trim(), 'Zeigt die Folgen der Reihe ' + r.name + '. Es wird nichts geändert.', function () { merkeWahl('hs_reihe', r.id); zeichne(); }, 'chip' + (r === reihe ? ' an' : ''))); });
+  z.appendChild(chips);
+  if (!reihe) { z.appendChild(el('div', { klasse: 'leer', text: 'Noch keine Hörspiele da.' })); return; }
+  var folgen = folgenVon(d, reihe.id), nurOffen = wahl('hs_offen', '') === 'ja';
+  var gehoertZahl = folgen.filter(function (f) { return marke(d, reihe.id, f); }).length;
+  z.appendChild(el('div', { klasse: 'zeilekopf' }, [el('span', { text: gehoertZahl + ' von ' + folgen.length + ' gehört' }),
+    knopf('Nur ungehörte', 'Blendet alle Folgen aus, die du schon gehört hast. Noch einmal tippen zeigt wieder alle. Es wird nichts geändert.', function () { merkeWahl('hs_offen', nurOffen ? 'nein' : 'ja'); zeichne(); }, 'chip' + (nurOffen ? ' an' : ''))]));
+  // Weiterhören: die zuletzt gestartete Folge. Ist sie schon abgehakt, die nächste ungehörte derselben Reihe.
+  var zl = wahl('hs_zuletzt', '').split('|'), wr = reihen.filter(function (r) { return r.id === zl[0]; })[0];
+  if (wr && zl.length > 1) {
+    var alle = folgenVon(d, wr.id), letzte = alle.filter(function (f) { return f.nr === zl[1]; })[0], wf = null, wort = 'Weiterhören';
+    if (letzte && !marke(d, wr.id, letzte)) wf = letzte;
+    else { wort = 'Als Nächstes'; wf = alle.filter(function (f) { return !marke(d, wr.id, f) && folgeZahl(f.nr) > folgeZahl(zl[1]) && folgeZahl(f.nr) !== Infinity; }).sort(function (a, b) { return folgeZahl(a.nr) - folgeZahl(b.nr); })[0]; }
+    if (wf) {
+      var link = wf.apple || hs.albumGefunden[wr.id + '|' + wf.nr];
+      var inhalt = [el('span', { klasse: 'pf', text: '▶' }), el('span', { klasse: 'text' }, [el('span', { klasse: 'meta', text: wort }), el('span', { klasse: 'titel', style: 'font-weight:800', text: wr.name + ' ' + wf.nr }), wf.titel ? el('span', { klasse: 'meta', style: 'font-size:15px;color:var(--schrift)', text: wf.titel }) : null])];
+      z.appendChild(link
+        ? el('a', { klasse: 'weiter', href: appleAdresse(link), target: '_blank', rel: 'noopener', title: 'Öffnet diese Folge in Apple Music. Im Dashboard ändert sich nichts.', onclick: function () { merkeWahl('hs_zuletzt', wr.id + '|' + wf.nr); } }, inhalt)
+        : el('button', { type: 'button', klasse: 'weiter', title: 'Springt zu dieser Folge in der Liste. Dort öffnet ▶ sie in Apple Music. Es wird nichts geändert.', onclick: function () { merkeWahl('hs_reihe', wr.id); hs.suche = wr.name + ' ' + folgeZahl(wf.nr); zeichne(); } }, inhalt));
+    }
+  }
+  var sichtbar = nurOffen ? folgen.filter(function (f) { return !marke(d, reihe.id, f); }) : folgen;
+  var blatt = el('div', { klasse: 'blatt' });
+  sichtbar.forEach(function (f) { blatt.appendChild(hsZeile(d, reihe, f, false)); });
+  if (!sichtbar.length) blatt.appendChild(el('div', { klasse: 'leer', text: nurOffen ? 'Alle Folgen gehört. 🎉' : 'Keine Folgen.' }));
+  z.appendChild(blatt);
+  z.appendChild(el('div', { klasse: 'hinweis', text: '○ oder ✓ setzt den Haken, ♡ das Herz (ein Herz setzt den Haken mit), ▶ öffnet die Folge in Apple Music.' }));
+}
+
+/* ---------- Fenster ---------- */
+function fenster(titel, inhalt, knoepfe) {
+  schliessen();
+  var f = el('div', { klasse: 'fenster', role: 'dialog', 'aria-modal': 'true' }, [el('h2', { text: titel })].concat(inhalt).concat([el('div', { klasse: 'reihe', style: 'margin-top:12px' }, knoepfe)]));
+  var decke = el('div', { klasse: 'decke', onclick: function (e) { if (e.target === decke) schliessen(); } }, [f]);
+  document.body.appendChild(decke);
+}
+function schliessen() { Array.prototype.forEach.call(document.querySelectorAll('.decke'), function (d) { d.remove(); }); }
+
+/* ---------- Einrichtung und Kopplung ---------- */
+function briefkastenAusText(t) {
+  var m = /(?:bk=|\/macros\/s\/)(AKfyc[\w-]{30,})/.exec(String(t || '')) || /^(AKfyc[\w-]{30,})$/.exec(String(t || '').trim());
+  return m ? 'https://script.google.com/macros/s/' + m[1] + '/exec' : '';
+}
+function istInstalliert() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+function istIos() { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function kopieren(text, ziel, gut) {
+  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { ziel.textContent = gut; }, function () { ziel.textContent = 'Kopieren ging nicht. Bitte von Hand abschreiben: „' + text + '“'; });
+}
+function zeigeStart() {
+  $('app').classList.add('versteckt');
+  var s = $('start'); s.classList.remove('versteckt'); s.textContent = '';
+  if (!Z.briefkasten) return zeigeEinrichtung(s);
+  // Auf dem iPhone hat die App auf dem Home-Bildschirm einen eigenen Speicher. Deshalb erst installieren, dann dort koppeln.
+  if (istIos() && !istInstalliert() && wahl('ohneInstall', '') !== '1') return zeigeInstallieren(s);
+  zeigeKopplung(s);
+}
+function zeigeInstallieren(s) {
+  var info = el('div', { klasse: 'hinweis' });
+  var link = location.origin + location.pathname + '#bk=' + (/\/s\/([^/]+)\//.exec(Z.briefkasten) || [])[1];
+  s.appendChild(el('h1', { text: '👦 Jojos App' }));
+  s.appendChild(el('p', { text: 'Für Mama oder Papa: Hier stehen Jojos Mutmacher, Hörspiele, Aufgaben, Trinken, Goldene Tickets und sein englisches Wort. Am besten als App auf den Home-Bildschirm. Drei Schritte:' }));
+  s.appendChild(el('ol', {}, [
+    el('li', {}, [el('b', { text: 'Link kopieren: ' }), 'Tipp auf den Knopf hier drunter.']),
+    el('li', {}, [el('b', { text: 'Installieren: ' }), 'In Safari unten auf Teilen (□↑), in Chrome oben rechts auf Teilen, dann „Zum Home-Bildschirm“ und „Hinzufügen“.']),
+    el('li', {}, [el('b', { text: 'Öffnen: ' }), 'Die neue App „Jojo“ antippen, den Link einfügen und die Nachricht an den Dashboard-Bot schicken.'])]));
+  s.appendChild(knopf('📋 Link kopieren', 'Kopiert den Einrichtungslink in die Zwischenablage. Den fügst du gleich in der installierten App ein.', function () { kopieren(link, info, '✓ Link kopiert. Jetzt Schritt 2.'); }, 'knopf haupt'));
+  s.appendChild(info);
+  s.appendChild(knopf('Ohne Installieren im Browser weiter', 'Koppelt die Seite hier im Browser statt als App. Geht auch, ist für Jojo nur nicht so schnell zu finden.', function () { merkeWahl('ohneInstall', '1'); zeigeStart(); }));
+}
+function zeigeEinrichtung(s) {
+  var feld = el('input', { type: 'text', placeholder: 'Link hier einfügen', style: 'width:100%;padding:12px;border-radius:12px;border:1px solid var(--linie);background:var(--blatt)' });
+  var info = el('div', { klasse: 'hinweis' });
+  s.appendChild(el('h1', { text: '👦 Jojos App' }));
+  s.appendChild(el('p', { text: 'Zum Einrichten braucht es einmal den Link von Papa.' }));
+  s.appendChild(el('label', { klasse: 'feld' }, [el('span', { text: 'Link von Papa' }), feld]));
+  s.appendChild(knopf('Weiter', 'Prüft den eingefügten Link und macht mit der Kopplung weiter. Es wird nichts verschickt außer einer Kopplungszahl.', function () {
+    var bk = briefkastenAusText(feld.value);
+    if (!bk) { info.textContent = '⚠ Das ist nicht der richtige Link. Bitte den ganzen Link von Papa einfügen.'; feld.focus(); return; }
+    Z.briefkasten = bk; Speicher.schreib('briefkasten', bk); zeigeStart();
+  }, 'knopf haupt'));
+  s.appendChild(info);
+  if (istIos() && !istInstalliert()) s.appendChild(el('div', { klasse: 'meldung grau', style: 'margin-top:20px' }, [el('b', { text: 'Als App auf den Home-Bildschirm: ' }),
+    'In Safari unten auf Teilen (□↑), dann „Zum Home-Bildschirm“. Danach die App über das neue Symbol öffnen und dort den Link noch einmal einfügen. Das iPhone trennt App und Browser, deshalb einmal doppelt.']));
+}
+var kopplungUhr = null;
+function zeigeKopplung(s) {
+  if (!Z.code) { Z.code = String(1000 + (crypto.getRandomValues(new Uint16Array(1))[0] % 9000)); Speicher.schreib('code', Z.code); }
+  var info = el('div', { klasse: 'hinweis' }), nachricht = 'kinder ' + Z.code;
+  s.appendChild(el('h1', { text: 'Fast fertig' }));
+  s.appendChild(el('p', { text: 'Für Mama oder Papa: Diese Nachricht genau so an den Dashboard-Bot schicken. Danach geht es hier von selbst weiter.' }));
+  s.appendChild(el('div', { klasse: 'gross', text: nachricht }));
+  s.appendChild(knopf('📋 Nachricht kopieren', 'Kopiert „' + nachricht + '“ in die Zwischenablage. Das schickst du dem Dashboard-Bot.', function () { kopieren(nachricht, info, '✓ Kopiert: „' + nachricht + '“'); }, 'knopf haupt'));
+  s.appendChild(info);
+  s.appendChild(knopf('Neue Zahl', 'Würfelt eine neue Zahl, etwa wenn die alte nicht angenommen wurde. Die alte gilt dann nicht mehr.', function () { Z.code = ''; Speicher.weg('code'); zeigeStart(); }));
+  s.appendChild(el('p', { klasse: 'hinweis', text: 'Die Zahl gilt 15 Minuten. Die App kommt danach nur an Jojos Sachen, nie an Konten, Rechnungen oder die Aufgaben der Eltern.' }));
+  var probe = function () {
+    if ($('start').classList.contains('versteckt')) return;
+    ruf('koppeln', { code: Z.code, kinder: true }).then(function (r) {
+      if (r && r.gekoppelt === true) {
+        Z.gekoppelt = true; Speicher.schreib('gekoppelt', true); Speicher.weg('code'); Z.code = '';
+        zeigeApp(); auffrischen(true); return;
+      }
+      if (r && r.neueZahl) { Z.code = ''; Speicher.weg('code'); zeigeStart(); return; }
+      kopplungUhr = setTimeout(probe, 5000);
+    }).catch(function () { kopplungUhr = setTimeout(probe, 8000); });
+  };
+  clearTimeout(kopplungUhr); probe();
+}
+function zeigeApp() {
+  $('start').classList.add('versteckt');
+  $('app').classList.remove('versteckt');
+  try { history.replaceState({ s: Z.seite }, ''); } catch (e) {}
+  zeichne();
+}
+
+/* ---------- Bedienung ---------- */
+$('zurueck').addEventListener('click', function () { if (history.state && history.state.s && history.state.s !== 'start') history.back(); else geheZu('start', true); });
+$('neuLaden').addEventListener('click', function () { auffrischen(true); });
+$('suchen').addEventListener('click', function () { hs.suche = hs.suche === null ? '' : null; zeichne(); });
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && Z.gekoppelt) { zeichne(); auffrischen(false); } });
+window.addEventListener('online', function () { Z.ausgang.forEach(function (a) { a.naechster = 0; }); leeren(); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') schliessen(); });
+
+/* ---------- Start ---------- */
+(function start() {
+  var ausLink = briefkastenAusText(location.hash);
+  var namen = ['briefkasten', 'geheim', 'gekoppelt', 'code', 'ausgang', 'fehler'].concat(Object.keys(HOLWEG).map(function (s) { return 'stand_' + s; }));
+  Promise.all(namen.map(Speicher.lies)).then(function (w) {
+    Z.briefkasten = w[0] || ''; Z.geheim = w[1] || ''; Z.gekoppelt = w[2] === true; Z.code = w[3] || '';
+    Z.ausgang = Array.isArray(w[4]) ? w[4] : []; Z.fehler = Array.isArray(w[5]) ? w[5] : [];
+    Object.keys(HOLWEG).forEach(function (s, i) { if (w[6 + i]) Z.stand[s] = w[6 + i]; });
+    Z.ausgang.forEach(function (a) { a.naechster = 0; });
+    if (ausLink) {
+      Z.briefkasten = ausLink; Speicher.schreib('briefkasten', ausLink);
+      // Auf dem iPhone bleibt der Link in der Adresszeile, damit er beim „Zum Home-Bildschirm“ noch zu kopieren ist. Sonst wird er entfernt.
+      if (!istIos() || istInstalliert()) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+    }
+    if (!Z.geheim) { Z.geheim = hex(32); Speicher.schreib('geheim', Z.geheim); }
+    if (!Z.briefkasten || !Z.gekoppelt) { zeigeStart(); return; }
+    zeigeApp(); auffrischen(true);
+  });
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    // Kommt eine neue Fassung der App, lädt sie sich einmal von selbst neu, damit niemand etwas aktualisieren muss.
+    var hatteAlte = !!navigator.serviceWorker.controller, neuGeladen = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hatteAlte || neuGeladen) return;
+      var los = function () { if (document.querySelector('.decke') || mutLage.spielt || document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) { setTimeout(los, 3000); return; } neuGeladen = true; location.reload(); };
+      los();
+    });
+    setTimeout(function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }, 1500);
+  }
+  // Um Mitternacht kommt ein neues Wort und ein leeres Glas. Einmal in der Minute nachsehen, solange die App offen ist.
+  var tag = isoHeute();
+  setInterval(function () { if (document.visibilityState === 'visible' && Z.gekoppelt && tag !== isoHeute()) { tag = isoHeute(); auffrischen(true); zeichne(); } }, 60000);
+})();
+</script>
+</body>
+</html>

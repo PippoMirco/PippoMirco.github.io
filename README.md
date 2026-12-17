@@ -1,6 +1,6 @@
 # pippomirco.github.io
 
-Diese Seite ist öffentlich. Hier liegen zwei Dinge:
+Diese Seite ist öffentlich. Hier liegen diese Dinge:
 
 1. `.well-known/assetlinks.json`: Sie sagt Android, dass die private Dashboard-App Links auf
    `https://pippomirco.github.io/dashboard/app.html` öffnen darf. Darin stehen der Name der App und der öffentliche Fingerabdruck
@@ -12,7 +12,12 @@ Diese Seite ist öffentlich. Hier liegen zwei Dinge:
    Geheimnisse und ohne Adresse des Dashboards. Die Quelle liegt im privaten Repo google-dashboard unter `web/familie/` und wird
    mit `node pruefung/web/verteilen.js <Ordner dieses Repos>` hierher kopiert, nie hier allein ändern.
 
-3. `spiele/`: Neun Browser-Spiele ohne Anmeldung, erreichbar unter `https://pippomirco.github.io/spiele/`.
+3. `jojo/`: Jojos Web-App (seit 17.12.2026), die Kinder-App fürs iPhone, fest für Jojo: Mutmacher, Hörspiele, Aufgaben,
+   Trinken, Goldene Tickets und das englische Wort des Tages, erreichbar unter `https://pippomirco.github.io/jojo/`. Auch hier
+   nur die leere Hülle ohne Daten, ohne Geheimnisse und ohne Adresse des Dashboards. Quelle im privaten Repo google-dashboard
+   unter `web/jojo/`, hierher kopiert mit `node pruefung/web/verteilen.js <Ordner dieses Repos> jojo`, nie hier allein ändern.
+
+4. `spiele/`: Neun Browser-Spiele ohne Anmeldung, erreichbar unter `https://pippomirco.github.io/spiele/`.
    - `spiele/tower-defense/` Klötzchenburg Tower Defense (Three.js ist in die Datei eingebaut, es wird nichts nachgeladen außer der Schrift)
    - `spiele/buggy/` Buggy Bergauf (seit 03.12.2026 in 3D, schräg von oben; Three.js ist in die Datei eingebaut)
    - `spiele/schach/` Schach gegen den Computer
