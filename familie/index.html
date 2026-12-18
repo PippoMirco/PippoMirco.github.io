@@ -82,7 +82,7 @@ details.klapp > summary { list-style: none; cursor: pointer; }
 details.klapp > summary::-webkit-details-marker { display: none; }
 
 nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; justify-content: center; gap: 8px; padding: 8px 12px calc(var(--unten) + 8px); background: var(--blatt); border-top: 1px solid var(--linie); }
-nav button { flex: 1; max-width: 260px; padding: 8px 6px; border-radius: 14px; font-size: 15px; display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--gedimmt); }
+nav button { flex: 1; min-width: 0; max-width: 260px; padding: 8px 2px; border-radius: 14px; font-size: 13px; display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--gedimmt); }
 nav button .sym { font-size: 22px; }
 nav button.an { background: var(--blau-hell); color: var(--blau); font-weight: 700; }
 .zahl { font-size: 12px; background: var(--orange); color: #fff; border-radius: 999px; padding: 0 6px; margin-left: 4px; }
@@ -122,6 +122,21 @@ nav button.an { background: var(--blau-hell); color: var(--blau); font-weight: 7
 .gwForm button { padding: 0 18px; border-radius: 14px; background: var(--blau); color: #fff; font-weight: 600; min-height: 48px; }
 @media (prefers-color-scheme: dark) { .gwForm button { color: #0b1a24; } }
 .gwZahl { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* Affirmationen, seit v972 */
+.affKopf { text-align: center; padding: 18px 16px 16px; }
+.affKopf .gross { font-size: 44px; line-height: 1; }
+.affKopf h2 { margin: 8px 0 4px; font-size: 23px; }
+.affKopf .knopf { display: block; width: 100%; margin-top: 12px; font-size: 18px; }
+.heuteSatz { padding: 16px; font-size: 20px; line-height: 1.45; font-weight: 600; color: var(--blau); text-align: center; }
+.satz { padding: 11px 14px; border-top: 1px solid var(--linie); font-size: 17px; }
+.satz:first-child { border-top: 0; }
+.stimmen { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stimme { text-align: left; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--linie); background: var(--blatt); min-height: 74px; }
+.stimme .b { font-size: 22px; display: block; }
+.stimme .n { font-weight: 700; display: block; font-size: 15px; }
+.stimme .i { color: var(--gedimmt); font-size: 13px; display: block; }
+.stimme.an { border: 2px solid var(--blau); background: var(--blau-hell); }
 
 .start { max-width: 520px; margin: 0 auto; padding: calc(var(--oben) + 40px) 22px 40px; }
 .start h1 { font-size: 28px; margin: 0 0 6px; }
@@ -175,11 +190,16 @@ nav button.an { background: var(--blau-hell); color: var(--blau); font-weight: 7
       </form>
       <div id="listeGewicht"></div>
     </section>
+    <!-- Seit v972: Karos Affirmationen zum Lesen und Anhören. -->
+    <section id="seiteAffirmationen" class="versteckt">
+      <div id="listeAffirmationen"></div>
+    </section>
   </main>
   <nav>
     <button type="button" id="navAufgaben" class="an" title="Zur Seite Aufgaben wechseln."><span class="sym">✅</span><span>Aufgaben<span class="zahl versteckt" id="zahlAufgaben"></span></span></button>
     <button type="button" id="navEinkauf" title="Zur Einkaufsliste wechseln."><span class="sym">🛒</span><span>Einkauf<span class="zahl versteckt" id="zahlEinkauf"></span></span></button>
     <button type="button" id="navGewicht" title="Zur Seite Gewicht wechseln: Verlauf, aktuelle Werte und neue Messung."><span class="sym">⚖️</span><span>Gewicht</span></button>
+    <button type="button" id="navAffirmationen" title="Zu den Affirmationen wechseln: deine Sätze für heute zum Lesen und Anhören. Es wird nichts geändert."><span class="sym">✨</span><span>Affirmationen</span></button>
   </nav>
 </div>
 
@@ -192,7 +212,7 @@ nav button.an { background: var(--blau-hell); color: var(--blau); font-weight: 7
    - Vorgriff: angezeigt wird immer Stand plus alle wartenden Eingaben, also sofort.
    Gültig ist immer, was im Dashboard steht. Gemeldet wird nur, was nicht geht.
    ====================================================================== */
-var FASSUNG = 'cefc6fbc6b38';
+var FASSUNG = '406e12d55e3f';
 
 /* ---------- Speicher: IndexedDB, Werte mit AES-GCM verschlüsselt (Schlüssel nicht auslesbar) ---------- */
 var Speicher = (function () {
@@ -284,7 +304,7 @@ function wahl(k, vorgabe) { try { return localStorage.getItem('familie_wahl_' + 
 /* ---------- Zustand ---------- */
 var Z = {
   briefkasten: '', geheim: '', person: '', code: '',
-  stand: { aufgaben: null, einkauf: null, gewicht: null, kinder: null, um: 0 }, kiWdh: '',
+  stand: { aufgaben: null, einkauf: null, gewicht: null, kinder: null, affirmationen: null, um: 0 }, kiWdh: '',
   ausgang: [], fehler: [],
   seite: wahl('seite', 'aufgaben'), filter: wahl('filter', 'alle'),
   ohneVerbindung: false, leertGerade: false, holtGerade: false
@@ -302,7 +322,7 @@ function ruf(was, daten) {
 }
 
 /* ---------- Ausgang und Vorgriff ---------- */
-function seiteVon(was) { return was.indexOf('einkauf') === 0 ? 'einkauf' : was.indexOf('gewicht') === 0 ? 'gewicht' : was.indexOf('kinder_') === 0 ? 'kinder' : 'aufgaben'; }
+function seiteVon(was) { return was.indexOf('einkauf') === 0 ? 'einkauf' : was.indexOf('gewicht') === 0 ? 'gewicht' : was.indexOf('kinder_') === 0 ? 'kinder' : was.indexOf('affirmationen') === 0 ? 'affirmationen' : 'aufgaben'; }
 /** Seit v955: Name des Kindes, wenn der Reiter Jette oder Jojo gewählt ist, sonst leer. */
 function filterKind() { return Z.filter === 'jette' ? 'Jette' : Z.filter === 'jojo' ? 'Jojo' : ''; }
 function vorgriffKinder(s, a) {
@@ -382,6 +402,7 @@ function standUebernehmen(seite, antwort) {
   if (seite === 'einkauf' && s.liste) Z.stand.einkauf = s;
   if (seite === 'gewicht' && s.punkte) Z.stand.gewicht = s;
   if (seite === 'kinder' && s.kinder) Z.stand.kinder = s;
+  if (seite === 'affirmationen' && s.kern) Z.stand.affirmationen = s;
   Z.stand.um = Date.now();
   Speicher.schreib('stand', Z.stand);
 }
@@ -454,21 +475,23 @@ var zuletztGeholt = 0;
 function auffrischen(sofort) {
   if (!sofort && Date.now() - zuletztGeholt < 60000) { leeren(); return; }
   zuletztGeholt = Date.now();
-  holen();
+  holen().then(function () { if (Z.seite === 'affirmationen') affHolen(); });
 }
 
 /* ---------- Zeichnen ---------- */
 function zeichne() {
   if ($('app').classList.contains('versteckt')) return;
   var v = ansicht();
-  $('titel').textContent = Z.seite === 'einkauf' ? 'Einkauf' : Z.seite === 'gewicht' ? (Z.person === 'Mirco' ? 'Gewicht Karo' : 'Gewicht') : 'Aufgaben';
+  $('titel').textContent = Z.seite === 'einkauf' ? 'Einkauf' : Z.seite === 'gewicht' ? (Z.person === 'Mirco' ? 'Gewicht Karo' : 'Gewicht') : Z.seite === 'affirmationen' ? 'Affirmationen' : 'Aufgaben';
   $('filter').classList.toggle('versteckt', Z.seite !== 'aufgaben');
   $('seiteAufgaben').classList.toggle('versteckt', Z.seite !== 'aufgaben');
   $('seiteEinkauf').classList.toggle('versteckt', Z.seite !== 'einkauf');
   $('seiteGewicht').classList.toggle('versteckt', Z.seite !== 'gewicht');
+  $('seiteAffirmationen').classList.toggle('versteckt', Z.seite !== 'affirmationen');
   $('navAufgaben').classList.toggle('an', Z.seite === 'aufgaben');
   $('navEinkauf').classList.toggle('an', Z.seite === 'einkauf');
   $('navGewicht').classList.toggle('an', Z.seite === 'gewicht');
+  $('navAffirmationen').classList.toggle('an', Z.seite === 'affirmationen');
   $('filterAndere').textContent = anderePerson();
   $('filterAndere').title = 'Nur Aufgaben zeigen, die für ' + anderePerson() + ' eingetragen sind.';
   Array.prototype.forEach.call(document.querySelectorAll('#filter .chip'), function (c) { c.classList.toggle('an', c.getAttribute('data-filter') === Z.filter); });
@@ -476,6 +499,7 @@ function zeichne() {
   zeichneAufgaben(v.aufgaben);
   zeichneEinkauf(v.einkauf);
   zeichneGewicht(v.gewicht);
+  zeichneAffirmationen(Z.stand.affirmationen);
 }
 function zeichneMeldungen() {
   var m = $('meldungen'); m.textContent = '';
@@ -801,6 +825,135 @@ function kindZeile(o, fertig, kind) {
 }
 
 /* ---------- Einrichtung und Kopplung ---------- */
+/* ---------- Affirmationen, seit v972 ----------
+   Karos Sätze: ein fester Kern und jeden Tag ein Satz im Wechsel. Anhören spielt zuerst den Kern, dann den Satz für heute.
+   Der Ton kommt vom Dashboard (Gemini-Stimme) und bleibt verschlüsselt im Gerät, so spielt er danach auch ohne Netz.
+   Gemerkt wird je Teil (affton_kern, affton_tag) nur eine Fassung, der Name der Tondatei zeigt, ob sie noch passt. */
+var ton = new Audio(), tonUrl = '', affLage = { holt: false, spielt: false, teil: '', hinweis: '', holtStand: false, zuletzt: 0 };
+ton.addEventListener('ended', function () {
+  // Das Ende der kurzen Stille (STILL) zählt nicht, nur das Ende eines echten Teils.
+  if (String(ton.src).indexOf('blob:') !== 0) return;
+  if (affLage.teil === 'kern') { affTeilSpielen('tag'); return; }
+  affLage.spielt = false; affLage.teil = ''; zeichne();
+});
+ton.addEventListener('pause', function () { if (affLage.spielt && !ton.ended) { affLage.spielt = false; affLage.teil = ''; zeichne(); } });
+var STILL = (function () {
+  // 0,1 Sekunden Stille als WAV. Der Tipp spielt sie sofort, dann darf der echte Ton auf dem iPhone auch später kommen.
+  var n = 800, b = new Uint8Array(44 + n), v = new DataView(b.buffer), s = function (o, t) { for (var i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); };
+  s(0, 'RIFF'); v.setUint32(4, 36 + n, true); s(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); s(36, 'data'); v.setUint32(40, n, true);
+  for (var i = 0; i < n; i++) b[44 + i] = 128;
+  var t = ''; for (var j = 0; j < b.length; j++) t += String.fromCharCode(b[j]);
+  return 'data:audio/wav;base64,' + btoa(t);
+})();
+function affHolen() {
+  var d = Z.stand.affirmationen;
+  if (affLage.holtStand || !Z.geheim || !Z.briefkasten) return Promise.resolve();
+  affLage.holtStand = true; affLage.zuletzt = Date.now();
+  return ruf('affirmationen', {}).then(function (a) {
+    Z.ohneVerbindung = false;
+    if (nichtGekoppelt(a)) return;
+    if (a && a.ok === true) { standUebernehmen('affirmationen', a); if (a.fertig) affVorab(); }
+    else if (!d) affLage.hinweis = (a && a.fehler) || 'Die Affirmationen ließen sich gerade nicht holen.';
+  }).catch(function () { Z.ohneVerbindung = true; })
+    .finally(function () { affLage.holtStand = false; zeichne(); });
+}
+/** Holt fertigen Ton still im Hintergrund aufs Gerät, damit Anhören sofort und auch ohne Netz geht. */
+function affVorab() {
+  var d = Z.stand.affirmationen; if (!d || !d.fassung) return;
+  ['kern', 'tag'].reduce(function (kette, teil) {
+    return kette.then(function () {
+      return Speicher.lies('affton_' + teil).then(function (g) {
+        if (g && g.fassung === d.fassung[teil]) return;
+        return ruf('affirmationen_ton', { teil: teil }).then(function (a) {
+          if (a && a.ok === true && a.audio) return Speicher.schreib('affton_' + teil, { fassung: a.fassung || '', b64: a.audio });
+        }).catch(function () {});
+      });
+    });
+  }, Promise.resolve());
+}
+function affTonSpielen(b64) {
+  try {
+    var roh = atob(b64), bytes = new Uint8Array(roh.length);
+    for (var i = 0; i < roh.length; i++) bytes[i] = roh.charCodeAt(i);
+    if (tonUrl) URL.revokeObjectURL(tonUrl);
+    tonUrl = URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }));
+    ton.src = tonUrl;
+    return ton.play().then(function () { affLage.spielt = true; zeichne(); }, function () { affLage.spielt = false; affLage.teil = ''; affLage.hinweis = 'Abspielen ging gerade nicht. Bitte noch einmal auf „Anhören“ tippen.'; zeichne(); });
+  } catch (e) { affLage.spielt = false; affLage.teil = ''; affLage.hinweis = 'Abspielen ging gerade nicht. Ist der Ton an?'; zeichne(); return Promise.resolve(); }
+}
+/** Spielt einen Teil (kern oder tag): aus dem Gerät, wenn die Fassung passt, sonst vom Dashboard. */
+function affTeilSpielen(teil) {
+  var d = Z.stand.affirmationen, fassung = d && d.fassung ? d.fassung[teil] : '';
+  affLage.teil = teil;
+  return Speicher.lies('affton_' + teil).then(function (gemerkt) {
+    if (gemerkt && gemerkt.b64 && fassung && gemerkt.fassung === fassung) return affTonSpielen(gemerkt.b64);
+    affLage.holt = true; zeichne();
+    return ruf('affirmationen_ton', { teil: teil }).then(function (a) {
+      affLage.holt = false;
+      if (nichtGekoppelt(a)) return;
+      if (!a || a.ok !== true || !a.audio) { affLage.spielt = false; affLage.teil = ''; affLage.hinweis = (a && a.fehler) || 'Gerade keine Verbindung zum Dashboard. Versuch es gleich noch einmal.'; zeichne(); return; }
+      Speicher.schreib('affton_' + teil, { fassung: a.fassung || '', b64: a.audio });
+      return affTonSpielen(a.audio);
+    }, function () {
+      affLage.holt = false;
+      // Ohne Netz geht notfalls auch die ältere Fassung (etwa der Satz von gestern), besser als gar nichts.
+      if (gemerkt && gemerkt.b64) return affTonSpielen(gemerkt.b64);
+      affLage.spielt = false; affLage.teil = '';
+      affLage.hinweis = 'Kein Internet. Beim ersten Mal braucht das Anhören Internet, danach geht es auch ohne.'; zeichne();
+    });
+  });
+}
+function affAbspielen() {
+  if (affLage.spielt || affLage.teil) { ton.pause(); affLage.spielt = false; affLage.teil = ''; zeichne(); return; }
+  if (affLage.holt) return;
+  affLage.hinweis = '';
+  try { ton.src = STILL; ton.play().catch(function () {}); } catch (e) {}
+  affTeilSpielen('kern');
+}
+function zeichneAffirmationen(d) {
+  var ziel = $('listeAffirmationen'); ziel.textContent = '';
+  var laeuft = affLage.spielt || !!affLage.teil;
+  var knopf = el('button', { type: 'button', klasse: 'knopf haupt',
+    title: laeuft ? 'Hält das Vorlesen an. Es wird nichts geändert.' : 'Liest dir deine Sätze vor: zuerst die festen, dann den Satz für heute. Beim allerersten Mal mit einer Stimme dauert es etwa eine halbe Minute, danach geht es sofort, auch ohne Internet. Es wird nichts geändert.',
+    text: affLage.holt ? 'Kommt gleich …' : laeuft ? '⏹ Anhalten' : '▶ Anhören', onclick: affAbspielen });
+  if (affLage.holt) knopf.disabled = true;
+  ziel.appendChild(el('div', { klasse: 'blatt affKopf' }, [
+    el('div', { klasse: 'gross', text: '✨' }), el('h2', { text: 'Für dich, Karo' }),
+    el('div', { klasse: 'hinweis', text: 'Nimm dir einen Moment, lies oder hör dir deine Sätze an.' }), knopf,
+    affLage.holt ? el('div', { klasse: 'hinweis', text: 'Die Stimme wird gerade gemacht. Beim ersten Mal dauert das etwa eine halbe Minute.' }) : null,
+    affLage.teil === 'tag' && affLage.spielt ? el('div', { klasse: 'hinweis', text: 'Jetzt kommt dein Satz für heute.' }) : null,
+    affLage.hinweis ? el('div', { klasse: 'hinweis', text: affLage.hinweis }) : null]));
+  if (!d) { ziel.appendChild(el('div', { klasse: 'leer', text: affLage.holtStand ? 'Deine Sätze werden geholt.' : 'Deine Sätze kommen, sobald das iPhone Verbindung hat.' })); return; }
+  ziel.appendChild(el('div', { klasse: 'gruppe', text: 'Dein Satz für heute' }));
+  ziel.appendChild(el('div', { klasse: 'blatt heuteSatz', text: d.tagessatz || '' }));
+  ziel.appendChild(el('div', { klasse: 'gruppe', text: 'Deine festen Sätze' }));
+  var liste = el('div', { klasse: 'blatt' });
+  (d.kern || []).forEach(function (t) { liste.appendChild(el('div', { klasse: 'satz', text: t })); });
+  ziel.appendChild(liste);
+  if (d.stimmen && d.stimmen.length) {
+    ziel.appendChild(el('div', { klasse: 'gruppe', text: 'Wer soll es dir sagen?' }));
+    var reihe = el('div', { klasse: 'stimmen' });
+    d.stimmen.forEach(function (st) {
+      var an = st.k === d.stimme;
+      reihe.appendChild(el('button', { type: 'button', klasse: 'stimme' + (an ? ' an' : ''),
+        title: an ? st.name + ' ist deine Stimme. Es wird nichts geändert.' : 'Ab jetzt spricht ' + st.name + ' deine Sätze. Beim ersten Anhören dauert es dann einmal etwa eine halbe Minute. Keine Rückfrage, du kannst jederzeit zurückwechseln.',
+        onclick: function () {
+          if (an || affLage.holt) return;
+          ton.pause(); affLage.spielt = false; affLage.teil = '';
+          ruf('affirmationen_stimme', { stimme: st.k }).then(function (a) {
+            if (nichtGekoppelt(a)) return;
+            if (a && a.ok === true) standUebernehmen('affirmationen', a); else Z.meldung = (a && a.fehler) || 'Das ging gerade nicht.';
+            zeichne();
+          }).catch(function () { Z.meldung = 'Kein Internet. Die Stimme wechseln geht nur mit Internet.'; zeichne(); });
+        } }, [el('span', { klasse: 'b', text: st.bild }), el('span', { klasse: 'n', text: st.name + (an ? ' ✓' : '') }), el('span', { klasse: 'i', text: st.info || '' })]));
+    });
+    ziel.appendChild(reihe);
+  }
+  // Neuer Tag: einmal je Minute höchstens nachfragen, auch wenn das Netz fehlt.
+  if (Z.seite === 'affirmationen' && d.heute && d.heute !== isoHeute() && !affLage.holtStand && Date.now() - affLage.zuletzt > 60000) affHolen();
+}
+
 function briefkastenAusText(t) {
   var m = /(?:bk=|\/macros\/s\/)(AKfyc[\w-]{30,})/.exec(String(t || '')) || /^(AKfyc[\w-]{30,})$/.exec(String(t || '').trim());
   return m ? 'https://script.google.com/macros/s/' + m[1] + '/exec' : '';
@@ -886,6 +1039,7 @@ function zeigeApp() {
 $('navAufgaben').addEventListener('click', function () { Z.seite = 'aufgaben'; merkeWahl('seite', 'aufgaben'); zeichne(); scrollTo(0, 0); });
 $('navEinkauf').addEventListener('click', function () { Z.seite = 'einkauf'; merkeWahl('seite', 'einkauf'); zeichne(); scrollTo(0, 0); });
 $('navGewicht').addEventListener('click', function () { Z.seite = 'gewicht'; merkeWahl('seite', 'gewicht'); zeichne(); scrollTo(0, 0); });
+$('navAffirmationen').addEventListener('click', function () { Z.seite = 'affirmationen'; merkeWahl('seite', 'affirmationen'); zeichne(); scrollTo(0, 0); affHolen(); });
 $('formGewicht').addEventListener('submit', function (e) {
   e.preventDefault();
   var g = Number(String($('gwKilo').value).trim().replace(',', '.'));
