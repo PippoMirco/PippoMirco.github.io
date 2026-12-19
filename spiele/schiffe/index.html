@@ -120,9 +120,19 @@ input{font-family:inherit}
 #fleetList div{position:relative;min-height:0}
 #fleetList canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #fireBtn{flex:none;font-size:22px;padding:9px 6px;border-radius:16px}
-.emos{position:absolute;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.emos{position:absolute;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .emos button{background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.6);border-radius:12px;font-size:21px;padding:0;line-height:1}
 .emos button:active{background:rgba(255,255,255,.35)}
+.emos button.nudge{background:var(--sun);border-color:var(--ink);box-shadow:0 3px 0 var(--shadow)}
+.emos button.more{font-weight:700;color:#fff}
+#ovEmo{align-items:flex-end}
+#ovEmo .card{max-width:480px;gap:10px;margin-bottom:max(6px,env(safe-area-inset-bottom))}
+#ovEmo h2{font-size:22px}
+.emoGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.emoGrid button{background:#eef3ff;border:3px solid var(--ink);border-radius:14px;font-size:30px;padding:6px 0;line-height:1.15;box-shadow:0 3px 0 var(--shadow)}
+.emoPhr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.emoPhr button{background:#fff3c4;border:3px solid var(--ink);border-radius:14px;font-size:16px;font-weight:700;padding:9px 4px;box-shadow:0 3px 0 var(--shadow)}
+.emoGrid button:active,.emoPhr button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--shadow)}
 #placeBtns{position:absolute;display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #placeBtns .btn{padding:11px 6px}
 .hint{color:#d6e4ff;font-size:14px;text-align:center;line-height:1.35}
@@ -147,6 +157,7 @@ input{font-family:inherit}
 @keyframes bigmsg{0%{opacity:0;transform:scale(.4)}15%{opacity:1;transform:scale(1.12)}25%{transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
 #emoLayer{position:fixed;inset:0;pointer-events:none;z-index:27;overflow:hidden}
 .flyEmo{position:absolute;bottom:20%;font-size:64px;animation:fly 2.2s ease-out forwards;text-align:center}
+.flyEmo.txt span{display:inline-block;font-size:24px;font-weight:700;background:var(--card);border:3px solid var(--ink);border-radius:18px;padding:8px 14px;box-shadow:0 4px 0 var(--shadow);white-space:nowrap}
 .flyEmo small{display:block;font-size:15px;font-weight:700;color:#fff;text-shadow:0 2px 0 #0c1026}
 @keyframes fly{0%{transform:translateY(40px) scale(.4);opacity:0}15%{transform:translateY(0) scale(1.15);opacity:1}80%{opacity:1}100%{transform:translateY(-45vh) scale(.9);opacity:0}}
 </style>
@@ -260,6 +271,17 @@ input{font-family:inherit}
   <div class="row2">
     <button id="btnExitNo" class="btn" title="Schließt diese Frage, du spielst weiter.">Weiterspielen</button>
     <button id="btnExitYes" class="btn fire" title="Verlässt das Spiel und geht zurück zum Startbildschirm.">Verlassen</button>
+  </div>
+</div></div>
+
+<!-- Mehr Smileys -->
+<div class="ov" id="ovEmo"><div class="card">
+  <h2>Was willst du schicken?</h2>
+  <div class="emoGrid" id="emoGrid"></div>
+  <div class="emoPhr" id="emoPhrases"></div>
+  <div class="row2">
+    <button id="btnEmoClose" class="btn" title="Schließt die Auswahl, ohne etwas zu schicken.">Schließen</button>
+    <button id="btnEmoNudge" class="btn sun" title="Stupst deinen Gegner an: Sein Handy klingelt und vibriert und zeigt „Du bist dran!“.">⏰ Stupsen</button>
   </div>
 </div></div>
 
@@ -926,7 +948,8 @@ function onNetMsg(m) {
   else if (m.t === 'state') onState(m.st);
   else if (m.t === 'full' && m.to === myId && !G.me) { leaveGame(); info('Spiel ist voll', 'In diesem Spiel sind schon zwei Spieler. Mach ein neues Spiel auf oder prüf den Code.'); }
   else if (m.t === 'bye') { const op = opP(); if (op && op.id === m.from) { G.lastSeen[m.from] = 0; toast(`${op.name} hat das Spiel verlassen.`); updateHeader(); } }
-  else if (m.t === 'emo') { const op = opP(); if (op && op.id === m.from) showEmo(m.e, op.name); }
+  else if (m.t === 'emo') { const op = opP(); if (op && op.id === m.from) showEmo(String(m.e).slice(0, 20), op.name); }
+  else if (m.t === 'nudge') { const op = opP(); if (op && op.id === m.from) getNudged(m.from); }
   updatePresence();
 }
 function onHello(m) {
@@ -1116,8 +1139,10 @@ function layout() {
   const slotA = $('#slotA'), slotB = $('#slotB'), side = $('#side'), pb = $('#placeBtns'), emos = $('#emos');
   const place = (el, x, y, w, h) => { el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.width = w + 'px'; el.style.height = h + 'px'; };
   if (ph === 'place' || ph === 'lobby' || ph === 'none') {
-    side.style.display = 'none'; slotB.style.display = 'none'; emos.style.display = 'none'; pb.style.display = 'grid'; slotA.style.display = 'block';
-    if (own.cv.parentNode !== slotA) slotA.appendChild(own.cv);
+    side.style.display = 'none'; slotB.style.display = 'none'; pb.style.display = 'grid'; slotA.style.display = 'block';
+    emos.style.display = ph === 'place' ? 'grid' : 'none';
+    if (slotA.children.length !== 1 || slotA.firstChild !== own.cv) slotA.replaceChildren(own.cv);
+    slotB.replaceChildren();
     slotA.classList.remove('mini'); slotA.removeAttribute('data-label');
     const btnH = 64;
     if (W > H * 1.15) { // quer: Knöpfe rechts neben dem Feld, untereinander
@@ -1125,13 +1150,16 @@ function layout() {
       const x0 = (W - sz - gap - bw) / 2, y0 = (H - sz) / 2;
       place(slotA, x0, y0, sz, sz); own.resize(sz);
       pb.style.gridTemplateColumns = '1fr'; pb.style.gridTemplateRows = '1fr 1fr';
-      place(pb, x0 + sz + gap, y0 + sz / 2 - 75, bw, 150);
+      place(pb, x0 + sz + gap, y0 + sz / 2 - 100, bw, 150);
+      place(emos, x0 + sz + gap, y0 + sz / 2 + 62, bw, 44);
     } else {
-      const sz = Math.min(W, H - btnH - gap, 640);
-      const x0 = (W - sz) / 2, y0 = Math.max(0, (H - sz - gap - btnH) / 3);
+      const emoH = 44;
+      const sz = Math.min(W, H - btnH - emoH - gap * 2, 640);
+      const x0 = (W - sz) / 2, y0 = Math.max(0, (H - sz - gap * 2 - btnH - emoH) / 3);
       place(slotA, x0, y0, sz, sz); own.resize(sz);
       pb.style.gridTemplateColumns = '1fr 1fr'; pb.style.gridTemplateRows = '';
       place(pb, x0, y0 + sz + gap, sz, btnH - 6);
+      place(emos, x0, y0 + sz + gap + btnH + gap - 6, sz, emoH);
     }
     return;
   }
@@ -1140,17 +1168,16 @@ function layout() {
   let bigB, miniB;
   if (!portrait) { bigB = enemy; miniB = own; G.view = 'enemy'; }
   else { bigB = G.view === 'enemy' ? enemy : own; miniB = bigB === enemy ? own : enemy; }
-  if (bigB.cv.parentNode !== slotA) slotA.appendChild(bigB.cv);
-  if (miniB.cv.parentNode !== slotB) slotB.appendChild(miniB.cv);
+  if (slotA.children.length !== 1 || slotA.firstChild !== bigB.cv) slotA.replaceChildren(bigB.cv);
+  if (slotB.children.length !== 1 || slotB.firstChild !== miniB.cv) slotB.replaceChildren(miniB.cv);
   slotA.classList.remove('mini'); slotA.removeAttribute('data-label');
   slotB.classList.add('mini'); slotB.dataset.label = miniB === own ? 'Deine Flotte' : 'Gegner';
   if (portrait) {
-    const emoH = 40;
-    let small = Math.min((W - gap) / 2, (H - gap) * 0.36);
-    let big = Math.min(W, H - gap - small);
-    small = Math.min((W - gap) / 2, H - gap - big);
-    const showEmo = H - big - small - 2 * gap >= emoH;
-    const total = big + gap + small + (showEmo ? gap + emoH : 0), y0 = Math.max(0, (H - total) / 3);
+    const emoH = 44, showEmo = true, rest = H - 2 * gap - emoH;
+    let small = Math.min((W - gap) / 2, rest * 0.36);
+    let big = Math.min(W, rest - small);
+    small = Math.min((W - gap) / 2, rest - big);
+    const total = big + gap + small + gap + emoH, y0 = Math.max(0, (H - total) / 3);
     const x0 = (W - big) / 2;
     place(slotA, x0, y0, big, big); bigB.resize(big);
     const rowW = small * 2 + gap, rx = (W - rowW) / 2, ry = y0 + big + gap;
@@ -1165,8 +1192,7 @@ function layout() {
     place(slotA, x0, (H - big) / 2, big, big); bigB.resize(big);
     const mini = Math.min(sideW, (H - gap) * (H < 500 ? 0.47 : 0.55));
     place(slotB, x0 + big + gap + (sideW - mini) / 2, (H - big) / 2, mini, mini); miniB.resize(mini);
-    const showEmo = big - mini - gap - 8 > 150;
-    const emoH = showEmo ? 40 : 0;
+    const showEmo = true, emoH = 44;
     place(side, x0 + big + gap, (H - big) / 2 + mini + gap + 8, sideW, big - mini - gap - 8 - (showEmo ? emoH + gap : 0));
     emos.style.display = showEmo ? 'grid' : 'none';
     if (showEmo) place(emos, x0 + big + gap, (H + big) / 2 - emoH, sideW, emoH);
@@ -1293,23 +1319,64 @@ function info(title, text) { $('#infoTitle').textContent = title; $('#infoText')
 function hideOv(s) { $(s).classList.remove('on'); }
 function showEmo(e, who) {
   const d = document.createElement('div'); d.className = 'flyEmo';
-  d.style.left = (15 + Math.random() * 60) + '%';
-  d.innerHTML = e + `<small>${who}</small>`;
+  d.style.left = (15 + Math.random() * 50) + '%';
+  if ([...e].length > 3) { d.classList.add('txt'); d.innerHTML = `<span>${e}</span><small>${who}</small>`; }
+  else d.innerHTML = e + `<small>${who}</small>`;
   $('#emoLayer').appendChild(d); SND.pop();
   setTimeout(() => d.remove(), 2300);
 }
-const EMOS = [['😂', 'ein lachendes Gesicht'], ['😮', 'ein staunendes Gesicht'], ['😎', 'ein cooles Gesicht'], ['👍', 'einen Daumen hoch']];
-for (const [e, d] of EMOS) {
-  const b = document.createElement('button'); b.textContent = e;
-  b.title = `Schickt deinem Gegner ${d}. Es fliegt bei ihm über den Bildschirm.`;
-  b.addEventListener('click', () => {
-    SND.unlock();
-    if (G.mode === 'net') net.send({ t: 'emo', e });
-    showEmo(e, 'Du');
-    if (G.mode === 'ai' && Math.random() < 0.7) setTimeout(() => showEmo(['😏', '🤖', '😅', '🙃'][Math.random() * 4 | 0], 'Computer'), 900);
-  });
-  $('#emos').appendChild(b);
+const QUICK = [['😂', 'ein lachendes Gesicht'], ['😢', 'ein trauriges Gesicht'], ['👍', 'einen Daumen hoch']];
+const MORE_EMO = [['😮', 'ein staunendes Gesicht'], ['😎', 'ein cooles Gesicht'], ['😡', 'ein wütendes Gesicht'], ['🤔', 'ein nachdenkliches Gesicht'],
+  ['😱', 'ein erschrockenes Gesicht'], ['🙈', 'ein Äffchen, das sich die Augen zuhält'], ['🥳', 'ein Party-Gesicht'], ['😭', 'ein heulendes Gesicht'],
+  ['🔥', 'ein Feuer'], ['💥', 'eine Explosion'], ['🎯', 'eine Zielscheibe'], ['🏴‍☠️', 'eine Piratenflagge'],
+  ['👎', 'einen Daumen runter'], ['👏', 'Klatschen'], ['❤️', 'ein Herz'], ['😴', 'ein schlafendes Gesicht']];
+const PHRASES = ['Treffer!', 'Knapp daneben!', 'Gut gemacht!', 'Glück gehabt!', 'Ha, daneben!', 'Revanche!'];
+let lastEmoT = 0;
+function sendEmo(e) {
+  SND.unlock();
+  hideOv('#ovEmo');
+  const now = Date.now(); if (now - lastEmoT < 700) return; lastEmoT = now;
+  if (G.mode === 'net') net.send({ t: 'emo', e });
+  showEmo(e, 'Du');
+  if (G.mode === 'ai' && Math.random() < 0.7) setTimeout(() => showEmo(['😏', '🤖', '😅', '🙃', 'Pah!', 'Na warte!'][Math.random() * 6 | 0], 'Computer'), 900);
 }
+let lastNudgeT = 0;
+function sendNudge() {
+  SND.unlock();
+  const st = G.st; if (!st || !G.me) return;
+  const ph = phaseOf(st), op = opP();
+  if (G.mode === 'ai') { toast('Der Computer ist hellwach 😉'); return; }
+  if (ph === 'battle' && analyze(st).turn === G.me) { toast('Du bist doch selbst dran!'); SND.bad(); return; }
+  if (ph === 'place' && op && op.ready) { toast(`${op.name} ist schon fertig, jetzt bist du gefragt.`); return; }
+  if (ph !== 'battle' && ph !== 'place') return;
+  const now = Date.now(); if (now - lastNudgeT < 4000) { toast('Gerade gestupst, kurz warten …'); return; }
+  lastNudgeT = now;
+  net.send({ t: 'nudge' }); SND.pop();
+  toast(`${op ? op.name : 'Dein Gegner'} wurde gestupst ⏰`);
+}
+function getNudged(from) {
+  const st = G.st, op = opP(); if (!st || !op) return;
+  const ph = phaseOf(st);
+  const main = ph === 'place' ? 'Stell deine Flotte auf!' : 'Du bist dran!';
+  bigMsg('⏰ ' + main, `${op.name} wartet auf dich`);
+  SND.turn(); setTimeout(() => SND.turn(), 450); setTimeout(() => SND.turn(), 900);
+  vib([300, 120, 300, 120, 300]);
+  void from;
+}
+(function buildEmoBar() {
+  const bar = $('#emos');
+  const mk = (txt, title, fn, cls) => { const b = document.createElement('button'); b.textContent = txt; b.title = title; if (cls) b.className = cls; b.addEventListener('click', fn); return b; };
+  for (const [e, d] of QUICK) bar.appendChild(mk(e, `Schickt deinem Gegner ${d}. Es fliegt bei ihm über den Bildschirm.`, () => sendEmo(e)));
+  bar.appendChild(mk('⏰', 'Stupst deinen Gegner an: Sein Handy klingelt und vibriert und zeigt „Du bist dran!“. Für den Fall, dass er es nicht merkt.', sendNudge, 'nudge'));
+  bar.appendChild(mk('＋', 'Öffnet mehr Smileys und kurze Sprüche zum Verschicken.', () => { SND.unlock(); SND.click(); $('#ovEmo').classList.add('on'); }, 'more'));
+  const grid = $('#emoGrid');
+  for (const [e, d] of MORE_EMO) grid.appendChild(mk(e, `Schickt deinem Gegner ${d}.`, () => sendEmo(e)));
+  const ph = $('#emoPhrases');
+  for (const p of PHRASES) ph.appendChild(mk(p, `Schickt deinem Gegner den Spruch „${p}“.`, () => sendEmo(p)));
+  $('#btnEmoNudge').addEventListener('click', () => { hideOv('#ovEmo'); sendNudge(); });
+  $('#btnEmoClose').addEventListener('click', () => { SND.click(); hideOv('#ovEmo'); });
+  $('#ovEmo').addEventListener('click', e => { if (e.target.id === 'ovEmo') hideOv('#ovEmo'); });
+})();
 
 function showOver() {
   const st = G.st; if (!st || phaseOf(st) !== 'over') return;
