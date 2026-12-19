@@ -67,6 +67,7 @@ input{font-family:inherit}
 .sw input:checked+b:after{left:27px}
 .netline{display:flex;align-items:center;justify-content:center;gap:8px;color:#cfe0ff;font-size:14px}
 .dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:#9aa3b8;border:2px solid rgba(255,255,255,.7);flex:none}
+.ver{color:#9fb3dc;font-size:12px;text-align:center;margin-top:-6px}
 .dot.ok{background:#3ddc97} .dot.half{background:#ffd23f} .dot.bad{background:#ff5a4e}
 
 /* Beitreten */
@@ -183,6 +184,7 @@ input{font-family:inherit}
     </label>
     <button id="btnAI" class="btn ghost" title="Startet ein Übungsspiel gegen den Computer auf diesem Handy. Dafür braucht es kein Internet.">Gegen den Computer üben</button>
     <div class="netline" title="Zeigt, ob dieses Handy mit den Spiel-Servern verbunden ist. Grün heißt: Mehrspieler geht."><i class="dot" id="netDot"></i><span id="netTxt">Verbinde mit den Spiel-Servern …</span></div>
+    <div class="ver" id="verTxt" title="Zeigt, welche Fassung des Spiels auf diesem Handy läuft. Neue Fassungen lädt das Spiel von selbst."></div>
   </div>
 </section>
 
@@ -350,6 +352,7 @@ const params = new URLSearchParams(location.search);
 let BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
 if (params.get('broker')) BROKERS = params.get('broker').split(',');
 const TOPIC_BASE = 'pippomirco-spiele/schiffe/v1/';
+const APP_VERSION = '2026-12-19-1248';
 
 const rid = n => { let s = ''; for (let i = 0; i < n; i++) s += 'abcdefghijkmnpqrstuvwxyz23456789'[Math.random() * 32 | 0]; return s; };
 const myId = rid(10);
@@ -1445,7 +1448,32 @@ function resetGame() {
 function leaveGame() {
   if (G.mode === 'net') { net.send({ t: 'bye' }); net.leave(); }
   resetGame(); setUrl(); updateWake(false); show('scrStart');
+  if (updWaiting) applyUpdate(updWaiting);
 }
+
+/* ---------------- Selbst aktualisieren ----------------
+   Handys halten die Seite eine Weile zwischengespeichert, vor allem als App auf dem Startbildschirm.
+   Darum fragt das Spiel beim Start, beim Zurückkehren und alle paar Minuten nach, ob es eine neuere Fassung gibt.
+   Neu geladen wird nur außerhalb einer Partie, sonst wartet das Update bis zum Menü. */
+let updWaiting = null, updToastShown = false;
+async function checkUpdate() {
+  if (location.protocol !== 'https:' && location.hostname !== 'localhost') return;
+  try {
+    const r = await fetch(location.pathname, { cache: 'reload' });
+    if (!r.ok) return;
+    const m = (await r.text()).match(/const APP_VERSION = '([^']+)'/);
+    if (!m || m[1] === APP_VERSION) return;
+    if (!G.mode) applyUpdate(m[1]);
+    else { updWaiting = m[1]; if (!updToastShown) { updToastShown = true; toast('Neue Version da, sie kommt nach dieser Partie.'); } }
+  } catch (e) {}
+}
+function applyUpdate(v) {
+  const u = new URL(location.href), code = u.searchParams.get('code');
+  u.search = ''; u.searchParams.set('neu', v); if (code) u.searchParams.set('code', code);
+  location.replace(u.toString());
+}
+setTimeout(checkUpdate, 1500);
+setInterval(() => { if (!document.hidden) checkUpdate(); }, 5 * 60 * 1000);
 function genCode() { let s = ''; for (let i = 0; i < 5; i++) s += CODE_ABC[Math.random() * CODE_ABC.length | 0]; return s; }
 
 function hostGame(code, again) {
@@ -1560,6 +1588,7 @@ document.addEventListener('visibilitychange', () => {
     net.kick();
     if (G.mode === 'net') { if (G.me) sendState(); else sendHello(); }
     const ph = phaseOf(G.st); updateWake(ph === 'place' || ph === 'battle');
+    checkUpdate();
   }
 });
 window.addEventListener('resize', () => { if ($('#scrGame').classList.contains('on')) { layout(); render(); } });
@@ -1630,6 +1659,9 @@ net.start();
     $('#codeIn').value = code.slice(0, 5);
     toast('Tipp an, wer du bist, und dann auf Beitreten.');
   }
+  if (params.get('neu')) { setUrl(code ? { code } : {}); setTimeout(() => toast('Spiel wurde aktualisiert ✨'), 400); }
+  const v = APP_VERSION.match(/^(\d{4})-(\d\d)-(\d\d)-(\d\d)(\d\d)$/);
+  $('#verTxt').textContent = v ? `Stand ${v[3]}.${v[2]}.${v[1]}, ${v[4]}:${v[5]} Uhr` : '';
 })();
 
 /* Für automatische Tests */
