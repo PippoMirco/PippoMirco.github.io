@@ -17,7 +17,7 @@ Diese Seite ist öffentlich. Hier liegen diese Dinge:
    nur die leere Hülle ohne Daten, ohne Geheimnisse und ohne Adresse des Dashboards. Quelle im privaten Repo google-dashboard
    unter `web/jojo/`, hierher kopiert mit `node pruefung/web/verteilen.js <Ordner dieses Repos> jojo`, nie hier allein ändern.
 
-4. `spiele/`: Neun Browser-Spiele ohne Anmeldung, erreichbar unter `https://pippomirco.github.io/spiele/`.
+4. `spiele/`: Zehn Browser-Spiele ohne Anmeldung, erreichbar unter `https://pippomirco.github.io/spiele/`.
    - `spiele/tower-defense/` Klötzchenburg Tower Defense (Three.js ist in die Datei eingebaut, es wird nichts nachgeladen außer der Schrift)
    - `spiele/buggy/` Buggy Bergauf (seit 03.12.2026 in 3D, schräg von oben; Three.js ist in die Datei eingebaut)
    - `spiele/schach/` Schach gegen den Computer
@@ -27,6 +27,15 @@ Diese Seite ist öffentlich. Hier liegen diese Dinge:
    - `spiele/rauswurf/` Rauswurf (Würfel-Brettspiel für zwei bis vier auf einem 3D-Brett: vier Figuren ins Ziel bringen, andere rauswerfen; je Farbe Mensch, Computer oder aus; die laufende Partie wird gespeichert; braucht WebGL, Three.js ist in die Datei eingebaut)
    - `spiele/huepfwelt/` Hüpfwelt (Jump and Run in 2D: Fuchs Finn, vier Welten, 12 Level aus Bausteinen, Edelsteine, drei Kristalle je Level, Fahnen als Rücksetzpunkte; am Handy Knöpfe unter oder neben dem Feld)
    - `spiele/nachbarn-in-not/` Nachbarn in Not (Rettungsspiel von schräg oben in 2D: Mika rettet Nachbarn vor Zombies; Zwille, Wasserbomben, Tröte; Schlüssel und Tore; fünf Welten, 10 Level aus Grundstücken, Endgegner Graf Gammel; am Handy Steuerknüppel und Feuer-Knopf unter oder neben dem Feld)
+   - `spiele/schiffe/` Schiffe versenken (seit 19.12.2026) für zwei Handys in Echtzeit, iPhone und Android: einer macht ein Spiel
+     auf und bekommt einen fünfstelligen Code, der andere tritt mit dem Code bei. Auch Übung gegen den Computer. Die Verbindung
+     läuft über zwei kostenlose öffentliche MQTT-Server gleichzeitig (broker.hivemq.com und broker.emqx.io, über sichere
+     WebSockets); fällt einer aus, läuft es über den anderen. Beide Handys halten den ganzen Spielstand und gleichen ihn
+     ständig ab, darum übersteht das Spiel Neuladen und Funklöcher: Mit gleichem Code und Namen kommt man wieder rein.
+     Gespeichert wird nichts, weder im Browser noch online; die Spiel-Bibliothek mqtt.js ist in die Datei eingebaut.
+     Der Spiel-Code steht lesbar im zweiten Script-Block der `index.html` (der erste ist mqtt.js).
+     Plan B, falls die öffentlichen Server einmal wegfallen: Die Adressen stehen oben im Spiel bei `BROKERS` und lassen sich
+     durch jeden anderen MQTT-Server mit WebSockets ersetzen; zum Testen geht auch `?broker=wss://...` an der Adresse.
    Jedes Spiel ist eine einzige `index.html` plus Symbol und `manifest.webmanifest` (damit es sich als App auf den
    Startbildschirm legen lässt). Jedes Spiel hat Spielstände mit Namen (anlegen, wählen, löschen). Sie liegen im Browser des
    jeweiligen Geräts (localStorage) und werden zusätzlich online abgeglichen, damit sie auf jedem Gerät auftauchen.
