@@ -160,13 +160,13 @@ nav button.an { background: var(--blau-hell); color: var(--blau); font-weight: 7
       <button class="chip" type="button" data-filter="alle" title="Alle offenen Aufgaben zeigen, für dich, für den anderen und für beide.">Alle</button>
       <button class="chip" type="button" data-filter="meine" title="Nur Aufgaben für dich und für euch beide zeigen.">Meine</button>
       <button class="chip" type="button" data-filter="andere" id="filterAndere" title="Nur Aufgaben für die andere Person zeigen.">Mirco</button>
-      <!-- Seit v981 (Karos Vorschlag vom 20.12.2026): Rund ums Haus und dringend als Filter, die Ansicht „Alle“ bleibt wie sie war. -->
-      <button class="chip" type="button" data-filter="haus" title="Zeigt nur die Aufgaben rund ums Haus, die mal erledigt werden müssen. Was du oben neu einträgst, kommt gleich in diese Liste. Es wird nichts geändert.">🏠 Haus</button>
-      <button class="chip" type="button" data-filter="dringend" title="Zeigt nur die Aufgaben, die als dringend markiert sind. Was du oben neu einträgst, ist gleich dringend. Es wird nichts geändert.">❗ Dringend</button>
       <!-- Seit v955: Aufgaben der Kinder, dieselben wie in ihren Apps. -->
       <button class="chip" type="button" data-filter="jette" title="Zeigt die Aufgaben von Jette, dieselben wie in ihrer App. Oben trägst du dann neue für Jette ein. Es wird nichts geändert.">Jette</button>
       <button class="chip" type="button" data-filter="jojo" title="Zeigt die Aufgaben von Jojo, dieselben wie in seiner App. Oben trägst du dann neue für Jojo ein. Es wird nichts geändert.">Jojo</button>
     </div>
+    <!-- Seit v984 (Mircos Wunsch vom 21.12.2026): Listen und Dringend als zweite Reihe, kombinierbar mit Alle, Meine und der anderen Person.
+         Gezeichnet in zeichneListenFilter, bei den Reitern der Kinder ausgeblendet. -->
+    <div class="chips" id="filterListe"></div>
   </header>
   <main>
     <div id="meldungen"></div>
@@ -216,7 +216,7 @@ nav button.an { background: var(--blau-hell); color: var(--blau); font-weight: 7
    - Vorgriff: angezeigt wird immer Stand plus alle wartenden Eingaben, also sofort.
    Gültig ist immer, was im Dashboard steht. Gemeldet wird nur, was nicht geht.
    ====================================================================== */
-var FASSUNG = '192566d7e2b9';
+var FASSUNG = 'c82b0640303d';
 
 /* ---------- Speicher: IndexedDB, Werte mit AES-GCM verschlüsselt (Schlüssel nicht auslesbar) ---------- */
 var Speicher = (function () {
@@ -310,9 +310,12 @@ var Z = {
   briefkasten: '', geheim: '', person: '', code: '',
   stand: { aufgaben: null, einkauf: null, gewicht: null, kinder: null, affirmationen: null, um: 0 }, kiWdh: '',
   ausgang: [], fehler: [],
-  seite: wahl('seite', 'aufgaben'), filter: wahl('filter', 'alle'),
+  seite: wahl('seite', 'aufgaben'), filter: ['haus', 'dringend'].indexOf(wahl('filter', 'alle')) !== -1 ? 'alle' : wahl('filter', 'alle'), listeFilter: wahl('liste', ''), nurDringend: wahl('dringend', '') === '1',
   ohneVerbindung: false, leertGerade: false, holtGerade: false
 };
+// Seit v984: Wer vorher den Filter „Haus“ oder „Dringend“ gewählt hatte, behält ihn, jetzt in der zweiten Reihe.
+if (wahl('filter', '') === 'haus' && !wahl('liste', '')) { Z.listeFilter = 'Haus'; merkeWahl('liste', 'Haus'); merkeWahl('filter', 'alle'); }
+if (wahl('filter', '') === 'dringend') { Z.nurDringend = true; merkeWahl('dringend', '1'); merkeWahl('filter', 'alle'); }
 function anderePerson() { return Z.person === 'Mirco' ? 'Karo' : 'Mirco'; }
 
 /* ---------- Netz: über den Briefkasten an doPost (art web) ---------- */
@@ -356,14 +359,20 @@ function vorgriffAufgaben(s, a) {
   var d = a.daten, i;
   var finde = function (liste) { for (var j = 0; j < liste.length; j++) if (liste[j].id === d.id) return j; return -1; };
   if (a.was === 'aufgabe_haken') {
-    if (d.erledigt !== false) { i = finde(s.offen); if (i >= 0) { var o = s.offen.splice(i, 1)[0]; s.erledigt.unshift({ id: o.id, titel: o.titel, fuer: o.fuer, faellig: o.faellig, uhrzeit: o.uhrzeit, zeit: uhr(a.um), _wartet: 1 }); } }
+    if (d.erledigt !== false) { i = finde(s.offen); if (i >= 0) { var o = s.offen.splice(i, 1)[0]; s.erledigt.unshift({ id: o.id, titel: o.titel, fuer: o.fuer, faellig: o.faellig, uhrzeit: o.uhrzeit, zeit: uhr(a.um), l: o.l || '', dr: o.dr || 0, _wartet: 1 }); } }
     else { i = finde(s.erledigt); if (i >= 0) { var e = s.erledigt.splice(i, 1)[0]; s.offen.push({ id: e.id, titel: e.titel, fuer: e.fuer, faellig: e.faellig || '', uhrzeit: e.uhrzeit || '', notiz: '', _wartet: 1 }); } }
   } else if (a.was === 'aufgabe_neu') {
-    s.offen.push({ id: 'neu-' + a.kennung, titel: d.titel, fuer: d.fuer || 'Beide', faellig: d.faellig || '', uhrzeit: d.uhrzeit || '', notiz: d.notiz || '', wdh: d.wiederholung ? 1 : 0, dr: d.dringend ? 1 : 0, haus: d.haus ? 1 : 0, _wartet: 1, _neu: 1 });
+    s.offen.push({ id: 'neu-' + a.kennung, titel: d.titel, fuer: d.fuer || 'Beide', faellig: d.faellig || '', uhrzeit: d.uhrzeit || '', notiz: d.notiz || '', wdh: d.wiederholung ? 1 : 0, dr: d.dringend ? 1 : 0, haus: (d.haus || String(d.zuListe || '').toLowerCase() === 'haus') ? 1 : 0, l: d.zuListe || (d.haus ? 'Haus' : ''), _wartet: 1, _neu: 1 });
   } else if (a.was === 'aufgabe_aendern') {
     i = finde(s.offen); if (i >= 0) {
       // Seit v981 heißen dringend und Haus im Stand dr und haus (0 oder 1).
-      Object.keys(d.aend).forEach(function (k) { if (k === 'dringend') s.offen[i].dr = d.aend[k] ? 1 : 0; else if (k === 'haus') s.offen[i].haus = d.aend[k] ? 1 : 0; else s.offen[i][k] = d.aend[k]; });
+      // Seit v984 die Liste als l (zuListe in der Änderung), haus folgt daraus.
+      Object.keys(d.aend).forEach(function (k) {
+        if (k === 'dringend') s.offen[i].dr = d.aend[k] ? 1 : 0;
+        else if (k === 'haus') { s.offen[i].haus = d.aend[k] ? 1 : 0; s.offen[i].l = d.aend[k] ? 'Haus' : ''; }
+        else if (k === 'zuListe') { s.offen[i].l = d.aend[k]; s.offen[i].haus = String(d.aend[k]).toLowerCase() === 'haus' ? 1 : 0; }
+        else s.offen[i][k] = d.aend[k];
+      });
       if (!s.offen[i].faellig) s.offen[i].uhrzeit = ''; s.offen[i]._wartet = 1;
     }
   } else if (a.was === 'aufgabe_schieben') {
@@ -503,6 +512,7 @@ function zeichne() {
   $('filterAndere').textContent = anderePerson();
   $('filterAndere').title = 'Nur Aufgaben zeigen, die für ' + anderePerson() + ' eingetragen sind.';
   Array.prototype.forEach.call(document.querySelectorAll('#filter .chip'), function (c) { c.classList.toggle('an', c.getAttribute('data-filter') === Z.filter); });
+  zeichneListenFilter(v.aufgaben);
   zeichneMeldungen();
   zeichneAufgaben(v.aufgaben);
   zeichneEinkauf(v.einkauf);
@@ -522,18 +532,50 @@ function zeichneMeldungen() {
 }
 
 /* ---------- Aufgaben ---------- */
+/* Seit v984: Person (erste Reihe) und Liste und Dringend (zweite Reihe) wirken zusammen. Die Liste heißt im Stand l,
+   ältere Stände kennen nur haus. Heute Erledigtes bringt l und dr ebenfalls mit. */
+function listeVon(o) { return String(o.l || (o.haus ? 'Haus' : '') || '').trim(); }
+function passtListe(o) {
+  if (Z.nurDringend && !o.dr) return false;
+  if (!Z.listeFilter) return true;
+  if (Z.listeFilter === '__ohne') return !listeVon(o);
+  return listeVon(o).toLowerCase() === Z.listeFilter.toLowerCase();
+}
 function passtFilter(o) {
+  if (!passtListe(o)) return false;
   if (Z.filter === 'meine') return o.fuer === Z.person || o.fuer === 'Beide' || !o.fuer;
   if (Z.filter === 'andere') return o.fuer === anderePerson();
-  // Seit v981. Heute Erledigtes kennt weder Liste noch Kennzeichen und bleibt in diesen beiden Filtern weg.
-  if (Z.filter === 'haus') return !!o.haus;
-  if (Z.filter === 'dringend') return !!o.dr;
   return true;
 }
+function listenNamen(s) {
+  var namen = {}, rein = function (l) { var n = String(l || '').trim(); if (n && n.toLowerCase() !== 'arbeit' && !namen[n.toLowerCase()]) namen[n.toLowerCase()] = n; };
+  rein('Haus'); rein('Privat');
+  ((s && s.listen) || []).forEach(rein);
+  ((s && s.offen) || []).forEach(function (o) { rein(listeVon(o)); });
+  return Object.keys(namen).sort(function (x, y) { return x === 'haus' ? -1 : y === 'haus' ? 1 : namen[x].localeCompare(namen[y], 'de'); }).map(function (k) { return namen[k]; });
+}
+function zeichneListenFilter(s) {
+  var box = $('filterListe'); box.textContent = '';
+  box.classList.toggle('versteckt', Z.seite !== 'aufgaben' || !!filterKind());
+  var namen = listenNamen(s);
+  if (Z.listeFilter && Z.listeFilter !== '__ohne' && !namen.some(function (n) { return n.toLowerCase() === Z.listeFilter.toLowerCase(); })) Z.listeFilter = '';
+  var knopf = function (wert, text, tipp) {
+    return el('button', { type: 'button', klasse: 'chip' + (Z.listeFilter === wert ? ' an' : ''), text: text, title: tipp,
+      onclick: function () { Z.listeFilter = wert; merkeWahl('liste', wert); zeichne(); } });
+  };
+  box.appendChild(knopf('', 'Alle Listen', 'Zeigt die Aufgaben aller Listen. Es wird nichts geändert.'));
+  namen.forEach(function (n) { box.appendChild(knopf(n, (n.toLowerCase() === 'haus' ? '🏠 ' : '🗂️ ') + n, 'Zeigt nur Aufgaben der Liste ' + n + '. Was du oben neu einträgst, kommt gleich in diese Liste. Es wird nichts geändert.')); });
+  box.appendChild(knopf('__ohne', 'Ohne Liste', 'Zeigt nur Aufgaben ohne Liste. Es wird nichts geändert.'));
+  box.appendChild(el('button', { type: 'button', klasse: 'chip' + (Z.nurDringend ? ' an' : ''), text: '❗ Dringend',
+    title: Z.nurDringend ? 'Zeigt wieder alle Aufgaben, nicht nur die dringenden. Es wird nichts geändert.' : 'Zeigt nur die dringenden Aufgaben, zusammen mit Person und Liste. Was du oben neu einträgst, ist gleich dringend. Es wird nichts geändert.',
+    onclick: function () { Z.nurDringend = !Z.nurDringend; merkeWahl('dringend', Z.nurDringend ? '1' : ''); zeichne(); } }));
+}
+/* Die Liste, in die eine neue Aufgabe aus dem Filter heraus kommt ('' ohne). */
+function listeAusFilter() { return Z.listeFilter && Z.listeFilter !== '__ohne' ? Z.listeFilter : ''; }
 function zeichneAufgaben(s) {
   var ziel = $('listeAufgaben'); ziel.textContent = '';
   var kind = filterKind();
-  $('neueAufgabe').placeholder = kind ? 'Neue Aufgabe für ' + kind + ' …' : Z.filter === 'haus' ? 'Neue Aufgabe rund ums Haus …' : Z.filter === 'dringend' ? 'Neue dringende Aufgabe …' : 'Neue Aufgabe für beide …';
+  $('neueAufgabe').placeholder = kind ? 'Neue Aufgabe für ' + kind + ' …' : 'Neue ' + (Z.nurDringend ? 'dringende ' : '') + 'Aufgabe' + (listeAusFilter() ? ' in ' + listeAusFilter() : ' für beide') + ' …';
   $('aufgabeMehr').classList.toggle('versteckt', !!kind);
   if (kind) return zeichneKinder(ziel, kind);
   var heute = isoHeute();
@@ -548,7 +590,7 @@ function zeichneAufgaben(s) {
   Object.keys(inGruppe).forEach(function (g) {
     inGruppe[g].sort(function (a, b) { return String(a.faellig).localeCompare(String(b.faellig)) || String(a.uhrzeit || '99').localeCompare(String(b.uhrzeit || '99')) || String(a.titel).localeCompare(String(b.titel), 'de'); });
   });
-  var erl = (Z.filter === 'haus' || Z.filter === 'dringend') ? [] : s.erledigt.filter(passtFilter);
+  var erl = s.erledigt.filter(passtFilter);
   var faellig = (s.offen || []).filter(function (o) { return o.faellig && o.faellig <= heute && passtFilter(o); }).length;
   var z = $('zahlAufgaben'); z.textContent = faellig; z.classList.toggle('versteckt', !faellig);
   var irgendwas = false;
@@ -562,7 +604,7 @@ function zeichneAufgaben(s) {
     if (mitErl) erl.forEach(function (o) { blatt.appendChild(aufgabeZeile(o, true)); });
     ziel.appendChild(blatt);
   });
-  if (!irgendwas) ziel.appendChild(el('div', { klasse: 'leer', text: Z.filter === 'alle' ? 'Keine offenen Aufgaben. 🎉' : 'Hier ist gerade nichts offen.' }));
+  if (!irgendwas) ziel.appendChild(el('div', { klasse: 'leer', text: Z.filter === 'alle' && !Z.listeFilter && !Z.nurDringend ? 'Keine offenen Aufgaben. 🎉' : 'Hier ist gerade nichts offen.' }));
 }
 function aufgabeZeile(o, erledigt) {
   var meta = [];
@@ -572,6 +614,8 @@ function aufgabeZeile(o, erledigt) {
     if (o.wdh) meta.push(' 🔁');
     if (o.anh && o.anh.length) meta.push(' 📎');
     if (o.notiz) meta.push(' 📝');
+    // Seit v984 steht die Liste dabei, wie auf der Schnellseite.
+    if (listeVon(o)) meta.push(el('span', { klasse: 'wer', text: (listeVon(o).toLowerCase() === 'haus' ? '🏠 ' : '🗂️ ') + listeVon(o) }));
   } else meta.push('erledigt' + (o.zeit ? ' um ' + o.zeit + ' Uhr' : ''));
   if (o.fuer && o.fuer !== 'Beide') meta.push(el('span', { klasse: 'wer', text: o.fuer }));
   var kreis = el('button', { type: 'button', klasse: 'kreis' + (erledigt ? ' voll' : ''), text: erledigt ? '✓' : '',
@@ -610,10 +654,11 @@ function wahlReihe(werte, jetzt, beiWahl, tipp) {
   return r;
 }
 function aufgabeFenster(o) {
-  var neu = !o, a = o || { titel: $('neueAufgabe').value.trim(), fuer: 'Beide', faellig: '', uhrzeit: '', notiz: '', dr: Z.filter === 'dringend' ? 1 : 0, haus: Z.filter === 'haus' ? 1 : 0 };
+  var neu = !o, a = o || { titel: $('neueAufgabe').value.trim(), fuer: 'Beide', faellig: '', uhrzeit: '', notiz: '', dr: Z.nurDringend ? 1 : 0, l: listeAusFilter() };
   var fuer = a.fuer || 'Beide', wdh = '';
-  // Seit v981 (Karos Vorschlag): dringend oder normal, und ob die Aufgabe rund ums Haus ist.
-  var dringend = a.dr ? 'ja' : 'nein', haus = a.haus ? 'ja' : 'nein';
+  // Seit v981 (Karos Vorschlag) dringend oder normal, seit v984 statt „Rund ums Haus?“ die Wahl der Liste (Keine, Haus, Privat …).
+  var dringend = a.dr ? 'ja' : 'nein', listeAlt = listeVon(a), listeWahl = listeAlt;
+  var listenWahl = [['', 'Keine']].concat(listenNamen(Z.stand.aufgaben).map(function (n) { return [n, (n.toLowerCase() === 'haus' ? '🏠 ' : '🗂️ ') + n]; }));
   var titel = el('input', { type: 'text', value: a.titel || '', maxlength: '300' });
   var datum = el('input', { type: 'date', value: a.faellig || '' });
   var zeit = el('input', { type: 'time', value: a.uhrzeit || '' });
@@ -630,7 +675,7 @@ function aufgabeFenster(o) {
     el('label', { klasse: 'feld' }, [el('span', { text: 'Was ist zu tun?' }), titel]),
     el('div', { klasse: 'feld' }, [el('span', { text: 'Für wen?' }), wahlReihe([['Beide', 'Beide'], ['Karo', 'Karo'], ['Mirco', 'Mirco']], fuer, function (w) { fuer = w; }, function (n) { return 'Trägt die Aufgabe für ' + n + ' ein.'; })]),
     el('div', { klasse: 'feld' }, [el('span', { text: 'Wie dringend?' }), wahlReihe([['nein', 'Normal'], ['ja', '❗ Dringend']], dringend, function (w) { dringend = w; }, function (n) { return n === 'Normal' ? 'Die Aufgabe ist nicht dringend. Gespeichert wird erst mit ' + (neu ? 'Anlegen.' : 'Speichern.') : 'Markiert die Aufgabe als dringend, sie steht dann auch im Filter „Dringend“. Gespeichert wird erst mit ' + (neu ? 'Anlegen.' : 'Speichern.'); })]),
-    el('div', { klasse: 'feld' }, [el('span', { text: 'Rund ums Haus?' }), wahlReihe([['nein', 'Nein'], ['ja', '🏠 Ja']], haus, function (w) { haus = w; }, function (n) { return n === 'Nein' ? 'Die Aufgabe steht nicht in der Liste Haus. Gespeichert wird erst mit ' + (neu ? 'Anlegen.' : 'Speichern.') : 'Die Aufgabe kommt in die Liste Haus (Dinge rund ums Haus, die mal erledigt werden müssen) und steht im Filter „Haus“. Gespeichert wird erst mit ' + (neu ? 'Anlegen.' : 'Speichern.'); })]),
+    el('div', { klasse: 'feld' }, [el('span', { text: 'Liste' }), wahlReihe(listenWahl, listeWahl, function (w) { listeWahl = w; }, function (n) { return n === 'Keine' ? 'Die Aufgabe steht in keiner Liste. Gespeichert wird erst mit ' + (neu ? 'Anlegen.' : 'Speichern.') : 'Die Aufgabe kommt in die Liste ' + n.replace(/^\S+ /, '') + ' und steht im Filter dazu. Gespeichert wird erst mit ' + (neu ? 'Anlegen.' : 'Speichern.'); })]),
     el('label', { klasse: 'feld' }, [el('span', { text: 'Wann?' }), datum]), schnell,
     el('label', { klasse: 'feld' }, [el('span', { text: 'Uhrzeit (nur mit Datum)' }), zeit]),
     neu ? el('label', { klasse: 'feld' }, [el('span', { text: 'Wiederholung (braucht ein Datum)' }), wdhWahl]) : null,
@@ -649,7 +694,7 @@ function aufgabeFenster(o) {
     if (zeit.value && !datum.value) { alertFeld(zeit, 'Eine Uhrzeit braucht ein Datum.'); return; }
     if (neu && wdh && !datum.value) { alertFeld(wdhWahl, 'Eine Wiederholung braucht ein erstes Datum.'); return; }
     if (neu) {
-      dazu('aufgabe_neu', { titel: t, fuer: fuer, faellig: datum.value, uhrzeit: datum.value ? zeit.value : '', notiz: notiz.value.trim(), wiederholung: wdh, dringend: dringend === 'ja', haus: haus === 'ja' });
+      dazu('aufgabe_neu', { titel: t, fuer: fuer, faellig: datum.value, uhrzeit: datum.value ? zeit.value : '', notiz: notiz.value.trim(), wiederholung: wdh, dringend: dringend === 'ja', zuListe: listeWahl });
       $('neueAufgabe').value = '';
     } else {
       var aend = {};
@@ -659,7 +704,7 @@ function aufgabeFenster(o) {
       if ((datum.value ? zeit.value : '') !== (o.uhrzeit || '')) aend.uhrzeit = datum.value ? zeit.value : '';
       if (!o.lang && notiz.value !== (o.notiz || '')) aend.notiz = notiz.value;
       if ((dringend === 'ja') !== !!o.dr) aend.dringend = dringend === 'ja';
-      if ((haus === 'ja') !== !!o.haus) aend.haus = haus === 'ja';
+      if (listeWahl.toLowerCase() !== listeAlt.toLowerCase()) aend.zuListe = listeWahl;
       if (Object.keys(aend).length) dazu('aufgabe_aendern', { id: o.id, titel: o.titel, aend: aend });
     }
     schliessen();
@@ -1081,8 +1126,8 @@ $('formAufgabe').addEventListener('submit', function (e) {
     $('neueAufgabe').value = '';
     return;
   }
-  // Seit v981: Im Filter „Haus“ oder „Dringend“ bekommt die neue Aufgabe das gleich mit, sonst wäre sie dort nicht zu sehen.
-  dazu('aufgabe_neu', { titel: t, fuer: 'Beide', faellig: '', uhrzeit: '', notiz: '', wiederholung: '', dringend: Z.filter === 'dringend', haus: Z.filter === 'haus' });
+  // Seit v981, seit v984 für jede Liste: Im Filter einer Liste oder „Dringend“ bekommt die neue Aufgabe das gleich mit, sonst wäre sie dort nicht zu sehen.
+  dazu('aufgabe_neu', { titel: t, fuer: 'Beide', faellig: '', uhrzeit: '', notiz: '', wiederholung: '', dringend: Z.nurDringend, zuListe: listeAusFilter() });
   $('neueAufgabe').value = '';
 });
 $('formEinkauf').addEventListener('submit', function (e) {
