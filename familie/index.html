@@ -216,7 +216,7 @@ nav button.an { background: var(--blau-hell); color: var(--blau); font-weight: 7
    - Vorgriff: angezeigt wird immer Stand plus alle wartenden Eingaben, also sofort.
    Gültig ist immer, was im Dashboard steht. Gemeldet wird nur, was nicht geht.
    ====================================================================== */
-var FASSUNG = '84b54e042111';
+var FASSUNG = '49ffb9dfbc9f';
 
 /* ---------- Speicher: IndexedDB, Werte mit AES-GCM verschlüsselt (Schlüssel nicht auslesbar) ---------- */
 var Speicher = (function () {
@@ -291,7 +291,8 @@ function el(tag, attr, kinder) {
   return e;
 }
 function hex(n) { var a = crypto.getRandomValues(new Uint8Array(n)); return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
-function isoHeute(plus) { var d = new Date(); d.setDate(d.getDate() + (plus || 0)); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function isoTag(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function isoHeute(plus) { var d = new Date(); d.setDate(d.getDate() + (plus || 0)); return isoTag(d); }
 function tageBis(iso) { var a = new Date(isoHeute() + 'T12:00:00'), b = new Date(iso + 'T12:00:00'); return Math.round((b - a) / 86400000); }
 var TAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 function datumText(iso) {
@@ -438,9 +439,17 @@ function nichtGekoppelt(antwort) {
   zeigeStart();
   return true;
 }
+/* Seit v1007: je Seite immer der Reihe nach. Musste ein Eintrag warten (Dashboard beschäftigt), ging der nächste sonst vor: Eine neue
+   Aufgabe wurde abgehakt, bevor es sie gab, und „gekauft“ kam nach „doch nicht“ an und galt dann. Andere Seiten warten nicht mit.
+   Damit ein einzelner Eintrag die Seite nie für immer versperrt, lässt er nach 40 Absagen des Dashboards (gut eine Stunde) die
+   anderen vorbei und bleibt selbst stehen. Fehlendes Netz zählt dabei nicht mit. */
+function vordere() {
+  var gesehen = {};
+  return Z.ausgang.filter(function (x) { var s = seiteVon(x.was); if (gesehen[s]) return false; if (!(x.abgesagt >= 40)) gesehen[s] = 1; return true; });
+}
 function leeren() {
   if (Z.leertGerade || !Z.geheim || !Z.briefkasten) return;
-  var a = Z.ausgang.filter(function (x) { return x.naechster <= Date.now(); })[0];
+  var a = vordere().filter(function (x) { return x.naechster <= Date.now(); })[0];
   if (!a) { planeLeeren(); return; }
   Z.leertGerade = true;
   var weiter = function (warten) {
@@ -453,7 +462,7 @@ function leeren() {
   ruf(a.was, Object.assign({ auftrag: a.kennung }, a.daten)).then(function (r) {
     Z.ohneVerbindung = false;
     if (nichtGekoppelt(r)) { Z.leertGerade = false; return; }
-    if (r && (r.warten === true || (r.ok === false && r.grund && !r.fehler))) return weiter(true);
+    if (r && (r.warten === true || (r.ok === false && r.grund && !r.fehler))) { a.abgesagt = (a.abgesagt || 0) + 1; return weiter(true); }
     var raus = function () { Z.ausgang = Z.ausgang.filter(function (x) { return x !== a; }); };
     if (r && r.doppelt === true) { raus(); weiter(false); return holen(seiteVon(a.was)); }
     if (r && r.ok === true && !istFehlerHinweis(r.hinweis)) { raus(); standUebernehmen(seiteVon(a.was), r); return weiter(false); }
@@ -461,13 +470,17 @@ function leeren() {
     if (r && r.ok === true) standUebernehmen(seiteVon(a.was), r);
     Z.fehler.push({ kennung: a.kennung, was: a.was, text: beschreibe(a), grund: String((r && (r.fehler || r.hinweis)) || 'Das Dashboard hat es nicht angenommen.').replace(/^⚠\s*/, '') });
     weiter(false);
-  }).catch(function () { Z.ohneVerbindung = true; weiter(true); });
+  }).catch(function (e) {
+    // Eine Antwort war da, aber nicht lesbar (Störung bei Google): zählt wie eine Absage, siehe vordere().
+    if (e && (e.name === 'SyntaxError' || /^HTTP /.test(String(e.message)))) a.abgesagt = (a.abgesagt || 0) + 1;
+    Z.ohneVerbindung = true; weiter(true);
+  });
 }
 var leerenUhr = null;
 function planeLeeren() {
   clearTimeout(leerenUhr);
   if (!Z.ausgang.length) return;
-  var naechster = Math.min.apply(null, Z.ausgang.map(function (x) { return x.naechster; }));
+  var naechster = Math.min.apply(null, vordere().map(function (x) { return x.naechster; }));
   leerenUhr = setTimeout(leeren, Math.max(500, naechster - Date.now()));
 }
 function beschreibe(a) {
@@ -536,7 +549,7 @@ function zeichneMeldungen() {
   });
   var haengt = Z.ausgang.some(function (a) { return Date.now() - a.um > 120000; });
   if (haengt) m.appendChild(el('div', { klasse: 'meldung grau', text: Z.ausgang.length === 1 ? 'Eine Änderung ist noch nicht beim Dashboard, sie wird gleich noch einmal geschickt.' : Z.ausgang.length + ' Änderungen sind noch nicht beim Dashboard, sie werden gleich noch einmal geschickt.' }));
-  if (Z.ohneVerbindung && Z.stand.um && Date.now() - Z.stand.um > 600000) m.appendChild(el('div', { klasse: 'meldung grau', text: 'Ohne Verbindung, Stand von ' + datumText(new Date(Z.stand.um).toISOString().slice(0, 10)) + ' ' + uhr(Z.stand.um) + ' Uhr.' }));
+  if (Z.ohneVerbindung && Z.stand.um && Date.now() - Z.stand.um > 600000) m.appendChild(el('div', { klasse: 'meldung grau', text: 'Ohne Verbindung, Stand von ' + datumText(isoTag(new Date(Z.stand.um))) + ' ' + uhr(Z.stand.um) + ' Uhr.' }));
 }
 
 /* ---------- Aufgaben ---------- */
@@ -752,7 +765,8 @@ function aufgabeFenster(o) {
       if (fuer !== (o.fuer || 'Beide')) aend.fuer = fuer;
       if (datum.value !== (o.faellig || '')) aend.faellig = datum.value;
       if ((datum.value ? zeit.value : '') !== (o.uhrzeit || '')) aend.uhrzeit = datum.value ? zeit.value : '';
-      if (!o.lang && notiz.value !== (o.notiz || '')) aend.notiz = notiz.value;
+      // Seit v1007 geht der Stand beim Öffnen mit: Hat Mirco die Notiz inzwischen geändert, führt das Dashboard beides zusammen.
+      if (!o.lang && notiz.value !== (o.notiz || '')) { aend.notiz = notiz.value; aend.notizVorher = o.notiz || ''; }
       if ((dringend === 'ja') !== !!o.dr) aend.dringend = dringend === 'ja';
       if (listeWahl.toLowerCase() !== listeAlt.toLowerCase()) aend.zuListe = listeWahl;
       if (Object.keys(aend).length) dazu('aufgabe_aendern', { id: o.id, titel: o.titel, aend: aend });
@@ -837,9 +851,11 @@ function richtung(diff) {
 }
 function kurzDatum(iso) { var p = String(iso || '').split('-'); return p.length === 3 ? p[2] + '.' + p[1] + '.' + p[0].slice(2) : ''; }
 function kachel(titel, wert, unten) { return el('div', { klasse: 'kachel' }, [el('div', { klasse: 'k1', text: titel }), el('div', { klasse: 'k2' }, [wert]), el('div', { klasse: 'k3' }, [unten || ''])]); }
+/* Das vorbelegte Datum rückt am neuen Tag nach, von Hand Gewähltes bleibt stehen (seit v1005, die App bleibt am Handy lange im Speicher). */
+function gewichtDatum() { var f = $('gwDatum'); if (!f.value || f.value === f.getAttribute('data-auto')) { f.value = isoHeute(); f.setAttribute('data-auto', f.value); } }
 function zeichneGewicht(s) {
   var ziel = $('listeGewicht'); ziel.textContent = '';
-  if (!$('gwDatum').value) $('gwDatum').value = isoHeute();
+  gewichtDatum();
   if (!s) { ziel.appendChild(el('div', { klasse: 'leer', text: 'Das Gewicht wird geholt.' })); return; }
   var p = s.punkte, k = s.k;
   if (!p.length) { ziel.appendChild(el('div', { klasse: 'leer', text: 'Noch keine Messung. Oben eintragen.' })); return; }
@@ -931,7 +947,7 @@ function kindZeile(o, fertig, kind) {
   return el('div', { klasse: 'zeile' + (fertig ? ' erledigt' : '') + (o._wartet ? ' wartet' : '') }, [
     el('button', { type: 'button', klasse: 'kreis' + (fertig ? ' voll' : ''), text: fertig ? '✓' : '', 'aria-label': fertig ? 'Wieder öffnen' : 'Abhaken',
       title: fertig ? 'Nimmt den Haken bei „' + o.titel + '“ wieder weg.' : 'Hakt „' + o.titel + '“ für ' + kind + ' ab. Das sieht ' + kind + ' auch in der eigenen App.',
-      onclick: function () { dazu('kinder_haken', { id: o.id, titel: o.titel, erledigt: !fertig }); } }),
+      onclick: function () { dazu('kinder_haken', { id: o.id, titel: o.titel, erledigt: !fertig, am: isoHeute() }); } }),
     el('span', { klasse: 'text' }, [el('span', { klasse: 'titel', text: o.titel }), meta ? el('span', { klasse: 'meta', text: meta }) : null]),
     el('button', { type: 'button', klasse: 'klein', text: '🗑', 'aria-label': 'Aufgabe löschen', title: 'Löscht „' + o.titel + '“ aus der Liste von ' + kind + '. Vorher kommt eine Rückfrage.',
       onclick: function () { frage('„' + o.titel + '“ bei ' + kind + ' löschen?', function () { dazu('kinder_weg', { id: o.id, titel: o.titel, bestaetigt: true }); }, 'Löschen'); } })]);
@@ -1161,7 +1177,7 @@ $('formGewicht').addEventListener('submit', function (e) {
   if (d > isoHeute()) { alertFeld($('gwDatum'), 'Das Datum liegt in der Zukunft.'); return; }
   var jetzt = new Date();
   dazu('gewicht_neu', { datum: d, gewicht: Math.round(g * 10) / 10, uhrzeit: d === isoHeute() ? ('0' + jetzt.getHours()).slice(-2) + ':' + ('0' + jetzt.getMinutes()).slice(-2) : '' });
-  $('gwKilo').value = ''; $('gwKilo').blur();
+  $('gwKilo').value = ''; $('gwKilo').blur(); $('gwDatum').value = ''; gewichtDatum();
 });
 $('filter').addEventListener('click', function (e) { var f = e.target.getAttribute && e.target.getAttribute('data-filter'); if (!f) return; Z.filter = f; merkeWahl('filter', f); zeichne(); });
 $('neuLaden').addEventListener('click', function () { auffrischen(true); });

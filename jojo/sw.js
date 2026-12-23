@@ -3,7 +3,7 @@
    damit die App ohne Netz in Millisekunden da ist. Gleichzeitig holt er die aktuelle Fassung für den nächsten Start
    („stale while revalidate“). Anfragen an Google (Briefkasten) fasst er nie an. STAND setzt pruefung/web/verteilen.js. */
 'use strict';
-var STAND = '044a0487ee09';
+var STAND = 'cf03e6f1a270';
 var SPEICHER = 'jojo-' + STAND;
 var BASIS = new URL('./', self.location).pathname;
 var SEITE = new URL('./', self.location).href;

@@ -202,7 +202,7 @@ main { padding: 0 12px calc(var(--unten) + 40px); max-width: 640px; margin: 0 au
    Direkt (nur mit Netz) gehen: Ticket einlösen, „Kann ich schon“, Stimme wählen, Mutmacher-Ton holen, Album suchen.
    Gültig ist immer, was im Dashboard steht. Gemeldet wird nur, was nicht geht.
    ====================================================================== */
-var FASSUNG = '044a0487ee09';
+var FASSUNG = 'cf03e6f1a270';
 var KIND = 'Jojo';          // So heißt er bei Aufgaben, Trinken, Mutmacher und Wort (kiKind_ im Dashboard)
 var HP = 'johann';          // So heißt er bei Hörspielen und Goldenen Tickets
 
@@ -419,9 +419,17 @@ function ansicht(seite) {
   return s;
 }
 function istFehlerHinweis(h) { return /^⚠/.test(String(h || '')); }
+/* Seit v1007: je Seite immer der Reihe nach. Musste ein Eintrag warten (Dashboard beschäftigt), ging der nächste sonst vor: Eine neue
+   Aufgabe wurde abgehakt, bevor es sie gab, und „gekauft“ kam nach „doch nicht“ an und galt dann. Andere Seiten warten nicht mit.
+   Damit ein einzelner Eintrag die Seite nie für immer versperrt, lässt er nach 40 Absagen des Dashboards (gut eine Stunde) die
+   anderen vorbei und bleibt selbst stehen. Fehlendes Netz zählt dabei nicht mit. */
+function vordere() {
+  var gesehen = {};
+  return Z.ausgang.filter(function (x) { var s = seiteVon(x.was); if (gesehen[s]) return false; if (!(x.abgesagt >= 40)) gesehen[s] = 1; return true; });
+}
 function leeren() {
   if (Z.leertGerade || !Z.geheim || !Z.briefkasten || !Z.gekoppelt) return;
-  var a = Z.ausgang.filter(function (x) { return x.naechster <= Date.now(); })[0];
+  var a = vordere().filter(function (x) { return x.naechster <= Date.now(); })[0];
   if (!a) { planeLeeren(); return; }
   Z.leertGerade = true;
   var weiter = function (warten) {
@@ -435,7 +443,7 @@ function leeren() {
   ruf(a.was, Object.assign({ auftrag: a.kennung }, a.daten)).then(function (r) {
     Z.ohneVerbindung = false;
     if (nichtGekoppelt(r)) { Z.leertGerade = false; return; }
-    if (r && (r.warten === true || (r.ok === false && r.grund && !r.fehler))) return weiter(true);
+    if (r && (r.warten === true || (r.ok === false && r.grund && !r.fehler))) { a.abgesagt = (a.abgesagt || 0) + 1; return weiter(true); }
     var raus = function () { Z.ausgang = Z.ausgang.filter(function (x) { return x !== a; }); };
     if (r && r.doppelt === true) { raus(); weiter(false); return holen(seite); }
     if (r && r.ok === true && !istFehlerHinweis(r.hinweis)) {
@@ -449,13 +457,17 @@ function leeren() {
     if (r && r.ok === true) standUebernehmen(seite, r);
     Z.fehler.push({ kennung: a.kennung, text: a.text || '', grund: String((r && (r.fehler || r.hinweis)) || 'Das Dashboard hat es nicht angenommen.').replace(/^⚠\s*/, '') });
     weiter(false);
-  }).catch(function () { Z.ohneVerbindung = true; weiter(true); });
+  }).catch(function (e) {
+    // Eine Antwort war da, aber nicht lesbar (Störung bei Google): zählt wie eine Absage, siehe vordere().
+    if (e && (e.name === 'SyntaxError' || /^HTTP /.test(String(e.message)))) a.abgesagt = (a.abgesagt || 0) + 1;
+    Z.ohneVerbindung = true; weiter(true);
+  });
 }
 var leerenUhr = null;
 function planeLeeren() {
   clearTimeout(leerenUhr);
   if (!Z.ausgang.length) return;
-  var naechster = Math.min.apply(null, Z.ausgang.map(function (x) { return x.naechster; }));
+  var naechster = Math.min.apply(null, vordere().map(function (x) { return x.naechster; }));
   leerenUhr = setTimeout(leeren, Math.max(500, naechster - Date.now()));
 }
 
@@ -479,8 +491,32 @@ function zeichne() {
   $('suchen').classList.toggle('versteckt', Z.seite !== 'hoerspiele');
   Object.keys(SEITEN).forEach(function (s) { $('seite-' + s).classList.toggle('versteckt', s !== Z.seite); });
   zeichneMeldungen();
+  var feldStand = Z.gezeichnet === Z.seite ? felderMerken($('seite-' + Z.seite)) : null;
+  Z.gezeichnet = Z.seite;
   ({ start: zeichneStart, mutmacher: zeichneMutmacher, hoerspiele: zeichneHoerspiele, aufgaben: zeichneAufgaben,
      trinken: zeichneTrinken, tickets: zeichneTickets, wort: zeichneWort })[Z.seite]($('seite-' + Z.seite));
+  if (feldStand) felderZurueck($('seite-' + Z.seite), feldStand);
+}
+/* Seit v1007: Angefangener Text überlebt das Neuzeichnen. Vorher war er weg, sobald beim Tippen der neue Stand vom Dashboard kam oder
+   Jojo nach dem Tippen „jeden Tag“ wählte. Das Suchfeld der Hörspiele kümmert sich selbst darum. */
+function felderMerken(seite) {
+  var s = { werte: {}, aktiv: '', marke: null };
+  Array.prototype.forEach.call(seite.querySelectorAll('input[aria-label]'), function (f) {
+    if (f.id === 'hsSuche') return;
+    var n = f.getAttribute('aria-label');
+    if (f.value) s.werte[n] = f.value;
+    if (document.activeElement === f) { s.aktiv = n; s.marke = [f.selectionStart, f.selectionEnd]; }
+  });
+  return s;
+}
+function felderZurueck(seite, s) {
+  Array.prototype.forEach.call(seite.querySelectorAll('input[aria-label]'), function (f) {
+    if (f.id === 'hsSuche') return;
+    var n = f.getAttribute('aria-label');
+    if (s.werte[n]) f.value = s.werte[n];
+    // Auch die Schreibmarke bleibt, wo sie war, sonst springt sie beim Verbessern mitten im Wort ans Ende.
+    if (s.aktiv === n) { f.focus(); try { f.setSelectionRange(s.marke[0], s.marke[1]); } catch (e) {} }
+  });
 }
 function zeichneMeldungen() {
   var m = $('meldungen'); m.textContent = '';
@@ -541,9 +577,10 @@ function zeichneAufgaben(z) {
   var form = el('form', { klasse: 'eingabe', autocomplete: 'off', onsubmit: function (e) {
     e.preventDefault();
     var t = feld.value.replace(/\s+/g, ' ').trim(); if (!t) return;
+    // Vor dazu(), sonst nimmt das Neuzeichnen den schon eingetragenen Text wieder mit. blur, damit die Tastatur wie bisher zugeht.
+    feld.value = ''; feld.blur();
     // Der Schlüssel wird die Kennung der Aufgabe. So lässt sie sich sofort abhaken, und doppelt geschickt entsteht sie nur einmal.
     dazu('kinder_neu', { kind: KIND, titel: t, wdh: auWdh, von: KIND, schluessel: hex(16) }, '„' + t + '“ eintragen');
-    feld.value = '';
   } }, [feld, el('button', { type: 'submit', title: 'Trägt die Aufgabe in deine Liste ein, auch im Dashboard. Keine Rückfrage.', 'aria-label': 'Aufgabe eintragen', text: '＋' })]);
   z.appendChild(form); z.appendChild(chips);
   var s = ansicht('aufgaben');
@@ -564,7 +601,7 @@ function aufgabeZeile(o, fertig) {
   return el('div', { klasse: 'zeile' + (fertig ? ' erledigt' : '') + (o._wartet ? ' wartet' : '') }, [
     el('button', { type: 'button', klasse: 'kreis' + (fertig ? ' voll' : ''), 'aria-label': fertig ? 'Haken wieder wegnehmen' : 'Als geschafft abhaken',
       title: fertig ? 'Nimmt den Haken bei „' + o.titel + '“ wieder weg.' : 'Hakt „' + o.titel + '“ als geschafft ab. Das steht dann auch im Dashboard.',
-      onclick: function () { dazu('kinder_haken', { id: o.id, erledigt: !fertig }, '„' + o.titel + '“ ' + (fertig ? 'wieder öffnen' : 'abhaken')); } }, [el('span', { text: fertig ? '✓' : '' })]),
+      onclick: function () { dazu('kinder_haken', { id: o.id, erledigt: !fertig, am: isoHeute() }, '„' + o.titel + '“ ' + (fertig ? 'wieder öffnen' : 'abhaken')); } }, [el('span', { text: fertig ? '✓' : '' })]),
     el('div', { klasse: 'text' }, [el('span', { klasse: 'titel', text: o.titel }), unter ? el('span', { klasse: 'meta', text: unter }) : null]),
     // Löschen darf die Kinder-App nur, was ein Kind selbst eingetragen hat (das Dashboard prüft das auch).
     o.eigen ? knopf('🗑', 'Löscht diese Aufgabe. Vorher kommt eine Rückfrage.', function () { loeschenFrage(o); }, 'klein', { 'aria-label': 'Aufgabe löschen' }) : null]);
@@ -592,7 +629,7 @@ function zeichneTrinken(z) {
     rechts]),
     el('div', { klasse: 'hinweis mitte', text: 'Tippen füllt das Glas. Lange drücken nimmt die Menge wieder heraus.' })]));
   var feld = el('input', { type: 'text', inputmode: 'numeric', placeholder: 'Andere Menge in ml', 'aria-label': 'Andere Menge in ml', maxlength: '4' });
-  var eigene = function (vz) { var m = parseInt(feld.value.replace(/\D/g, ''), 10); if (!(m >= 1 && m <= 2000)) { feld.focus(); return; } trinkDazu(vz * m, ml); feld.value = ''; feld.blur(); };
+  var eigene = function (vz) { var m = parseInt(feld.value.replace(/\D/g, ''), 10); if (!(m >= 1 && m <= 2000)) { feld.focus(); return; } feld.value = ''; feld.blur(); trinkDazu(vz * m, ml); };
   z.appendChild(el('form', { klasse: 'eingabe', autocomplete: 'off', onsubmit: function (e) { e.preventDefault(); eigene(1); } }, [feld,
     el('button', { type: 'submit', text: '＋', 'aria-label': 'Dazu', title: 'Füllt die eingetippte Menge ins Glas, höchstens 2000 ml auf einmal. Das steht dann auch im Dashboard. Keine Rückfrage.' }),
     knopf('−', 'Nimmt die eingetippte Menge wieder aus dem Glas, zum Beispiel nach einem Vertipper. Leerer als leer wird das Glas nicht. Keine Rückfrage.', function () { eigene(-1); }, 'zweit', { 'aria-label': 'Weg' })]));
