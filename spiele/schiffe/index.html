@@ -352,7 +352,7 @@ const params = new URLSearchParams(location.search);
 let BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
 if (params.get('broker')) BROKERS = params.get('broker').split(',');
 const TOPIC_BASE = 'pippomirco-spiele/schiffe/v1/';
-const APP_VERSION = '2026-12-19-1248';
+const APP_VERSION = '2026-12-26-1108';
 
 const rid = n => { let s = ''; for (let i = 0; i < n; i++) s += 'abcdefghijkmnpqrstuvwxyz23456789'[Math.random() * 32 | 0]; return s; };
 const myId = rid(10);
@@ -1334,11 +1334,10 @@ const MORE_EMO = [['😮', 'ein staunendes Gesicht'], ['😎', 'ein cooles Gesic
   ['🔥', 'ein Feuer'], ['💥', 'eine Explosion'], ['🎯', 'eine Zielscheibe'], ['🏴‍☠️', 'eine Piratenflagge'],
   ['👎', 'einen Daumen runter'], ['👏', 'Klatschen'], ['❤️', 'ein Herz'], ['😴', 'ein schlafendes Gesicht']];
 const PHRASES = ['Treffer!', 'Knapp daneben!', 'Gut gemacht!', 'Glück gehabt!', 'Ha, daneben!', 'Revanche!'];
-let lastEmoT = 0;
+/* Bewusst ohne Wartezeit: Smileys gehen so schnell raus, wie man tippt (Mircos Wunsch, 26.12.2026). */
 function sendEmo(e) {
   SND.unlock();
   hideOv('#ovEmo');
-  const now = Date.now(); if (now - lastEmoT < 700) return; lastEmoT = now;
   if (G.mode === 'net') net.send({ t: 'emo', e });
   showEmo(e, 'Du');
   if (G.mode === 'ai' && Math.random() < 0.7) setTimeout(() => showEmo(['😏', '🤖', '😅', '🙃', 'Pah!', 'Na warte!'][Math.random() * 6 | 0], 'Computer'), 900);
