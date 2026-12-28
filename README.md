@@ -17,7 +17,7 @@ Diese Seite ist öffentlich. Hier liegen diese Dinge:
    nur die leere Hülle ohne Daten, ohne Geheimnisse und ohne Adresse des Dashboards. Quelle im privaten Repo google-dashboard
    unter `web/jojo/`, hierher kopiert mit `node pruefung/web/verteilen.js <Ordner dieses Repos> jojo`, nie hier allein ändern.
 
-4. `spiele/`: Zehn Browser-Spiele ohne Anmeldung, erreichbar unter `https://pippomirco.github.io/spiele/`.
+4. `spiele/`: Elf Browser-Spiele ohne Anmeldung, erreichbar unter `https://pippomirco.github.io/spiele/`.
    - `spiele/tower-defense/` Klötzchenburg Tower Defense (15 Karten, je normal, schwer und endlos, 8 Türme mit Meisterstufen, Zauber, Schmiede; Three.js ist in die Datei eingebaut, es wird nichts nachgeladen außer der Schrift)
    - `spiele/buggy/` Buggy Bergauf (seit 03.12.2026 in 3D, schräg von oben; Reise mit 48 Leveln in 8 Welten, dazu das alte Endlosspiel, Werkstatt; Three.js ist in die Datei eingebaut)
    - `spiele/schach/` Schach gegen den Computer (fünf Stärken, Turnier gegen 12 Figuren, 116 nachgerechnete Aufgaben, Rückschau)
@@ -27,6 +27,7 @@ Diese Seite ist öffentlich. Hier liegen diese Dinge:
    - `spiele/rauswurf/` Rauswurf (Würfel-Brettspiel für zwei bis vier auf einem 3D-Brett: vier Figuren ins Ziel bringen, andere rauswerfen; je Farbe Mensch, Computer oder aus; klassisch oder „Wild“ mit Sonderfeldern, 6 Bretter; die laufende Partie wird gespeichert; braucht WebGL, Three.js ist in die Datei eingebaut)
    - `spiele/huepfwelt/` Hüpfwelt (Jump and Run in 2D: Fuchs Finn, 8 Welten, 48 Level mit Endgegnern, Weltkarte, Kleiderschrank, Edelsteine, drei Kristalle je Level, Fahnen als Rücksetzpunkte; am Handy Knöpfe unter oder neben dem Feld)
    - `spiele/nachbarn-in-not/` Nachbarn in Not (Rettungsspiel von schräg oben in 2D: Mika rettet Nachbarn vor Zombies; 7 Waffen, Schlüssel und Tore, Werkstatt; 8 Welten, 32 Level mit je einem Endgegner je Welt, dazu die Endlos-Nacht; am Handy Steuerknüppel und Feuer-Knopf unter oder neben dem Feld)
+   - `spiele/laterne/` Letzte Laterne (seit 28.12.2026, Überlebensspiel von schräg oben in 2D: laufen mit einem Daumen, die Laterne kämpft von allein; 10 Waffen, 9 Verschmelzungen, 10 Hilfen, 5 Gegenden mit je 5 Mondstufen, 7 Bosse, 6 Figuren, Dorf mit 8 Gebäuden, 24 Aufträge, Nacht des Tages mit Bestenliste aus allen Spielständen, Endlosnacht; die laufende Nacht wird gemerkt)
    - `spiele/schiffe/` Schiffe versenken (seit 19.12.2026) für zwei Handys in Echtzeit, iPhone und Android: einer macht ein Spiel
      auf und bekommt einen fünfstelligen Code, der andere tritt mit dem Code bei. Auch Übung gegen den Computer. Die Verbindung
      läuft über zwei kostenlose öffentliche MQTT-Server gleichzeitig (broker.hivemq.com und broker.emqx.io, über sichere
@@ -47,6 +48,8 @@ Diese Seite ist öffentlich. Hier liegen diese Dinge:
    werden (gleiche Adresse, neue Version), sonst speichert das Spiel nur auf dem jeweiligen Gerät.
    Stand 04.12.2026: Version 2 des Skripts ist bereitgestellt, in `GAMES` stehen alle neun Spiele (`kloetzchenburg`, `buggy`, `schach`,
    `farbregen`, `gartenwache`, `wasserschlacht`, `rauswurf`, `huepfwelt`, `nachbarn`).
+   Seit 28.12.2026 gibt es dazu `laterne` (Letzte Laterne). Solange das Wort in `GAMES` fehlt, antwortet der Speicher darauf mit
+   `{"ok":false,"err":"spiel"}` und das Spiel sichert nur auf dem jeweiligen Gerät. Danach trägt es alles von selbst nach.
    Ohne Verbindung spielen die Spiele mit dem lokalen Stand weiter und tragen ihn später nach.
    Buggy Bergauf und Wasserschlacht zeigen die Welt in 3D. Kann ein Gerät kein WebGL, schalten sie von selbst auf die einfache
    2D-Ansicht um; mit `?2d` hinter der Adresse lässt sich die 2D-Ansicht zum Vergleich erzwingen.

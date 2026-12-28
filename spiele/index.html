@@ -44,6 +44,7 @@ a.game b{font-size:24px;line-height:1.1}
 a.game p{margin:0;font-size:16px;line-height:1.4;color:var(--soft)}
 a.game .umfang{justify-self:start;font-weight:600;font-size:15px;background:#fff0b8;border-radius:10px;padding:6px 10px}
 @media (hover:hover){ a.game:hover{transform:translateY(-4px);box-shadow:0 11px 0 #0a0e22} a.game:hover .pic{transform:scale(1.06)} }
+@media (min-width:560px){ a.game.gross{grid-column:span 2;grid-row:span 2;grid-template-rows:minmax(0,1fr) auto} .gross .pic{height:100%} a.game.gross b{font-size:34px} a.game.gross p{font-size:18px} }
 a.game:active,#weiter:active{transform:translateY(4px);box-shadow:0 3px 0 #0a0e22}
 a:focus-visible,button:focus-visible{outline:5px solid var(--sun);outline-offset:3px}
 .note{color:#dfe4ff;font-size:16px;line-height:1.55;max-width:70ch;margin:0}
@@ -56,19 +57,20 @@ a:focus-visible,button:focus-visible{outline:5px solid var(--sun);outline-offset
 <main>
   <header>
     <h1>Mircos <span>Spiele</span></h1>
-    <p class="lead">Zehn Spiele für PC, Chromebook und Handy. Einfach antippen und losspielen, ohne Anmeldung.</p>
+    <p class="lead">Elf Spiele für PC, Chromebook und Handy. Einfach antippen und losspielen, ohne Anmeldung.</p>
   </header>
   <a id="weiter" hidden><img class="pic" alt=""><div><span>Zuletzt gespielt</span><b></b><span id="wer"></span></div></a>
   <nav class="filter" aria-label="Spiele filtern"></nav>
   <div class="grid"></div>
-  <p class="note"><b>Spielstände:</b> Beim ersten Start gibst du deinen Namen ein. Der Fortschritt wird online gesichert und ist auf jedem Gerät wieder da. Nur bei Schiffe versenken bleibt die Kapitänsreise auf dem Gerät, auf dem du sie spielst.</p>
+  <p class="note"><b>Spielstände:</b> Beim ersten Start gibst du deinen Namen ein. Der Fortschritt wird online gesichert und ist auf jedem Gerät wieder da. Nur bei Schiffe versenken bleibt die Kapitänsreise auf dem Gerät, auf dem du sie spielst.<span id="neu"> Letzte Laterne ist ganz neu und sichert vorerst auch nur auf dem Gerät, der Abgleich kommt noch.</span></p>
   <p class="note"><b>Als App:</b> Öffne ein Spiel am Handy und wähl im Browser-Menü „Zum Startbildschirm hinzufügen“.</p>
 </main>
 <script>
 'use strict';
 /* Ein neues Spiel braucht hier eine Zeile, einen eigenen Ordner und ein Bild bilder/<ordner>.jpg.
-   art: action, bauen, denken, zusammen (mehrere mit Leerzeichen). slot: Name des Spielstands im Browser, daraus kommt „Zuletzt gespielt“. */
+   art: action, bauen, denken, zusammen (mehrere mit Leerzeichen). gross: 1 macht eine große Kachel. slot: Name des Spielstands im Browser, daraus kommt „Zuletzt gespielt“. */
 const SPIELE = [
+  {o:'laterne', n:'Letzte Laterne', art:'action', gross:1, u:'Neu: 5 Gegenden, 19 Waffen, jeden Tag eine neue Nacht', slot:'laterne', t:'Trag dein Licht durch die Nacht. Du läufst, deine Laterne kämpft. Halte zehn Minuten durch, bis die Sonne aufgeht, und bau dein Dorf wieder auf.'},
   {o:'huepfwelt', n:'Hüpfwelt', art:'action', u:'48 Level, 8 Welten', slot:'huepfwelt', t:'Fuchs Finn rennt, hüpft und stöbert Geheimnisse auf.'},
   {o:'nachbarn-in-not', n:'Nachbarn in Not', art:'action', u:'32 Level, Endlos-Nacht', slot:'nachbarn', t:'Lauf mit Mika los und rette die Nachbarschaft vor den Zombies.'},
   {o:'tower-defense', n:'Klötzchenburg', art:'bauen', u:'15 Karten, 8 Türme', slot:'kloetzchenburg', t:'Tower Defense in 3D. Bau Türme an den Weg und halte die Burg.'},
@@ -85,7 +87,7 @@ const TIPPS = {alle:'Zeigt wieder alle Spiele.', action:'Zeigt nur die Spiele, b
 const $ = s => document.querySelector(s), mk = (t, c, x) => { const e = document.createElement(t); if(c) e.className = c; if(x != null) e.textContent = x; return e; };
 const bild = o => 'bilder/' + o + '.jpg';
 const kacheln = SPIELE.map((s, i) => {
-  const a = mk('a', 'game'); a.href = s.o + '/'; a.title = 'Öffnet das Spiel ' + s.n + '.';
+  const a = mk('a', 'game' + (s.gross ? ' gross' : '')); a.href = s.o + '/'; a.title = 'Öffnet das Spiel ' + s.n + '.';
   const b = mk('div', 'bild'), im = mk('img', 'pic'); im.src = bild(s.o); im.alt = ''; im.width = 800; im.height = 500; if(i > 3) im.loading = 'lazy'; b.append(im);
   const t = mk('div', 'text'); t.append(mk('b', null, s.n), mk('p', null, s.t), mk('span', 'umfang', s.u)); a.append(b, t); $('.grid').append(a); return a;
 });
@@ -98,6 +100,8 @@ for(const k of Object.keys(ARTEN)){
 function weiter(){
   let best = null;
   for(const s of SPIELE){ if(!s.slot) continue; try{ const d = JSON.parse(localStorage.getItem(s.slot + '-slots-v2') || 'null'); if(!d || !Array.isArray(d.slots)) continue; const x = d.slots.find(y => y.id === d.active); if(x && x.t && (!best || x.t > best.t)) best = {t:x.t, s, name:x.name}; }catch(e){} }
+  // Der Hinweis zur Letzten Laterne verschwindet, sobald ihr Spielstand einmal online angekommen ist.
+  try{ const d = JSON.parse(localStorage.getItem('laterne-slots-v2') || 'null'); if(d && Array.isArray(d.slots) && d.slots.some(x => x.synced)) $('#neu').hidden = true; }catch(e){}
   const w = $('#weiter'); w.hidden = !best; if(!best) return;
   w.href = best.s.o + '/'; w.title = 'Öffnet ' + best.s.n + ' mit dem Spielstand „' + best.name + '“.'; w.querySelector('img').src = bild(best.s.o); w.querySelector('b').textContent = best.s.n + ' weiterspielen';
   $('#wer').textContent = 'Spielstand „' + best.name + '“, ' + new Date(best.t).toLocaleString('de-DE', {weekday:'long', day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'}) + ' Uhr';
