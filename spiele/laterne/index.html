@@ -86,7 +86,7 @@ button{font-family:inherit;color:inherit;touch-action:manipulation}
 .kopf{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .beutel{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:22px;color:var(--glut2)}
 .beutel canvas{width:28px;height:28px}
-#tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+#tabs{display:grid;grid-template-columns:repeat(5,auto);gap:5px}
 #tabs .btn{padding:8px 2px;font-size:15px}
 .seite{display:grid;gap:12px}
 .seite h3{margin:4px 0 0;font-size:19px}
@@ -137,6 +137,7 @@ button{font-family:inherit;color:inherit;touch-action:manipulation}
   #toast{bottom:calc(142px + env(safe-area-inset-bottom));max-width:88vw}
 }
 @media (max-height:460px){ #titel p{display:none} #titel h1{font-size:34px} .tafel{gap:8px;padding:12px} .karte{padding:9px} .karte canvas{width:44px;height:44px} #bFl{width:92px;height:92px} #menu{grid-template-columns:minmax(0,1fr) minmax(0,58vw)} }
+@media (max-width:350px),(max-height:350px){ #tabs{gap:3px} #tabs .btn{padding:8px 0;font-size:12.5px} }
 @media (prefers-reduced-motion:reduce){ *{transition:none!important} }
 .sl-ov{position:fixed;inset:0;z-index:40;background:rgba(12,16,38,.74);display:grid;place-items:center;padding:14px;overflow:auto;font-family:var(--font);touch-action:auto}
 .sl-sheet{background:var(--card,#fff);color:var(--ink,#1b2140);border:4px solid var(--ink,#1b2140);border-radius:24px;box-shadow:0 8px 0 rgba(8,10,28,.6);padding:18px 20px;width:min(540px,100%);display:grid;gap:12px}
