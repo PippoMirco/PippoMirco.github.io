@@ -161,6 +161,38 @@ input{font-family:inherit}
 .flyEmo.txt span{display:inline-block;font-size:24px;font-weight:700;background:var(--card);border:3px solid var(--ink);border-radius:18px;padding:8px 14px;box-shadow:0 4px 0 var(--shadow);white-space:nowrap}
 .flyEmo small{display:block;font-size:15px;font-weight:700;color:#fff;text-shadow:0 2px 0 #0c1026}
 @keyframes fly{0%{transform:translateY(40px) scale(.4);opacity:0}15%{transform:translateY(0) scale(1.15);opacity:1}80%{opacity:1}100%{transform:translateY(-45vh) scale(.9);opacity:0}}
+
+/* Kapitänsreise (seit 28.12.2026) */
+#extras{position:absolute;display:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+#extras button{display:flex;align-items:center;justify-content:center;gap:4px;background:var(--card);border:3px solid var(--ink);border-radius:12px;box-shadow:0 3px 0 var(--shadow);padding:0 4px;font-size:14px;font-weight:700;min-width:0;white-space:nowrap}
+#extras svg{width:22px;height:22px;flex:none} #extras button.an{background:var(--sun);transform:translateY(-2px)} #extras button:disabled{opacity:.45}
+#btnReise{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:12px;text-align:left;background:linear-gradient(100deg,#fffdf6,#ffe48a)}
+#btnReise img,.ovKopf{border:4px solid var(--ink);border-radius:50%;background:#fff}
+#btnReise img{width:60px;height:60px}
+.ovKopf{width:112px;height:112px;margin:0 auto;display:block}
+.ovKopf[hidden]{display:none}
+#scrReise .inner{max-width:900px;gap:12px}
+.rkTop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;color:#fff;position:sticky;top:0;z-index:2}
+.rkTop .btn{color:var(--ink);padding:8px 14px;font-size:17px}
+.rkTop div{background:rgba(6,31,60,.86);border-radius:16px;padding:6px 14px;font-weight:700;font-size:19px;line-height:1.15} .rkTop small{display:block;font-size:14px;color:var(--sun)}
+.rkMeer{border:4px solid var(--ink);border-radius:22px;box-shadow:0 6px 0 var(--shadow);padding:12px;color:#fff;margin-bottom:14px;text-shadow:0 2px 0 rgba(12,16,38,.55)}
+.rkMeer h3{margin:0;font-size:24px} .rkMeer p{margin:2px 0 10px;font-size:15px;line-height:1.3}
+.rk-bucht{background:linear-gradient(160deg,#2bc4d2,#0c6c9c)} .rk-nebel{background:linear-gradient(160deg,#7f9fb2,#34566f)} .rk-piraten{background:linear-gradient(160deg,#9562cf,#3a246f)} .rk-eis{background:linear-gradient(160deg,#5fa9e0,#1c4687)}
+.rkGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.rkBtn{color:var(--ink);text-shadow:none;background:var(--card);border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--shadow);padding:7px 4px 6px;display:grid;justify-items:center;gap:2px;min-width:0;align-content:start}
+.rkBtn img{width:66px;height:66px;border-radius:50%;border:3px solid var(--ink)} .rkBtn b{font-size:13.5px;line-height:1.1;overflow-wrap:anywhere;min-height:2.2em;display:grid;align-items:center} .rkBtn span{font-size:16px;color:#a56a00;letter-spacing:1px;line-height:1.1}
+.rkBtn.zu{opacity:.62} .rkBtn.zu img{filter:grayscale(1) brightness(.75)} .rkBtn.zu span{font-size:12px;color:var(--ink-soft);letter-spacing:0;padding:2px 0}
+.rkBtn.jetzt{background:var(--sun)} .rkBtn.jetzt img{animation:rkpuls 1.8s ease-in-out infinite} .rkBtn.chef img{border-color:#c98d00;box-shadow:0 0 0 2px var(--ink)}
+@keyframes rkpuls{50%{transform:translateY(-3px)}}
+.rkNote{color:#d6e4ff;font-size:14px;line-height:1.4;text-align:center;margin:0 6px 10px}
+#raRegeln{list-style:none;margin:0;padding:0;display:grid;gap:8px;text-align:left;font-size:15.5px;line-height:1.3;max-height:38vh;overflow-y:auto}
+#raRegeln li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:9px;align-items:center;background:#eef3ff;border-radius:12px;padding:7px 9px} #raRegeln li>span:only-child{grid-column:1/-1;text-align:center} #raRegeln svg{width:30px;height:30px}
+#ovAuftrag h2{font-size:28px} #raSt{color:#8a5a00;font-weight:700;font-size:16px} .ov{overflow-y:auto} .ov .card{margin:auto}
+@media (min-width:760px){ .rkGrid{grid-template-columns:repeat(6,minmax(0,1fr))} }
+@media (max-height:520px){ .ovKopf{width:64px;height:64px} .ov .card{gap:7px;max-width:560px} .ov h2{font-size:24px!important} #raRegeln{font-size:14px;grid-template-columns:1fr 1fr} .ov{padding:8px} .ov p{font-size:15px} }
+@media (prefers-reduced-motion:reduce){ .rkBtn.jetzt img,.shake,.ov .card{animation:none} }
+#fleetBox h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+@media (max-height:520px) and (orientation:landscape){ #fleetBox h3{display:none} #extras{gap:4px} #extras button{flex-direction:column;gap:0;font-size:11px;padding:0;line-height:1.05} #extras svg{width:18px;height:18px} #scrGame .banner{font-size:16px;min-height:20px} #scrGame .banner small{display:inline;margin-left:8px;font-size:13px} #fireBtn{font-size:17px;padding:5px} #scrGame .inner{gap:5px} }
 </style>
 </head>
 <body>
@@ -182,9 +214,20 @@ input{font-family:inherit}
       <span>Treffer = nochmal schießen</span>
       <span class="sw"><input type="checkbox" id="optAgain" checked><b></b></span>
     </label>
+    <button id="btnReise" class="btn" title="Öffnet die Karte der Kapitänsreise: 24 Gegner in vier Meeren, allein gegen den Computer, mit Sonderregeln und Sternen."><img id="reiseImg" alt=""><span>Kapitänsreise<small>Allein gegen 24 Gegner, immer schwerer</small></span></button>
     <button id="btnAI" class="btn ghost" title="Startet ein Übungsspiel gegen den Computer auf diesem Handy. Dafür braucht es kein Internet.">Gegen den Computer üben</button>
     <div class="netline" title="Zeigt, ob dieses Handy mit den Spiel-Servern verbunden ist. Grün heißt: Mehrspieler geht."><i class="dot" id="netDot"></i><span id="netTxt">Verbinde mit den Spiel-Servern …</span></div>
     <div class="ver" id="verTxt" title="Zeigt, welche Fassung des Spiels auf diesem Handy läuft. Neue Fassungen lädt das Spiel von selbst."></div>
+  </div>
+</section>
+
+<!-- Karte der Kapitänsreise -->
+<section id="scrReise" class="screen">
+  <div class="inner scroll">
+    <div class="rkTop"><button id="btnReiseBack" class="btn" title="Zurück zum Startbildschirm.">Zurück</button><div>Reise von <span id="rkWer"></span><small id="rkSterne"></small></div></div>
+    <p class="rkNote">Gewinnst du, gibt es einen Stern. Schwimmen dann noch zwei deiner Schiffe, sind es zwei Sterne, bei drei Schiffen oder mehr drei.</p>
+    <div id="rkListe"></div>
+    <p class="rkNote">Deine Sterne werden nur auf diesem Gerät gespeichert, für jeden Namen eigene. Auf einem anderen Handy fängt die Reise von vorn an, und wer die Browserdaten löscht, löscht auch die Sterne.</p>
   </div>
 </section>
 
@@ -247,6 +290,7 @@ input{font-family:inherit}
         <button id="fireBtn" class="btn fire" title="Feuert auf das Feld, das du im großen Gegnerfeld angetippt hast." disabled>Feuer!</button>
       </div>
       <div class="emos" id="emos"></div>
+      <div id="extras"></div>
       <div id="placeBtns">
         <button id="btnShuffle" class="btn" title="Verteilt deine Schiffe neu und zufällig auf dem Feld.">Mischen 🎲</button>
         <button id="btnReady" class="btn mint" title="Meldet, dass deine Flotte steht. Wenn beide fertig sind, geht die Schlacht los.">Fertig!</button>
@@ -257,6 +301,7 @@ input{font-family:inherit}
 
 <!-- Ende -->
 <div class="ov" id="ovOver"><div class="card">
+  <img id="ovBild" class="ovKopf" alt="" hidden>
   <h2 id="ovTitle">Gewonnen!</h2>
   <p id="ovText"></p>
   <div class="stats" id="ovStats"></div>
@@ -269,10 +314,23 @@ input{font-family:inherit}
 <!-- Verlassen? -->
 <div class="ov" id="ovExit"><div class="card">
   <h2>Spiel verlassen?</h2>
-  <p>Mit dem gleichen Code und Namen kommst du später wieder rein, solange dein Gegner das Spiel offen hat.</p>
+  <p id="exitText">Mit dem gleichen Code und Namen kommst du später wieder rein, solange dein Gegner das Spiel offen hat.</p>
   <div class="row2">
     <button id="btnExitNo" class="btn" title="Schließt diese Frage, du spielst weiter.">Weiterspielen</button>
     <button id="btnExitYes" class="btn fire" title="Verlässt das Spiel und geht zurück zum Startbildschirm.">Verlassen</button>
+  </div>
+</div></div>
+
+<!-- Nächster Gegner der Kapitänsreise -->
+<div class="ov" id="ovAuftrag"><div class="card">
+  <img id="raBild" class="ovKopf" alt="">
+  <h2 id="raName"></h2>
+  <p id="raSpr"></p>
+  <p id="raSt"></p>
+  <ul id="raRegeln"></ul>
+  <div class="row2">
+    <button id="btnAuftragNein" class="btn" title="Zurück zur Karte, ohne zu spielen.">Zurück</button>
+    <button id="btnAuftragJa" class="btn sun" title="Startet die Schlacht gegen diesen Gegner. Du stellst zuerst deine Schiffe auf.">In See stechen!</button>
   </div>
 </div></div>
 
@@ -329,7 +387,9 @@ safe-buffer/index.js:
    gleichzeitig (doppelt hält besser). Beide Handys halten den ganzen
    Spielstand und schicken ihn sich gegenseitig zu; wer mehr weiß, gewinnt
    beim Zusammenführen. Dadurch übersteht das Spiel auch Verbindungs-
-   abbrüche und Neuladen. Gespeichert wird nichts im Browser.
+   abbrüche und Neuladen. Vom Spiel auf zwei Handys wird nichts im
+   Browser gespeichert. Nur die Sterne der Kapitänsreise (Übung gegen den
+   Computer) stehen im localStorage dieses Geräts.
    ===================================================================== */
 
 const $ = s => document.querySelector(s);
@@ -352,7 +412,7 @@ const params = new URLSearchParams(location.search);
 let BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
 if (params.get('broker')) BROKERS = params.get('broker').split(',');
 const TOPIC_BASE = 'pippomirco-spiele/schiffe/v1/';
-const APP_VERSION = '2026-12-26-1108';
+const APP_VERSION = '2026-12-28-1804';
 
 const rid = n => { let s = ''; for (let i = 0; i < n; i++) s += 'abcdefghijkmnpqrstuvwxyz23456789'[Math.random() * 32 | 0]; return s; };
 const myId = rid(10);
@@ -369,6 +429,7 @@ function inBounds(s) { const L = shipLen(s); return s.x >= 0 && s.y >= 0 && (s.v
 function validPlace(fleet, s, ignore) {
   if (!inBounds(s)) return false;
   const cs = shipCells(s);
+  if (G.sperr && cs.some(([x, y]) => G.sperr.has(x + ',' + y))) return false; // Land, nur in der Kapitänsreise
   for (let j = 0; j < fleet.length; j++) {
     if (j === ignore || !fleet[j]) continue;
     for (const [dx, dy] of shipCells(fleet[j])) for (const [cx, cy] of cs)
@@ -406,7 +467,7 @@ function analyze(st) {
   if (!ph || !pg || !ph.fleet || !pg.fleet) return res;
   const hitCells = { h: new Set(), g: new Set() };
   const total = TYPES.reduce((a, t) => a + t.len, 0);
-  for (const [by, x, y] of st.shots) {
+  for (const [by, x, y, weiter] of st.shots) {
     if (res.winner) break;
     const tgt = other(by), key = x + ',' + y;
     if (res.grid[tgt].has(key)) continue;
@@ -414,8 +475,9 @@ function analyze(st) {
     res.grid[tgt].set(key, hit ? 'hit' : 'miss');
     res.shots[by]++;
     if (hit) { res.hits[by]++; hitCells[tgt].add(key); if (hitCells[tgt].size >= total) res.winner = by; }
-    res.turn = (hit && st.again) ? by : tgt;
+    res.turn = (hit && st.again) || (st.reise && weiter) ? by : tgt;
   }
+  if (st.reise && st.reise.muni && !res.winner && salven(st, 'h') >= st.reise.muni) res.winner = 'g'; // Munition leer, nur in der Kapitänsreise
   for (const r of ['h', 'g']) {
     res.sunk[r] = st.p[r].fleet.map(s => shipCells(s).every(([x, y]) => hitCells[r].has(x + ',' + y)));
     res.sunkCount[r] = res.sunk[r].filter(Boolean).length;
@@ -539,6 +601,55 @@ const SND = {
 };
 const vib = p => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
 
+/* ---------------- Bausteine für Wasser, Feuer und Rauch ----------------
+   Einmal gemalt und dann nur noch als Bild aufgesetzt, das bleibt auch am Handy flüssig. */
+const RUHIG = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const MEERE = {
+  std: { own: ['#2cc4ea', '#0b6fb0'], enemy: ['#1b86d2', '#0a3a86'], licht: .3, land: ['#f3dda4', '#cfa968'] },
+  bucht: { own: ['#4fdcdc', '#1190b4'], enemy: ['#2bb4d6', '#0c5f9c'], licht: .36, land: ['#f7e2a8', '#d9b26a'] },
+  nebel: { own: ['#7fb2c4', '#3d6f8c'], enemy: ['#5f93ac', '#27506f'], licht: .16, land: ['#9aa79a', '#66756b'] },
+  piraten: { own: ['#3fc7b4', '#10707e'], enemy: ['#8a5fc4', '#33226e'], licht: .26, land: ['#e8b878', '#a8703c'] },
+  eis: { own: ['#8fd8f2', '#2f86bd'], enemy: ['#4f8fd0', '#163a78'], licht: .3, land: ['#ffffff', '#b9dcf0'] },
+};
+const BILD = {};
+function neuCv(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h || w; return c; }
+/* Lichtnetz auf dem Wasser, nahtlos kachelbar */
+function lichtnetz() {
+  if (BILD.netz) return BILD.netz;
+  const n = 160, cv = neuCv(n), x = cv.getContext('2d'), im = x.createImageData(n, n), T = Math.PI * 2;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const px = i / n * T - 250, py = j / n * T - 250; let ix = px, iy = py, c = 1;
+    for (let k = 0; k < 5; k++) { const t = 23 * (1 - 3.5 / (k + 1)); const nx = px + Math.cos(t - ix) + Math.sin(t + iy), ny = py + Math.sin(t - iy) + Math.cos(t + ix); ix = nx; iy = ny; c += 1 / Math.hypot(px / (Math.sin(ix + t) / .005), py / (Math.cos(iy + t) / .005)); }
+    c = 1.17 - Math.pow(c / 5, 1.4); const v = Math.min(1, Math.pow(Math.abs(c), 8)), o = (j * n + i) * 4;
+    im.data[o] = 225; im.data[o + 1] = 250; im.data[o + 2] = 255; im.data[o + 3] = v * 255;
+  }
+  x.putImageData(im, 0, 0); return BILD.netz = cv;
+}
+function tupfer(name, stops) { if (BILD[name]) return BILD[name]; const cv = neuCv(64), x = cv.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); stops.forEach(([p, c]) => g.addColorStop(p, c)); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return BILD[name] = cv; }
+const TUPF = {
+  glut: () => tupfer('glut', [[0, 'rgba(255,255,225,1)'], [.25, 'rgba(255,215,90,.95)'], [.55, 'rgba(255,120,25,.55)'], [1, 'rgba(255,60,10,0)']]),
+  rauch: () => tupfer('rauch', [[0, 'rgba(62,62,74,.85)'], [.5, 'rgba(70,70,84,.5)'], [1, 'rgba(80,80,95,0)']]),
+  hell: () => tupfer('hell', [[0, 'rgba(188,194,208,.7)'], [.5, 'rgba(178,186,202,.35)'], [1, 'rgba(170,180,200,0)']]),
+  gischt: () => tupfer('gischt', [[0, 'rgba(255,255,255,.95)'], [.5, 'rgba(225,246,255,.6)'], [1, 'rgba(200,235,255,0)']]),
+  nebel: () => tupfer('nebel', [[0, 'rgba(232,240,246,.9)'], [.55, 'rgba(226,236,244,.5)'], [1, 'rgba(220,232,242,0)']]),
+};
+const stempel = (ctx, b, x, y, r, a) => { if (a != null) ctx.globalAlpha = a; ctx.drawImage(b, x - r, y - r, r * 2, r * 2); };
+/* Land und Klippen: gesperrte Felder der Kapitänsreise */
+function malLand(b, c, G, pal) {
+  const key = [...b.sperr].join(';') + '|' + Math.round(c * b.dpr) + pal.land[0];
+  if (b._landKey === key) return b._land;
+  const cv = neuCv(Math.ceil(G * b.dpr)), x = cv.getContext('2d'); x.scale(b.dpr, b.dpr); const S = b.sperr, hat = (i, j) => i < 0 || j < 0 || i >= N || j >= N || S.has(i + ',' + j);
+  const form = r => { x.beginPath(); for (const k of S) { const [i, j] = k.split(',').map(Number); x.moveTo((i + .5) * c + r, (j + .5) * c); x.arc((i + .5) * c, (j + .5) * c, r, 0, 7); if (hat(i + 1, j)) x.rect((i + .5) * c, (j + .5) * c - r, c, 2 * r); if (hat(i, j + 1)) x.rect((i + .5) * c - r, (j + .5) * c, 2 * r, c); if (hat(i + 1, j) && hat(i, j + 1) && hat(i + 1, j + 1)) x.rect((i + .5) * c, (j + .5) * c, c, c); if (hat(i - 1, j)) x.rect((i - .5) * c, (j + .5) * c - r, c, 2 * r); if (hat(i, j - 1)) x.rect((i + .5) * c - r, (j - .5) * c, 2 * r, c); } };
+  x.fillStyle = 'rgba(255,255,255,.35)'; form(c * .54); x.fill(); x.fillStyle = pal.land[1]; form(c * .47); x.fill(); x.save(); x.translate(0, -c * .05); x.fillStyle = pal.land[0]; form(c * .4); x.fill(); x.restore();
+  const eis = pal === MEERE.eis, nebel = pal === MEERE.nebel;
+  for (const k of S) { const [i, j] = k.split(',').map(Number), h = hash2(i * 3 + 1, j * 5 + 2), X = (i + .5) * c, Y = (j + .5) * c;
+    if (h < .38) { if (eis) { x.fillStyle = '#7fb8dc'; x.beginPath(); x.moveTo(X - c * .3, Y + c * .2); x.lineTo(X, Y - c * .34); x.lineTo(X + c * .3, Y + c * .2); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(X - c * .3, Y + c * .2); x.lineTo(X, Y - c * .34); x.lineTo(X + c * .03, Y + c * .2); x.fill(); }
+      else if (nebel) { for (const [a, d, r] of [[-.12, .05, .2], [.14, -.02, .15]]) { x.fillStyle = '#4c5a55'; x.beginPath(); x.arc(X + a * c, Y + d * c, r * c, 0, 7); x.fill(); x.fillStyle = '#7f8f88'; x.beginPath(); x.arc(X + (a - .03) * c, Y + (d - .05) * c, r * c * .7, 0, 7); x.fill(); } }
+      else { x.fillStyle = 'rgba(80,50,20,.25)'; x.beginPath(); x.ellipse(X + c * .1, Y + c * .12, c * .3, c * .14, 0, 0, 7); x.fill(); for (let q = 0; q < 7; q++) { const a = q * .9 + h * 9; x.fillStyle = q % 2 ? '#2f9e4f' : '#4cc263'; x.beginPath(); x.ellipse(X + Math.cos(a) * c * .17, Y + Math.sin(a) * c * .17 - c * .05, c * .2, c * .075, a, 0, 7); x.fill(); } x.fillStyle = '#7a4a22'; x.beginPath(); x.arc(X, Y - c * .05, c * .06, 0, 7); x.fill(); } }
+    else if (h < .6) { x.fillStyle = eis ? '#d5ecf8' : 'rgba(150,110,60,.4)'; for (let q = 0; q < 3; q++) { x.beginPath(); x.arc(X + (hash2(q, i) - .5) * c * .5, Y + (hash2(j, q) - .5) * c * .5, c * .05, 0, 7); x.fill(); } } }
+  b._landKey = key; return b._land = cv;
+}
+
 /* ---------------- Zeichnen: Schiffe ---------------- */
 function rrect(ctx, x, y, w, h, r) {
   r = Math.min(r, w / 2, h / 2);
@@ -576,13 +687,14 @@ function drawShipH(ctx, k, L, c, o = {}) {
   const sunk = !!o.sunk;
   const hull = sunk ? '#585c68' : (k === 'U' ? '#46597a' : '#93a3b9');
   const deck = sunk ? '#767b86' : (k === 'U' ? '#5d7398' : '#d6deea');
-  const acc = sunk ? '#8a6e5e' : '#ff8a3d';
+  const acc = sunk ? '#8a6e5e' : (o.akzent || '#ff8a3d');
   const tur = sunk ? '#6b707b' : '#b7c3d3';
   ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   if (o.alpha != null) ctx.globalAlpha = o.alpha;
   // Schatten im Wasser
   ctx.save(); ctx.translate(c * 0.05, c * 0.09); hullPath(ctx, k, w, h, p); ctx.fillStyle = 'rgba(0,18,50,.32)'; ctx.fill(); ctx.restore();
-  hullPath(ctx, k, w, h, p); ctx.fillStyle = hull; ctx.fill();
+  const vl = ctx.createLinearGradient(0, p, 0, h - p); vl.addColorStop(0, sunk ? '#7b808c' : (k === 'U' ? '#7e95bd' : '#dfe7f1')); vl.addColorStop(.3, hull); vl.addColorStop(1, sunk ? '#3f424c' : (k === 'U' ? '#2a3a56' : '#66768e'));
+  hullPath(ctx, k, w, h, p); ctx.fillStyle = vl; ctx.fill();
   // Deck
   ctx.save(); hullPath(ctx, k, w, h, p); ctx.clip();
   if (k !== 'U') {
@@ -590,6 +702,11 @@ function drawShipH(ctx, k, L, c, o = {}) {
     hullPath(ctx, k, w, h, p); ctx.fillStyle = k === 'T' ? (sunk ? '#5f636e' : '#6c7a8f') : deck; ctx.fill(); ctx.restore();
   } else {
     ctx.fillStyle = deck; ctx.fillRect(0, h * 0.42, w, h * 0.16);
+  }
+  if (!sunk) { // Farbstreifen am Heck, Planken und Glanz
+    ctx.fillStyle = acc; ctx.fillRect(p, 0, c * .13, h);
+    if (k !== 'U') { ctx.strokeStyle = 'rgba(27,33,64,.16)'; ctx.lineWidth = Math.max(.6, c * .02); ctx.beginPath(); for (let x = c * .3; x < w - c * .5; x += c * .17) { ctx.moveTo(x, h * .2); ctx.lineTo(x, h * .8); } ctx.stroke(); }
+    ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(0, p, w, h * .07);
   }
   ctx.restore();
   hullPath(ctx, k, w, h, p); ctx.lineWidth = lw; ctx.strokeStyle = ink; ctx.stroke();
@@ -655,6 +772,7 @@ class Board {
     this.aim = null; this.editable = false; this.drag = null;
     this.parts = []; this.anims = []; this.shakeT = 0; this.badT = 0; this.badIdx = -1;
     this.mini = false; this.onTap = null; this.onEdit = null;
+    this.meer = 'std'; this.sperr = null; this.sonar = null; this.feld = null; this.nebel = false; this.akzent = null; this.sinkT = {}; this.zoom = null;
     this.cv.addEventListener('pointerdown', e => this.down(e));
     this.cv.addEventListener('pointermove', e => this.move(e));
     this.cv.addEventListener('pointerup', e => this.up(e));
@@ -730,125 +848,127 @@ class Board {
     this.anims.push({ type: 'shell', x, y, t0: performance.now(), dur: 700, fromTop, onImpact });
   }
   splash(x, y) {
-    const [cx, cy] = this.center(x, y), c = this.geo.c;
-    this.anims.push({ type: 'ring', x: cx, y: cy, t0: performance.now(), dur: 800, r: c * 0.8, col: '255,255,255' });
-    for (let i = 0; i < 22; i++) {
+    const [cx, cy] = this.center(x, y), c = this.geo.c, t = performance.now();
+    this.anims.push({ type: 'ring', x: cx, y: cy, t0: t, dur: 1000, r: c * 1.15, col: '255,255,255' }, { type: 'saeule', x: cx, y: cy, t0: t, dur: 720 });
+    for (let i = 0; i < 24; i++) {
       const a = Math.random() * Math.PI * 2, sp = c * (0.6 + Math.random() * 1.6);
-      this.parts.push({ x: cx, y: cy, vx: Math.cos(a) * sp * 0.6, vy: Math.sin(a) * sp * 0.35, z: 0, vz: c * (2.2 + Math.random() * 2.5), g: c * 9, life: 0, max: 0.7 + Math.random() * 0.4, r: c * (0.05 + Math.random() * 0.06), col: Math.random() < 0.5 ? '#ffffff' : '#9fdcff', kind: 'drop' });
+      this.parts.push({ x: cx, y: cy, vx: Math.cos(a) * sp * 0.6, vy: Math.sin(a) * sp * 0.35, z: 0, vz: c * (2.6 + Math.random() * 3), g: c * 9, life: 0, max: 0.8 + Math.random() * 0.4, r: c * (0.05 + Math.random() * 0.06), col: Math.random() < 0.5 ? '#ffffff' : '#9fdcff', kind: 'drop' });
     }
   }
   explode(x, y, big) {
-    const [cx, cy] = this.center(x, y), c = this.geo.c, t = performance.now();
-    this.anims.push({ type: 'flash', x: cx, y: cy, t0: t, dur: big ? 520 : 380, r: c * (big ? 2.2 : 1.4) });
-    this.shakeT = t; this.shakeAmp = c * (big ? 0.28 : 0.15);
-    const n = big ? 36 : 24;
-    for (let i = 0; i < n; i++) {
-      const a = Math.random() * Math.PI * 2, sp = c * (1 + Math.random() * (big ? 4 : 2.8));
-      const cols = ['#ffd23f', '#ff8a00', '#ff5a1f', '#fff3a0'];
-      this.parts.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 3.2, life: 0, max: 0.4 + Math.random() * 0.5, r: c * (0.08 + Math.random() * 0.14), col: cols[i % 4], kind: 'fire' });
+    const [cx, cy] = this.center(x, y), c = this.geo.c, t = performance.now(), rnd = Math.random;
+    this.anims.push({ type: 'flash', x: cx, y: cy, t0: t, dur: big ? 560 : 420, r: c * (big ? 3 : 2) }, { type: 'ring', x: cx, y: cy, t0: t, dur: 520, r: c * (big ? 2.4 : 1.6), col: '255,236,180' });
+    if (!RUHIG) { this.shakeT = t; this.shakeAmp = c * (big ? 0.3 : 0.17); }
+    for (let i = 0; i < (big ? 26 : 18); i++) {
+      const a = rnd() * 6.283, sp = c * (0.8 + rnd() * (big ? 4.4 : 3));
+      this.parts.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 3.4, life: 0, max: 0.4 + rnd() * 0.55, r: c * (0.2 + rnd() * 0.32), kind: 'glut' });
     }
-    for (let i = 0; i < (big ? 12 : 7); i++) {
-      const a = Math.random() * Math.PI * 2, sp = c * (0.4 + Math.random() * 1.2);
-      this.parts.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - c * 0.5, drag: 1.5, life: 0, max: 1 + Math.random() * 0.9, r: c * (0.18 + Math.random() * 0.2), grow: c * 0.6, col: '60,60,70', kind: 'smoke' });
+    for (let i = 0; i < (big ? 11 : 6); i++) {
+      const a = rnd() * 6.283, sp = c * (0.4 + rnd() * 1.1);
+      this.parts.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - c * 0.6, drag: 1.4, life: 0, max: 1.1 + rnd() * 1, r: c * (0.3 + rnd() * 0.25), grow: c * 0.9, kind: 'rauch', a0: .8 });
     }
-    for (let i = 0; i < (big ? 10 : 5); i++) {
-      const a = Math.random() * Math.PI * 2, sp = c * (1.5 + Math.random() * 2);
-      this.parts.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, z: 0, vz: c * (2 + Math.random() * 3), g: c * 10, life: 0, max: 0.8, r: c * 0.06, col: '#2a2a33', kind: 'drop' });
+    for (let i = 0; i < (big ? 9 : 6); i++) { // Trümmer mit Drall, sie platschen beim Aufkommen
+      const a = rnd() * 6.283, sp = c * (1.2 + rnd() * 2);
+      this.parts.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, z: 0, vz: c * (2.4 + rnd() * 3), g: c * 9, life: 0, max: 1.4, r: c * (0.07 + rnd() * .06), col: ['#2a2a33', '#7d8798', '#ff8a3d'][i % 3], kind: 'stueck', dr: (rnd() - .5) * 20 });
     }
   }
+  /* Torpedo läuft Feld für Feld, bei jedem Feld wird schritt(i) gerufen */
+  torpedo(zellen, senk, schritt, fertig) { const [a] = zellen, z = zellen[zellen.length - 1]; this.anims.push({ type: 'torpedo', a: this.center(...a), z: this.center(...z), zellen, senk, i: 0, schritt, onImpact: fertig, t0: performance.now(), dur: 250 + zellen.length * 130 }); }
+  untergang(idx) { this.sinkT[idx] = performance.now(); const s = this.fleet && this.fleet[idx]; if (s && !this.mini && !RUHIG) { const z = shipCells(s), p = this.center((z[0][0] + z[z.length - 1][0]) / 2, (z[0][1] + z[z.length - 1][1]) / 2); this.zoom = { x: p[0], y: p[1], t0: performance.now(), dur: 1700 }; } }
 
   /* --- Zeichnen --- */
   draw(now, dt) {
     if (!this.size) return;
-    const ctx = this.ctx, S = this.size, { m, c, ox, oy } = this.geo, G = c * N, t = now / 1000;
+    const ctx = this.ctx, S = this.size, { m, c, ox, oy } = this.geo, G = c * N, t = now / 1000, pal = MEERE[this.meer] || MEERE.std;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, S, S);
     let sx = 0, sy = 0;
-    if (this.shakeT && now - this.shakeT < 300) { const k = 1 - (now - this.shakeT) / 300; sx = (Math.random() - 0.5) * 2 * this.shakeAmp * k; sy = (Math.random() - 0.5) * 2 * this.shakeAmp * k; }
+    if (this.shakeT && now - this.shakeT < 340) { const k = Math.min(1, 1 - (now - this.shakeT) / 340); sx = (Math.random() - 0.5) * 2 * this.shakeAmp * k; sy = (Math.random() - 0.5) * 2 * this.shakeAmp * k; }
     ctx.translate(sx, sy);
     // Beschriftung
     if (!this.mini) {
       ctx.fillStyle = '#e6f0ff'; ctx.font = `600 ${Math.round(c * 0.42)}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      for (let i = 0; i < N; i++) { ctx.fillText(LETTERS[i], ox + (i + 0.5) * c, m * 0.5); ctx.fillText(String(i + 1), m * 0.47, oy + (i + 0.5) * c); }
+      for (let i = 0; i < N; i++) { const z = this.aim; ctx.fillStyle = z && z.x === i ? '#ffd23f' : '#e6f0ff'; ctx.fillText(LETTERS[i], ox + (i + 0.5) * c, m * 0.5); ctx.fillStyle = z && z.y === i ? '#ffd23f' : '#e6f0ff'; ctx.fillText(String(i + 1), m * 0.47, oy + (i + 0.5) * c); }
     }
     // Meer
     ctx.save(); rrect(ctx, ox, oy, G, G, c * 0.35); ctx.clip();
-    const gr = ctx.createLinearGradient(0, oy, 0, oy + G);
-    if (this.kind === 'enemy') { gr.addColorStop(0, '#1580cf'); gr.addColorStop(1, '#0a3d8a'); }
-    else { gr.addColorStop(0, '#22b6e6'); gr.addColorStop(1, '#0c6aa8'); }
-    ctx.fillStyle = gr; ctx.fillRect(ox, oy, G, G);
-    // Lichtflecken
-    for (let i = 0; i < 6; i++) {
-      const px = ox + ((hash2(i, 1) * G + t * c * (0.25 + hash2(i, 2) * 0.3)) % G), py = oy + hash2(i, 3) * G;
-      const rg = ctx.createRadialGradient(px, py, 0, px, py, c * 2.2); rg.addColorStop(0, 'rgba(255,255,255,.10)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = rg; ctx.fillRect(px - c * 2.2, py - c * 2.2, c * 4.4, c * 4.4);
-    }
-    // Wellen
-    ctx.strokeStyle = 'rgba(255,255,255,.13)'; ctx.lineWidth = Math.max(1, c * 0.05); ctx.lineCap = 'round';
-    const rows = this.mini ? 8 : 14;
-    for (let j = 0; j < rows; j++) {
-      const yy = oy + (j + 0.5) * G / rows;
-      ctx.beginPath();
-      for (let i = 0; i <= 3; i++) {
-        const seg0 = ((hash2(j, i) * G + t * c * 0.5 * (j % 2 ? 1 : -1)) % G + G) % G;
-        const x0 = ox + seg0, len = c * (1.2 + hash2(i, j) * 1.5);
-        ctx.moveTo(x0, yy);
-        for (let q = 1; q <= 6; q++) { const xq = x0 + len * q / 6; ctx.lineTo(xq, yy + Math.sin(q / 6 * Math.PI * 2 + t * 2 + j) * c * 0.08); }
-      }
-      ctx.stroke();
-    }
+    // Kamera: beim Untergang kurz heran
+    if (this.zoom) { const p = Math.max(0, (now - this.zoom.t0) / this.zoom.dur); if (p >= 1) this.zoom = null; else { const k = 1 + .42 * Math.pow(Math.sin(Math.PI * Math.min(1, p * 1.02)), 1.4); ctx.translate(this.zoom.x, this.zoom.y); ctx.scale(k, k); ctx.translate(-this.zoom.x, -this.zoom.y); } }
+    const [f1, f2] = pal[this.kind === 'enemy' ? 'enemy' : 'own'], gr = ctx.createRadialGradient(ox + G * .35, oy + G * .25, 0, ox + G * .5, oy + G * .5, G * .85);
+    gr.addColorStop(0, f1); gr.addColorStop(1, f2); ctx.fillStyle = gr; ctx.fillRect(ox, oy, G, G);
+    // Lichtnetz in zwei Lagen, die gegeneinander treiben
+    const netz = lichtnetz(), k1 = G * .62, zt = RUHIG ? 0 : t;
+    ctx.globalCompositeOperation = 'lighter';
+    for (const [gz, vx, vy, al] of (this.mini ? [[k1 * 1.2, .02, .012, pal.licht]] : [[k1, .022, .013, pal.licht], [k1 * 1.55, -.014, .018, pal.licht * .75]])) { const x0 = ((zt * vx * G) % gz + gz) % gz - gz, y0 = ((zt * vy * G) % gz + gz) % gz - gz; ctx.globalAlpha = al; for (let i = x0; i < G; i += gz) for (let j = y0; j < G; j += gz) ctx.drawImage(netz, ox + i, oy + j, gz + 1, gz + 1); }
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    // Wellenkämme
+    ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.lineWidth = Math.max(1, c * 0.045); ctx.lineCap = 'round';
+    const rows = this.mini ? 6 : 11; ctx.beginPath();
+    for (let j = 0; j < rows; j++) { const yy = oy + (j + 0.5) * G / rows; for (let i = 0; i < 2; i++) { const x0 = ox + ((hash2(j, i) * G + zt * c * 0.4 * (j % 2 ? 1 : -1)) % G + G) % G, len = c * (0.7 + hash2(i, j) * 0.9); ctx.moveTo(x0, yy); for (let q = 1; q <= 6; q++) ctx.lineTo(x0 + len * q / 6, yy + Math.sin(q / 6 * Math.PI * 2 + zt * 2 + j) * c * 0.07); } }
+    ctx.stroke();
     // Gitter
-    ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(255,255,255,.26)'; ctx.lineWidth = 1;
     ctx.beginPath();
     for (let i = 1; i < N; i++) { const p = Math.round(ox + i * c) + 0.5; ctx.moveTo(p, oy); ctx.lineTo(p, oy + G); const q = Math.round(oy + i * c) + 0.5; ctx.moveTo(ox, q); ctx.lineTo(ox + G, q); }
     ctx.stroke();
-    // Schiffe (leicht schaukelnd)
+    if (this.sperr && this.sperr.size) ctx.drawImage(malLand(this, c, G, pal), ox, oy, G, G);
+    // Schiffe (leicht schaukelnd), Wracks liegen unter Wasser
     if (this.fleet) {
       this.fleet.forEach((s, i) => {
-        const sunk = this.sunk[i];
+        const zellen = shipCells(s), sunk = this.sunk[i] && !zellen.some(([x, y]) => this.hidden.has(x + ',' + y));
         if (!this.showAll && !sunk) return;
         if (this.drag && this.drag.idx === i && this.drag.moved) { drawShipAt(ctx, s, ox, oy, c, { alpha: 0.35 }); return; }
-        const bob = sunk ? 0 : Math.sin(t * 1.6 + i * 1.3) * c * 0.03;
-        let bx = ox, by = oy + bob;
-        if (i === this.badIdx && now - this.badT < 350) bx += Math.sin((now - this.badT) / 25) * c * 0.15;
-        drawShipAt(ctx, s, bx, by, c, { sunk, bad: i === this.badIdx && now - this.badT < 350 });
+        const bad = i === this.badIdx && now - this.badT < 350;
+        let bx = ox, by = oy + (sunk || RUHIG ? 0 : Math.sin(t * 1.6 + i * 1.3) * c * 0.03);
+        if (bad) bx += Math.sin((now - this.badT) / 25) * c * 0.15;
+        if (!sunk) { // weiche Bugwelle rund um den Rumpf
+          ctx.save(); ctx.globalAlpha = .3 + (RUHIG ? 0 : Math.sin(t * 2 + i) * .1); ctx.strokeStyle = '#fff'; ctx.lineWidth = c * .09; const [a, z] = [zellen[0], zellen[zellen.length - 1]]; rrect(ctx, ox + a[0] * c + c * .02, oy + a[1] * c + c * .02, (z[0] - a[0] + 1) * c - c * .04, (z[1] - a[1] + 1) * c - c * .04, c * .46); ctx.stroke(); ctx.restore();
+          drawShipAt(ctx, s, bx, by, c, { bad, akzent: this.akzent }); return; }
+        const seit = this.sinkT[i] ? (now - this.sinkT[i]) / 1500 : 1, q = clamp(seit, 0, 1);
+        ctx.save(); if (q < 1) { const [mx, my] = this.center((zellen[0][0] + zellen[zellen.length - 1][0]) / 2, (zellen[0][1] + zellen[zellen.length - 1][1]) / 2); ctx.translate(mx, my); ctx.rotate(Math.sin(q * Math.PI) * .13); const k = 1 - q * .06; ctx.scale(k, k); ctx.translate(-mx, -my); }
+        drawShipAt(ctx, s, bx, by, c, { sunk: true, alpha: 1 - q * .28 }); ctx.restore();
+        ctx.save(); ctx.globalAlpha = q * .3; ctx.fillStyle = f2; for (const [x, y] of zellen) ctx.fillRect(ox + x * c, oy + y * c, c, c); ctx.restore();
+        if (!this.mini && !RUHIG && Math.random() < dt * (q < 1 ? 26 : 1.1)) { const z = zellen[Math.random() * zellen.length | 0], [px, py] = this.center(z[0], z[1]); this.parts.push({ x: px + (Math.random() - .5) * c * .7, y: py + (Math.random() - .5) * c * .5, vx: 0, vy: -c * .25, life: 0, max: .8, r: c * (.05 + Math.random() * .08), kind: 'blase' }); }
       });
     }
+    // Vorschau der Sonderwaffen und Sonar-Zahlen (nur Kapitänsreise)
+    if (this.sonar) for (const q of this.sonar) { const x0 = ox + Math.max(0, q.x - 1) * c, y0 = oy + Math.max(0, q.y - 1) * c, x1 = ox + Math.min(N, q.x + 2) * c, y1 = oy + Math.min(N, q.y + 2) * c; ctx.save(); ctx.strokeStyle = '#ffd23f'; ctx.setLineDash([c * .2, c * .14]); ctx.lineWidth = Math.max(1.5, c * .07); ctx.fillStyle = 'rgba(255,210,63,.16)'; rrect(ctx, x0 + 1, y0 + 1, x1 - x0 - 2, y1 - y0 - 2, c * .2); ctx.fill(); ctx.stroke(); ctx.setLineDash([]); if (!this.mini) { ctx.beginPath(); ctx.arc(x0 + c * .3, y0 + c * .3, c * .27, 0, 7); ctx.fillStyle = '#ffd23f'; ctx.fill(); ctx.fillStyle = '#1b2140'; ctx.font = `700 ${Math.round(c * .4)}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(q.n, x0 + c * .3, y0 + c * .32); } ctx.restore(); }
+    if (this.feld) { ctx.save(); ctx.fillStyle = `rgba(255,210,63,${.3 + (RUHIG ? 0 : Math.sin(t * 6) * .1)})`; for (const [x, y] of this.feld) { rrect(ctx, ox + x * c + 2, oy + y * c + 2, c - 4, c - 4, c * .18); ctx.fill(); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = Math.max(1.5, c * .06); ctx.stroke(); } ctx.restore(); }
     // Treffer und Fehlschüsse
     for (const [key, v] of this.marks) {
       if (this.hidden.has(key)) continue;
       const [x, y] = key.split(',').map(Number), [cx, cy] = this.center(x, y);
       if (v === 'miss') {
-        const ph = (t * 0.45 + hash2(x, y)) % 1;
-        if (!this.mini) { ctx.beginPath(); ctx.arc(cx, cy, c * (0.2 + ph * 0.32), 0, Math.PI * 2); ctx.strokeStyle = `rgba(255,255,255,${(1 - ph) * 0.45})`; ctx.lineWidth = Math.max(1, c * 0.04); ctx.stroke(); }
+        const ph = RUHIG ? .4 : (t * 0.45 + hash2(x, y)) % 1;
+        if (!this.mini) { ctx.beginPath(); ctx.arc(cx, cy, c * (0.2 + ph * 0.3), 0, Math.PI * 2); ctx.strokeStyle = `rgba(255,255,255,${(1 - ph) * 0.45})`; ctx.lineWidth = Math.max(1, c * 0.04); ctx.stroke(); }
         ctx.beginPath(); ctx.arc(cx, cy, c * 0.16, 0, Math.PI * 2); ctx.fillStyle = '#eaf7ff'; ctx.fill();
         ctx.lineWidth = Math.max(1, c * 0.05); ctx.strokeStyle = '#1b2140'; ctx.stroke();
         ctx.beginPath(); ctx.arc(cx, cy, c * 0.06, 0, Math.PI * 2); ctx.fillStyle = '#5bbcf0'; ctx.fill();
       } else {
-        const fl = Math.sin(t * 13 + x * 3 + y) * 0.5 + 0.5;
-        ctx.beginPath(); ctx.arc(cx, cy, c * 0.23, 0, Math.PI * 2); ctx.fillStyle = '#ff4a3d'; ctx.fill();
+        const wrack = this.fleet && this.sunk[fleetAt(this.fleet, x, y)], fl = RUHIG ? .5 : Math.sin(t * 13 + x * 3 + y) * 0.5 + 0.5;
+        if (!this.mini && !wrack) { ctx.globalCompositeOperation = 'lighter'; stempel(ctx, TUPF.glut(), cx, cy, c * (.72 + fl * .1), .55); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
+        ctx.beginPath(); ctx.arc(cx, cy, c * 0.23, 0, Math.PI * 2); ctx.fillStyle = wrack ? '#8d2a26' : '#ff4a3d'; ctx.fill();
         ctx.lineWidth = Math.max(1, c * 0.055); ctx.strokeStyle = '#1b2140'; ctx.stroke();
-        ctx.beginPath(); ctx.arc(cx, cy, c * (0.1 + fl * 0.03), 0, Math.PI * 2); ctx.fillStyle = '#ffd23f'; ctx.fill();
-        if (!this.mini) { // Flammen
-          for (let f = 0; f < 3; f++) {
-            const fx = cx + (f - 1) * c * 0.12, fh = c * (0.32 + Math.sin(t * 11 + f * 2 + x) * 0.08 + (f === 1 ? 0.12 : 0));
-            ctx.beginPath(); ctx.moveTo(fx - c * 0.09, cy - c * 0.05);
-            ctx.quadraticCurveTo(fx - c * 0.1, cy - fh * 0.6, fx + Math.sin(t * 9 + f) * c * 0.05, cy - fh);
-            ctx.quadraticCurveTo(fx + c * 0.1, cy - fh * 0.6, fx + c * 0.09, cy - c * 0.05); ctx.closePath();
-            ctx.fillStyle = f === 1 ? 'rgba(255,210,63,.95)' : 'rgba(255,120,30,.9)'; ctx.fill();
+        ctx.lineWidth = Math.max(1.2, c * .075); ctx.strokeStyle = '#fff'; ctx.beginPath(); const d = c * .1; ctx.moveTo(cx - d, cy - d); ctx.lineTo(cx + d, cy + d); ctx.moveTo(cx + d, cy - d); ctx.lineTo(cx - d, cy + d); ctx.stroke();
+        if (!this.mini && !wrack) { // Flammen
+          for (const [w, h, col] of [[.2, .62, 'rgba(255,96,24,.9)'], [.14, .46, 'rgba(255,170,40,.95)'], [.07, .28, 'rgba(255,246,190,1)']]) {
+            const fh = c * h * (.85 + fl * .3), sw = RUHIG ? 0 : Math.sin(t * 9 + x * 2 + y) * c * .07, by = cy - c * .08;
+            ctx.beginPath(); ctx.moveTo(cx - c * w, by); ctx.quadraticCurveTo(cx - c * w * 1.1, by - fh * .5, cx + sw, by - fh); ctx.quadraticCurveTo(cx + c * w * 1.1, by - fh * .5, cx + c * w, by); ctx.quadraticCurveTo(cx, by + c * .12, cx - c * w, by); ctx.fillStyle = col; ctx.fill();
           }
-          if (Math.random() < dt * 1.6) this.parts.push({ x: cx + (Math.random() - 0.5) * c * 0.2, y: cy - c * 0.3, vx: c * 0.15, vy: -c * 0.7, drag: 0.3, life: 0, max: 1.3, r: c * 0.09, grow: c * 0.3, col: '110,115,130', kind: 'smoke', a0: 0.35 });
+          if (!RUHIG && Math.random() < dt * 2.4) this.parts.push({ x: cx + (Math.random() - 0.5) * c * 0.2, y: cy - c * 0.5, vx: c * 0.22, vy: -c * 0.75, drag: 0.3, life: 0, max: 1.7, r: c * 0.17, grow: c * 0.5, kind: 'rauch', a0: 0.5 });
         }
       }
     }
+    // Nebelbank (Kapitänsreise)
+    if (this.nebel) { const nb = TUPF.nebel(); for (let i = 0; i < 13; i++) { const px = ox + ((hash2(i, 7) * G * 1.4 + zt * c * (.12 + hash2(i, 3) * .16)) % (G * 1.4)) - G * .2, py = oy + hash2(i, 11) * G; stempel(ctx, nb, px, py, c * (1.7 + hash2(i, 5) * 1.5), .34); } ctx.globalAlpha = 1; }
+    // Rand dunkler, das gibt Tiefe
+    if (!this.mini) { const v = ctx.createRadialGradient(ox + G / 2, oy + G / 2, G * .42, ox + G / 2, oy + G / 2, G * .76); v.addColorStop(0, 'rgba(0,16,50,0)'); v.addColorStop(1, 'rgba(0,16,50,.34)'); ctx.fillStyle = v; ctx.fillRect(ox, oy, G, G); }
     ctx.restore();
     // Zielkreuz
     if (this.aim) {
-      const [cx, cy] = this.center(this.aim.x, this.aim.y), pu = 1 + Math.sin(t * 7) * 0.08, r = c * 0.48 * pu;
-      ctx.save(); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = Math.max(2, c * 0.08); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 4;
-      ctx.beginPath(); ctx.arc(cx, cy, r * 0.62, 0, Math.PI * 2); ctx.stroke();
-      for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.beginPath(); ctx.moveTo(cx + ax * r * 0.3, cy + ay * r * 0.3); ctx.lineTo(cx + ax * r * 1.05, cy + ay * r * 1.05); ctx.stroke(); }
-      ctx.strokeStyle = '#ff4a3d'; ctx.lineWidth = Math.max(1.5, c * 0.05); ctx.strokeRect(ox + this.aim.x * c + 2, oy + this.aim.y * c + 2, c - 4, c - 4);
+      const [cx, cy] = this.center(this.aim.x, this.aim.y), pu = RUHIG ? 1 : 1 + Math.sin(t * 7) * 0.08, r = c * 0.48 * pu;
+      ctx.save(); ctx.fillStyle = 'rgba(255,210,63,.13)'; ctx.fillRect(ox, oy + this.aim.y * c, G, c); ctx.fillRect(ox + this.aim.x * c, oy, c, G);
+      ctx.lineCap = 'round'; for (const [col, w] of [['rgba(10,16,40,.65)', .17], ['#ffd23f', .085]]) { ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, c * w); ctx.beginPath(); ctx.arc(cx, cy, r * 0.62, 0, Math.PI * 2); for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(cx + ax * r * 0.3, cy + ay * r * 0.3); ctx.lineTo(cx + ax * r * 1.05, cy + ay * r * 1.05); } ctx.stroke(); }
       ctx.restore();
     }
     // Ziehen: Vorschau
@@ -856,12 +976,14 @@ class Board {
       const { s, ok } = this.drag.cur;
       ctx.save(); ctx.fillStyle = ok ? 'rgba(61,220,151,.35)' : 'rgba(255,74,61,.35)';
       for (const [x, y] of shipCells(s)) ctx.fillRect(ox + x * c + 1, oy + y * c + 1, c - 2, c - 2);
+      if (!ok) { ctx.strokeStyle = '#fff'; ctx.lineWidth = c * .08; ctx.beginPath(); for (const [x, y] of shipCells(s)) { ctx.moveTo(ox + (x + .2) * c, oy + (y + .2) * c); ctx.lineTo(ox + (x + .8) * c, oy + (y + .8) * c); } ctx.stroke(); }
       ctx.restore();
-      drawShipAt(ctx, s, ox, oy - c * 0.08, c, { bad: !ok, alpha: 0.95 });
+      drawShipAt(ctx, s, ox, oy - c * 0.08, c, { bad: !ok, alpha: 0.95, akzent: this.akzent });
     }
     // Animationen
     this.anims = this.anims.filter(a => {
-      const p = (now - a.t0) / a.dur;
+      const p = Math.max(0, (now - a.t0) / a.dur); // der Bildzeitstempel kann knapp vor dem Start liegen
+      if (a.type === 'torpedo') { const n = Math.min(a.zellen.length, Math.floor(clamp(p, 0, 1) * a.zellen.length + (p >= 1 ? 1 : 0))); while (a.i < n) a.schritt(a.i++); }
       if (p >= 1) { if (a.onImpact) { const f = a.onImpact; a.onImpact = null; f(); } return false; }
       if (a.type === 'shell') {
         const [tx, ty] = this.center(a.x, a.y);
@@ -871,42 +993,46 @@ class Board {
         ctx.beginPath(); ctx.arc(tx, ty, c * (0.9 - 0.5 * e), 0, Math.PI * 2); ctx.strokeStyle = `rgba(255,74,61,${0.4 + 0.5 * e})`; ctx.lineWidth = Math.max(1.5, c * 0.06); ctx.stroke();
         // Schatten
         ctx.beginPath(); ctx.ellipse(px, pyBase, c * 0.14, c * 0.08, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,10,40,.3)'; ctx.fill();
-        // Granate
-        const sc = 1 + Math.sin(Math.PI * e) * 0.9;
+        // Granate mit Glutschweif
+        const sc = 1 + Math.sin(Math.PI * e) * 0.9; ctx.globalCompositeOperation = 'lighter'; stempel(ctx, TUPF.glut(), px, pyBase - arc, c * .42 * sc, .8); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
         ctx.beginPath(); ctx.arc(px, pyBase - arc, c * 0.13 * sc, 0, Math.PI * 2); ctx.fillStyle = '#2b2f3c'; ctx.fill();
         ctx.lineWidth = Math.max(1, c * 0.04); ctx.strokeStyle = '#ffd23f'; ctx.stroke();
-        if (Math.random() < 0.9) this.parts.push({ x: px, y: pyBase - arc, vx: 0, vy: 0, life: 0, max: 0.45, r: c * 0.07 * sc, grow: c * 0.15, col: '255,200,120', kind: 'smoke', a0: 0.6 });
+        if (Math.random() < 0.9) this.parts.push({ x: px, y: pyBase - arc, vx: 0, vy: 0, life: 0, max: 0.5, r: c * 0.16 * sc, grow: c * 0.25, kind: 'hell', a0: 0.7 });
+      } else if (a.type === 'torpedo') {
+        const x = a.a[0] + (a.z[0] - a.a[0]) * p, y = a.a[1] + (a.z[1] - a.a[1]) * p; ctx.save(); ctx.translate(x, y); if (a.senk) ctx.rotate(Math.PI / 2);
+        ctx.fillStyle = '#39465f'; ctx.strokeStyle = '#1b2140'; ctx.lineWidth = Math.max(1, c * .05); rrect(ctx, -c * .4, -c * .13, c * .8, c * .26, c * .13); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#ff5a4e'; ctx.beginPath(); ctx.arc(c * .27, 0, c * .11, 0, 7); ctx.fill(); ctx.fillStyle = '#ffd23f'; ctx.fillRect(-c * .5, -c * .16, c * .12, c * .32); ctx.restore();
+        for (let i = 0; i < 2; i++) this.parts.push({ x: x - (a.senk ? 0 : c * .5) + (Math.random() - .5) * c * .2, y: y - (a.senk ? c * .5 : 0) + (Math.random() - .5) * c * .2, vx: 0, vy: 0, life: 0, max: .8, r: c * (.06 + Math.random() * .08), kind: 'blase' });
       } else if (a.type === 'ring') {
-        for (const k of [0, 0.25]) { const q = clamp(p - k, 0, 1); if (q <= 0) continue; ctx.beginPath(); ctx.arc(a.x, a.y, a.r * q, 0, Math.PI * 2); ctx.strokeStyle = `rgba(${a.col},${(1 - q) * 0.9})`; ctx.lineWidth = Math.max(1.5, c * 0.07 * (1 - q)); ctx.stroke(); }
+        for (const k of [0, 0.25]) { const q = clamp(p - k, 0, 1); if (q <= 0) continue; ctx.beginPath(); ctx.arc(a.x, a.y, a.r * Math.sqrt(q), 0, Math.PI * 2); ctx.strokeStyle = `rgba(${a.col},${(1 - q) * 0.9})`; ctx.lineWidth = Math.max(1.5, c * 0.1 * (1 - q)); ctx.stroke(); }
+      } else if (a.type === 'saeule') { // Wasserfontäne
+        const h = Math.sin(Math.min(1, p * 1.05) * Math.PI) * c * 1.9; for (let i = 0; i < 6; i++) { const q = i / 5; stempel(ctx, TUPF.gischt(), a.x, a.y - h * q, c * (.34 - q * .14) * (1 + p * .4), (1 - p) * .9); } ctx.globalAlpha = 1;
+      } else if (a.type === 'sonar') {
+        ctx.beginPath(); ctx.arc(a.x, a.y, c * 1.8 * p, 0, 7); ctx.strokeStyle = `rgba(255,210,63,${1 - p})`; ctx.lineWidth = c * .12; ctx.stroke();
       } else if (a.type === 'flash') {
-        const r = a.r * (0.4 + p * 0.8), g = ctx.createRadialGradient(a.x, a.y, 0, a.x, a.y, r);
-        g.addColorStop(0, `rgba(255,255,230,${1 - p})`); g.addColorStop(0.35, `rgba(255,200,60,${(1 - p) * 0.9})`); g.addColorStop(1, 'rgba(255,90,30,0)');
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(a.x, a.y, r, 0, Math.PI * 2); ctx.fill();
+        ctx.globalCompositeOperation = 'lighter'; stempel(ctx, TUPF.glut(), a.x, a.y, a.r * (0.4 + p * 0.7), 1 - p); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
       }
       return true;
     });
     // Partikel
-    const out = [];
+    const out = [], neu = [];
     for (const q of this.parts) {
       q.life += dt; if (q.life >= q.max) continue;
       const k = q.life / q.max;
       if (q.drag) { const d = Math.exp(-q.drag * dt); q.vx *= d; q.vy *= d; }
       q.x += q.vx * dt; q.y += q.vy * dt;
-      if (q.kind === 'drop') {
-        q.vz -= q.g * dt; q.z += q.vz * dt; if (q.z < 0) continue;
-        ctx.beginPath(); ctx.arc(q.x, q.y - q.z, q.r, 0, Math.PI * 2); ctx.fillStyle = q.col; ctx.fill();
-      } else if (q.kind === 'fire') {
-        ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.arc(q.x, q.y, q.r * (1 - k * 0.5), 0, Math.PI * 2); ctx.fillStyle = q.col; ctx.fill(); ctx.globalAlpha = 1;
-      } else {
-        const r = q.r + (q.grow || 0) * k, a = (q.a0 || 0.55) * (1 - k);
-        ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, Math.PI * 2); ctx.fillStyle = `rgba(${q.col},${a})`; ctx.fill();
-      }
+      if (q.kind === 'drop' || q.kind === 'stueck') {
+        q.vz -= q.g * dt; q.z += q.vz * dt; if (q.z < 0) { if (q.kind === 'stueck') neu.push({ x: q.x, y: q.y, vx: 0, vy: 0, life: 0, max: .6, r: c * .16, kind: 'blase' }); continue; }
+        ctx.fillStyle = q.col; if (q.kind === 'drop') { ctx.beginPath(); ctx.arc(q.x, q.y - q.z, q.r, 0, Math.PI * 2); ctx.fill(); }
+        else { ctx.save(); ctx.translate(q.x, q.y - q.z); ctx.rotate(q.life * q.dr); ctx.fillRect(-q.r, -q.r * .6, q.r * 2, q.r * 1.2); ctx.strokeStyle = '#1b2140'; ctx.lineWidth = 1; ctx.strokeRect(-q.r, -q.r * .6, q.r * 2, q.r * 1.2); ctx.restore(); }
+      } else if (q.kind === 'glut') { ctx.globalCompositeOperation = 'lighter'; stempel(ctx, TUPF.glut(), q.x, q.y, q.r * (1 - k * 0.45), 1 - k); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
+      else if (q.kind === 'blase') { ctx.beginPath(); ctx.arc(q.x, q.y, q.r * (.6 + k), 0, 7); ctx.strokeStyle = `rgba(255,255,255,${(1 - k) * .85})`; ctx.lineWidth = Math.max(1, c * .035); ctx.stroke(); }
+      else { stempel(ctx, TUPF[q.kind === 'hell' ? 'hell' : 'rauch'](), q.x, q.y, q.r + (q.grow || 0) * k, (q.a0 || 0.55) * (1 - k)); ctx.globalAlpha = 1; }
       out.push(q);
     }
-    this.parts = out.length > 260 ? out.slice(out.length - 260) : out;
+    out.push(...neu); this.parts = out.length > 260 ? out.slice(out.length - 260) : out;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    // Rahmen
-    rrect(ctx, ox, oy, G, G, c * 0.35); ctx.lineWidth = Math.max(2.5, c * 0.09); ctx.strokeStyle = '#1b2140'; ctx.stroke();
+    // Rahmen: Holz mit heller Kante
+    const rb = Math.max(3, c * 0.15); rrect(ctx, ox, oy, G, G, c * 0.35); ctx.lineWidth = rb; ctx.strokeStyle = '#1b2140'; ctx.stroke(); ctx.lineWidth = rb * .5; ctx.strokeStyle = this.mini ? '#c98d4e' : '#e2a55f'; ctx.stroke();
   }
 }
 
@@ -923,6 +1049,7 @@ const G = {
   helloTimer: null, joinT0: 0, hostWait: null,
   animBusy: 0, queue: [], lastPhase: null, lastTurn: null, overShown: false,
   aiTimer: null, wakeLock: null,
+  reise: null, sperr: null, // nur in der Kapitänsreise gefüllt
 };
 const own = new Board('own'), enemy = new Board('enemy');
 own.onEdit = () => { G.draft = own.fleet; };
@@ -999,13 +1126,13 @@ function stateChanged(prev) {
   const ph = phaseOf(st);
   if (!prev || prev.round !== st.round) {
     // neue Runde
-    G.queue = []; own.anims = []; enemy.anims = []; own.parts = []; enemy.parts = []; own.hidden.clear(); enemy.hidden.clear();
+    G.queue = []; own.anims = []; enemy.anims = []; own.parts = []; enemy.parts = []; own.hidden.clear(); enemy.hidden.clear(); own.sinkT = {}; enemy.sinkT = {};
     G.overShown = false; G.lastTurn = null; hideOv('#ovOver');
     G.draft = (meP() && meP().fleet) ? clone(meP().fleet) : randomFleet();
     if (prev && prev.round !== st.round) { toast('Revanche! Stellt eure Flotten neu auf.'); SND.join(); }
   } else if (prev && st.shots.length > prev.shots.length && phaseOf(prev) !== 'place') {
     const fresh = st.shots.slice(prev.shots.length);
-    if (fresh.length <= 4) for (const s of fresh) G.queue.push(s);
+    if (fresh.length <= 4 || st.reise) for (const s of fresh) G.queue.push(s);
   }
   // Mitspieler dazugekommen
   if (prev && !prev.p.g && st.p.g && G.me === 'h') toast(`${st.p.g.name} ist da!`);
@@ -1027,6 +1154,7 @@ function stateChanged(prev) {
 /* ---------------- Ablauf der Schuss-Animationen ---------------- */
 function runQueue() {
   if (G.animBusy || !G.queue.length) { if (!G.animBusy) settleView(); return; }
+  if (G.reise && G.queue[0][4]) { spielSalve(); return; }
   const [by, x, y] = G.queue.shift();
   const st = G.st, mine = by === G.me, b = mine ? enemy : own, key = x + ',' + y;
   const tgt = other(by), idx = fleetAt(st.p[tgt].fleet, x, y);
@@ -1036,24 +1164,32 @@ function runQueue() {
   G.animBusy = 1;
   SND.fire();
   b.shoot(x, y, !mine, () => {
-    b.hidden.delete(key);
-    if (idx < 0) { b.splash(x, y); SND.splash(); }
-    else {
-      // Ist das Schiff mit diesem Schuss gesunken? Dazu nur die Schüsse bis hier zählen.
-      const sunkNow = isSunkUpTo(st, tgt, idx, x, y);
-      if (sunkNow) {
-        const ship = st.p[tgt].fleet[idx];
-        shipCells(ship).forEach(([cx, cy], i) => setTimeout(() => b.explode(cx, cy, true), i * 90));
-        SND.boom(true); vib(mine ? [80, 60, 140] : [200, 80, 300]);
-        setTimeout(() => bigMsg('Versenkt!', mine ? `${TYPE[ship.k].name} von ${st.p[tgt].name}` : `Dein ${TYPE[ship.k].name}`), 250);
-      } else {
-        b.explode(x, y, false); SND.boom(false); vib(mine ? 60 : [120, 60, 120]);
-      }
-    }
+    einschlag(b, [by, x, y]);
     render();
-    setTimeout(() => { G.animBusy = 0; runQueue(); }, idx >= 0 ? 650 : 450);
+    setTimeout(() => { G.animBusy = 0; runQueue(); }, idx >= 0 ? (b.zoom ? 1500 : 650) : 450);
   });
   void a;
+}
+/* Eine Granate (oder ein Torpedo) kommt an */
+function einschlag(b, [by, x, y], leise) {
+  const st = G.st, mine = by === G.me, tgt = other(by); if (!st || !st.p[tgt]) return;
+  const idx = fleetAt(st.p[tgt].fleet, x, y), key = x + ',' + y;
+  b.hidden.delete(key);
+  if (idx < 0) { b.splash(x, y); if (!leise) SND.splash(); }
+  else {
+    // Ist das Schiff mit diesem Schuss gesunken? Dazu nur die Schüsse bis hier zählen.
+    const sunkNow = isSunkUpTo(st, tgt, idx, x, y);
+    if (sunkNow) {
+      const ship = st.p[tgt].fleet[idx];
+      b.untergang(idx);
+      shipCells(ship).forEach(([cx, cy], i) => setTimeout(() => b.explode(cx, cy, true), i * 90));
+      SND.boom(true); vib(mine ? [80, 60, 140] : [200, 80, 300]);
+      setTimeout(() => bigMsg('Versenkt!', mine ? `${TYPE[ship.k].name} von ${st.p[tgt].name}` : `Dein ${TYPE[ship.k].name}`), 250);
+    } else {
+      b.explode(x, y, false); SND.boom(false); vib(mine ? 60 : [120, 60, 120]);
+    }
+  }
+  if (leise) render();
 }
 function isSunkUpTo(st, tgt, idx, x, y) {
   const ship = st.p[tgt].fleet[idx], hitSet = new Set();
@@ -1084,7 +1220,8 @@ function tapEnemy(cell) {
   const a = analyze(st);
   if (a.turn !== G.me || G.animBusy || G.queue.length) { toast(a.turn !== G.me ? `Warte, ${opP().name} ist dran.` : 'Moment …'); SND.bad(); return; }
   const key = cell.x + ',' + cell.y;
-  if (a.grid[other(G.me)].has(key)) { SND.bad(); toast('Da hast du schon hingeschossen.'); return; }
+  if (G.sperr && G.sperr.has(key)) { SND.bad(); toast('Da ist Land, kein Meer.'); return; }
+  if (a.grid[other(G.me)].has(key) && !(G.reise && G.reise.tool)) { SND.bad(); toast('Da hast du schon hingeschossen.'); return; }
   if (enemy.aim && enemy.aim.x === cell.x && enemy.aim.y === cell.y) { fire(); return; }
   enemy.aim = cell; SND.click(); render();
 }
@@ -1092,6 +1229,7 @@ function fire() {
   const st = G.st, cell = enemy.aim; if (!st || !cell) return;
   const a = analyze(st);
   if (phaseOf(st) !== 'battle' || a.turn !== G.me || G.animBusy || G.queue.length) return;
+  if (G.reise && G.reise.tool) { feuerExtra(cell); return; }
   if (a.grid[other(G.me)].has(cell.x + ',' + cell.y)) return;
   enemy.aim = null;
   localEdit(s => s.shots.push([G.me, cell.x, cell.y]));
@@ -1104,6 +1242,7 @@ function scheduleAI() {
     G.aiTimer = null;
     const st = G.st; if (G.mode !== 'ai' || !st || phaseOf(st) !== 'battle') return;
     const a = analyze(st); if (a.turn !== 'g' || G.animBusy || G.queue.length) { if (a.turn === 'g') scheduleAI(); return; }
+    if (G.reise) { reiseZug(); return; }
     const [x, y] = aiPick(st, a);
     localEdit(s => s.shots.push(['g', x, y]));
   }, 900 + Math.random() * 500);
@@ -1132,6 +1271,11 @@ function aiPick(st, a) {
 function show(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
   if (id === 'scrGame') layout();
+}
+/* In der Kapitänsreise stehen statt der Smileys die Sonderwaffen in der Reihe */
+function zeigExtras() {
+  const e = $('#emos'), x = $('#extras'), an = !!G.reise && phaseOf(G.st) !== 'place'; x.style.display = 'none'; if (!G.reise) return;
+  if (an && x.children.length) { for (const k of ['left', 'top', 'width', 'height']) x.style[k] = e.style[k]; x.style.display = 'grid'; } e.style.display = 'none';
 }
 const isPortrait = () => { const r = $('#area').getBoundingClientRect(); return r.width < r.height * 1.15; };
 
@@ -1164,7 +1308,7 @@ function layout() {
       place(pb, x0, y0 + sz + gap, sz, btnH - 6);
       place(emos, x0, y0 + sz + gap + btnH + gap - 6, sz, emoH);
     }
-    return;
+    zeigExtras(); return;
   }
   pb.style.display = 'none'; side.style.display = 'flex'; slotA.style.display = 'block'; slotB.style.display = 'block';
   const portrait = W < H * 1.15;
@@ -1200,7 +1344,7 @@ function layout() {
     emos.style.display = showEmo ? 'grid' : 'none';
     if (showEmo) place(emos, x0 + big + gap, (H + big) / 2 - emoH, sideW, emoH);
   }
-  buildFleetList();
+  zeigExtras(); buildFleetList();
 }
 $('#slotB').addEventListener('click', () => {
   if (!isPortrait()) return;
@@ -1247,6 +1391,12 @@ function render() {
   }
   enemy.fleet = st.p[opp] ? st.p[opp].fleet : null; enemy.sunk = a.sunk[opp]; enemy.marks = a.grid[opp]; enemy.showAll = ph === 'over' && !G.queue.length && !G.animBusy;
   if (ph !== 'battle' || a.turn !== me) enemy.aim = null;
+  own.akzent = nameColor(meP().name); enemy.akzent = st.p[opp] ? (G.reise ? '#ff5a4e' : nameColor(st.p[opp].name)) : null;
+  enemy.feld = null;
+  if (G.reise) { // Sonderwaffe zeigen, alte Fehlschüsse im Nebel verstecken
+    const R = G.reise; if (R.tool && enemy.aim) enemy.feld = extraFelder(enemy.aim, R.tool, R.senk);
+    if (R.k.nebel && ph !== 'over') { const neu = new Set(st.shots.filter(s => s[0] === me).slice(-5).map(s => s[1] + ',' + s[2])); enemy.marks = new Map([...a.grid[opp]].filter(([k, v]) => v === 'hit' || neu.has(k))); }
+  }
   // Kopfzeile: wer ist dran
   $('#plMe').classList.toggle('turn', ph === 'battle' && a.turn === me);
   $('#plOp').classList.toggle('turn', ph === 'battle' && a.turn === opp);
@@ -1259,14 +1409,15 @@ function render() {
   } else if (ph === 'battle' || ph === 'over') {
     if (ph === 'over') html = a.winner === me ? 'Gewonnen! 🎉' : `${op.name} hat gewonnen`;
     else if (G.animBusy || G.queue.length) html = '&nbsp;<small>&nbsp;</small>';
-    else if (a.turn === me) { my = true; html = `Du bist dran!<small>${enemy.aim ? `Ziel ${LETTERS[enemy.aim.x]}${enemy.aim.y + 1}: Feuer drücken oder nochmal antippen` : 'Tipp ein Feld im Gegnerfeld an'}</small>`; }
+    else if (a.turn === me) { my = true; html = `Du bist dran!<small>${G.reise && G.reise.tool ? { torpedo: G.reise.senk ? 'Torpedo: Tipp eine Spalte an, er läuft nach unten' : 'Torpedo: Tipp eine Reihe an. Nochmal drücken = Spalte', bombe: 'Bombe: Tipp die Mitte an, dann werfen', sonar: 'Sonar: Tipp die Mitte an, kostet keinen Schuss' }[G.reise.tool] : enemy.aim ? `Ziel ${LETTERS[enemy.aim.x]}${enemy.aim.y + 1}: Feuer drücken oder nochmal antippen` : 'Tipp ein Feld im Gegnerfeld an'}</small>`; }
     else html = `${op.name} zielt …<small>Pass auf deine Schiffe auf!</small>`;
   }
+  if (G.reise && G.reise.k.muni && my) { const n = G.reise.k.muni - salven(st, 'h'); html = html.replace('Du bist dran!', `Du bist dran! Noch ${n} Schuss`); }
   b.innerHTML = html; b.classList.toggle('my', my);
   // Knöpfe
   const fb = $('#fireBtn');
   fb.disabled = !(ph === 'battle' && a.turn === me && enemy.aim && !G.animBusy && !G.queue.length);
-  fb.textContent = enemy.aim && !fb.disabled ? `Feuer auf ${LETTERS[enemy.aim.x]}${enemy.aim.y + 1}!` : 'Feuer!';
+  fb.textContent = enemy.aim && !fb.disabled ? (G.reise && G.reise.tool ? { torpedo: 'Torpedo los!', bombe: 'Bombe werfen!', sonar: 'Ping!' }[G.reise.tool] : `Feuer auf ${LETTERS[enemy.aim.x]}${enemy.aim.y + 1}!`) : 'Feuer!';
   const rb = $('#btnReady'), sb = $('#btnShuffle');
   if (ph === 'place') {
     const ready = meP().ready, opReady = op && op.ready;
@@ -1288,7 +1439,7 @@ function updateHeader() {
   if (!st || !G.me) return;
   const me = meP(), op = opP();
   $('#nmMe').textContent = me.name; $('#avMe').textContent = me.name[0] || '?'; $('#avMe').style.background = nameColor(me.name); $('#plMe').style.setProperty('--pc', nameColor(me.name));
-  if (op) { $('#nmOp').textContent = op.name; $('#avOp').textContent = op.name[0] || '?'; $('#avOp').style.background = nameColor(op.name); $('#plOp').style.setProperty('--pc', nameColor(op.name)); }
+  if (op) { $('#nmOp').textContent = op.name; $('#avOp').textContent = G.reise ? '' : op.name[0] || '?'; $('#avOp').style.background = G.reise ? `center/cover url("${kapitaenBild(G.reise.nr)}")` : nameColor(op.name); $('#plOp').style.setProperty('--pc', nameColor(op.name)); }
   const a = analyze(st), ph = phaseOf(st), opp = other(G.me);
   const left = n => `${5 - n} ${5 - n === 1 ? 'Schiff' : 'Schiffe'}`;
   $('#subMe').textContent = ph === 'battle' || ph === 'over' ? left(a.sunkCount[G.me]) : (me.ready ? 'fertig' : 'stellt auf');
@@ -1299,8 +1450,8 @@ function updateHeader() {
     sub = `<i class="dot ${on ? 'ok' : 'bad'}"></i>` + (!on ? 'weg' : ph === 'battle' || ph === 'over' ? left(a.sunkCount[opp]) : (op && op.ready ? 'fertig' : 'stellt auf'));
   }
   $('#subOp').innerHTML = sub;
-  $('#roomCode').textContent = G.mode === 'ai' ? 'Übung' : st.code;
-  $('#roomBox').firstChild.textContent = G.mode === 'ai' ? 'Modus' : 'Code';
+  $('#roomCode').textContent = G.reise ? G.reise.nr + 1 + '/24' : G.mode === 'ai' ? 'Übung' : st.code;
+  $('#roomBox').firstChild.textContent = G.reise ? 'Reise' : G.mode === 'ai' ? 'Modus' : 'Code';
 }
 function updatePresence() {
   if (G.mode !== 'net' || !G.st || !G.me) return;
@@ -1387,6 +1538,8 @@ function showOver() {
   $('#ovText').textContent = won ? `Du hast die ganze Flotte von ${op.name} versenkt!` : `${op.name} hat deine Flotte versenkt. Revanche?`;
   const q = r => a.shots[r] ? Math.round(a.hits[r] / a.shots[r] * 100) : 0;
   $('#ovStats').innerHTML = [me, opp].map(r => `<div><b>${r === me ? 'Du' : st.p[r].name}</b><span>${a.shots[r]} Schüsse<br>${a.hits[r]} Treffer (${q(r)} %)<br>${a.sunkCount[other(r)]} versenkt</span></div>`).join('');
+  $('#ovBild').hidden = true; $('#btnMenu').textContent = 'Menü'; $('#btnMenu').title = 'Beendet dieses Spiel und geht zurück zum Startbildschirm.'; $('#btnRematch').textContent = 'Revanche!'; $('#btnRematch').title = 'Startet sofort eine neue Runde gegen den gleichen Gegner. Ihr stellt eure Schiffe neu auf.';
+  if (G.reise) reiseEnde(won, a);
   $('#ovOver').classList.add('on');
   if (won) { SND.win(); confetti(); vib([100, 50, 100, 50, 200]); } else { SND.lose(); vib(400); }
   render();
@@ -1397,7 +1550,7 @@ let confParts = [];
 function confetti() {
   const cv = $('#confetti'), W = innerWidth, H = innerHeight;
   const cols = ['#ffd23f', '#ff5a4e', '#3ddc97', '#22b8f0', '#b06cff', '#ff8a3d'];
-  for (let i = 0; i < 160; i++) confParts.push({ x: Math.random() * W, y: -20 - Math.random() * H * 0.5, vx: (Math.random() - 0.5) * 120, vy: 120 + Math.random() * 220, r: 5 + Math.random() * 6, a: Math.random() * 6, va: (Math.random() - 0.5) * 10, col: cols[i % cols.length], life: 0 });
+  for (let i = 0; i < (RUHIG ? 0 : 160); i++) confParts.push({ x: Math.random() * W, y: -20 - Math.random() * H * 0.5, vx: (Math.random() - 0.5) * 120, vy: 120 + Math.random() * 220, r: 5 + Math.random() * 6, a: Math.random() * 6, va: (Math.random() - 0.5) * 10, col: cols[i % cols.length], life: 0 });
   void cv;
 }
 function drawConfetti(dt) {
@@ -1441,7 +1594,8 @@ function resetGame() {
   clearTimeout(G.aiTimer); G.aiTimer = null; clearInterval(G.helloTimer); G.helloTimer = null; clearTimeout(G.hostWait); G.hostWait = null;
   G.st = null; G.me = null; G.mode = null; G.code = ''; G.queue = []; G.animBusy = 0; G.lastPhase = null; G.lastTurn = null; G.overShown = false;
   G.peerOnline = false; G.peerEverSeen = false; G.view = 'enemy'; G.viewManual = 0; G._layKey = null;
-  for (const b of [own, enemy]) { b.anims = []; b.parts = []; b.hidden.clear(); b.aim = null; b.fleet = null; b.marks = new Map(); b.sunk = []; }
+  for (const b of [own, enemy]) { b.anims = []; b.parts = []; b.hidden.clear(); b.aim = null; b.fleet = null; b.marks = new Map(); b.sunk = []; b.meer = 'std'; b.sperr = null; b.sonar = null; b.feld = null; b.nebel = false; b.sinkT = {}; b.zoom = null; }
+  G.reise = null; G.sperr = null; $('#extras').innerHTML = '';
   hideOv('#ovOver'); hideOv('#ovExit');
 }
 function leaveGame() {
@@ -1567,15 +1721,16 @@ $('#btnReady').addEventListener('click', () => {
 });
 $('#fireBtn').addEventListener('click', () => { SND.unlock(); fire(); });
 $('#btnSound').addEventListener('click', () => { SND.unlock(); SND.on = !SND.on; $('#btnSound').textContent = SND.on ? '🔊' : '🔇'; if (SND.on) SND.click(); });
-$('#btnExit').addEventListener('click', () => { SND.click(); $('#ovExit').classList.add('on'); });
+$('#btnExit').addEventListener('click', () => { SND.click(); $('#exitText').textContent = G.reise ? 'Diese Schlacht ist dann verloren, deine Sterne bleiben.' : G.mode === 'ai' ? 'Das Übungsspiel ist dann weg.' : 'Mit dem gleichen Code und Namen kommst du später wieder rein, solange dein Gegner das Spiel offen hat.'; $('#ovExit').classList.add('on'); });
 $('#btnExitNo').addEventListener('click', () => { SND.click(); hideOv('#ovExit'); });
-$('#btnExitYes').addEventListener('click', () => { SND.click(); leaveGame(); });
+$('#btnExitYes').addEventListener('click', () => { SND.click(); const r = G.reise; leaveGame(); if (r) zeigReise(r.nr); });
 $('#btnInfoOk').addEventListener('click', () => { SND.click(); hideOv('#ovInfo'); });
-$('#btnMenu').addEventListener('click', () => { SND.click(); leaveGame(); });
+$('#btnMenu').addEventListener('click', () => { SND.click(); const r = G.reise; leaveGame(); if (r) zeigReise(r.nr); });
 $('#btnRematch').addEventListener('click', () => {
   SND.unlock(); SND.click();
   const st = G.st; if (!st) return;
   hideOv('#ovOver');
+  if (G.reise) { const { nr, sieg } = G.reise; if (sieg && nr < 23) { leaveGame(); zeigReise(nr + 1); zeigAuftrag(nr + 1); } else startReise(nr); return; }
   localEdit(s => {
     s.round++; s.shots = [];
     for (const r of ['h', 'g']) if (s.p[r]) { s.p[r].fleet = null; s.p[r].ready = false; s.p[r].ver++; }
@@ -1594,26 +1749,233 @@ window.addEventListener('resize', () => { if ($('#scrGame').classList.contains('
 window.addEventListener('online', () => net.kick());
 
 
+/* ---------------- Kapitänsreise ----------------
+   Nur im Übungsmodus gegen den Computer: 24 Gegner in vier Meeren, immer stärker, mit Sonderregeln.
+   st.reise steht nur in Spielständen der Reise. Im Spiel auf zwei Handys kommt nichts davon vor.
+   Schüsse der Reise dürfen ein viertes Feld haben (1 = der Schütze bleibt dran) und ein fünftes (Name der Salve). */
+const REISE_MEERE = [
+  { n: 'Sonnenbucht', meer: 'bucht', t: 'Warmes Wasser, nette Leute. Hier übst du das Zielen.' },
+  { n: 'Nebelmeer', meer: 'nebel', t: 'Der Nebel verschluckt, wohin du schon geschossen hast.' },
+  { n: 'Piratenbucht', meer: 'piraten', t: 'Hier schießt der Gegner auch mal doppelt oder mit Torpedos.' },
+  { n: 'Eismeer', meer: 'eis', t: 'Knappe Munition, enge Fahrrinnen und die besten Kapitäne.' },
+];
+const KLIPPEN = {
+  klein: (() => { const o = []; for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) if (i === 0 || j === 0 || i === 9 || j === 9) o.push([i, j]); return o; })(),
+  insel: [[4, 4], [5, 4], [4, 5], [5, 5]],
+  ecken: [[0, 0], [1, 0], [0, 1], [9, 0], [8, 0], [9, 1], [0, 9], [1, 9], [0, 8], [9, 9], [8, 9], [9, 8]],
+  riff: [[2, 2], [7, 2], [2, 7], [7, 7], [4, 0], [5, 9]],
+  kanal: [[0, 4], [1, 4], [2, 4], [7, 5], [8, 5], [9, 5]],
+};
+/* k = wie oft gut gezielt wird, j = wie oft ein Treffer weiterverfolgt wird. tp, bo, so = Torpedos, Bomben, Sonar für dich. */
+const KAPITAENE = [
+  { n: 'Matrose Mops', k: 0, j: .35, spr: 'Wo ist denn vorne und wo ist hinten?', b: { t: 'hund', f: '#e0b27a', h: 'matrose' } },
+  { n: 'Ente Emma', k: 0, j: .6, so: 2, spr: 'Quak! Mein Meer ist dein Meer!', b: { t: 'ente', f: '#ffd43a', h: 'schleife' } },
+  { n: 'Fischer Fiete', k: .1, j: .7, kl: 'insel', so: 1, spr: 'Mitten im Feld liegt meine Lieblingsinsel.', b: { t: 'mensch', f: '#f2c09a', h: 'suedwester', bart: '#e9e9ee' } },
+  { n: 'Lotsin Lotte', k: .15, j: .8, tp: 2, spr: 'Ich zeige dir, wie ein Torpedo läuft.', b: { t: 'mensch', f: '#c98a5c', h: 'kapitaen', haar: '#4a2a1a' } },
+  { n: 'Taucher Tom', k: .2, j: .85, kl: 'klein', spr: 'In einem kleinen Teich trifft man schneller.', b: { t: 'mensch', f: '#f6cfa8', h: 'taucher' } },
+  { n: 'Kapitän Krabbe', k: .3, j: .9, tp: 1, bo: 1, so: 1, kl: 'ecken', chef: 1, spr: 'Zwick, zwack! Wer mich besiegt, darf weitersegeln.', b: { t: 'krabbe', f: '#ff6a4e', h: 'kapitaen' } },
+  { n: 'Möwe Mona', k: .3, j: .9, nebel: 1, spr: 'Merk dir gut, wo du schon warst!', b: { t: 'moewe', f: '#f4f7fb', h: 'schal' } },
+  { n: 'Robbe Rudi', k: .35, j: .95, nebel: 1, so: 2, bo: 1, spr: 'Hörst du mein Ping, ping, ping?', b: { t: 'robbe', f: '#8fa3b8', h: 'matrose' } },
+  { n: 'Leuchtturm Lars', k: .4, j: .95, nebel: 1, kl: 'riff', bo: 1, spr: 'Ohne mein Licht läufst du auf die Klippen.', b: { t: 'mensch', f: '#f2c09a', h: 'muetze', bart: '#c8622e' } },
+  { n: 'Seepferd Selma', k: .45, j: .95, geist: 7, tp: 1, spr: 'Eins meiner Schiffe bleibt nie lange liegen.', b: { t: 'pferd', f: '#ff9f6b', h: 'schleife' } },
+  { n: 'Funker Fred', k: .5, j: 1, nebel: 1, geist: 6, so: 2, tp: 2, spr: 'Ich höre dich, bevor du mich siehst.', b: { t: 'mensch', f: '#8a5a3a', h: 'kopfhoerer', haar: '#1c1416' } },
+  { n: 'Admiral Nebel', k: .65, j: 1, nebel: 1, kl: 'insel', tp: 1, bo: 1, so: 1, chef: 1, spr: 'Du siehst mich erst, wenn es rummst.', b: { t: 'mensch', f: '#e8d2c0', h: 'dreispitz', bart: '#9aa3b8' } },
+  { n: 'Papagei Pico', k: .5, j: 1, doppel: 5, bo: 2, spr: 'Doppelschuss! Doppelschuss! Krah!', b: { t: 'papagei', f: '#e8483d', h: 'kopftuch' } },
+  { n: 'Säbel-Susi', k: .55, j: 1, doppel: 5, tp: 2, kl: 'kanal', spr: 'Durch die Enge kommst du nie!', b: { t: 'mensch', f: '#f6cfa8', h: 'kopftuch', haar: '#c8362e', klappe: 1 } },
+  { n: 'Kanonen-Karl', k: .55, j: 1, doppel: 4, tp: 1, bo: 2, so: 1, spr: 'Ich lade zwei Kugeln auf einmal.', b: { t: 'mensch', f: '#d79a6a', h: 'pirat', bart: '#3a2a22' } },
+  { n: 'Krake Kunibert', k: .6, j: 1, gt: [3, 8], tp: 2, spr: 'Acht Arme, acht Torpedos. Fast.', b: { t: 'krake', f: '#a35fd6', h: 'pirat' } },
+  { n: 'Hai Hugo', k: .65, j: 1, gt: [3, 9], geist: 7, tp: 2, bo: 1, so: 2, spr: 'Ich rieche deine Schiffe.', b: { t: 'hai', f: '#7f94ab', h: 'kopftuch' } },
+  { n: 'Rotbart der Wilde', k: .7, j: 1, doppel: 5, gt: [5], kl: 'riff', tp: 2, bo: 2, so: 1, chef: 1, spr: 'Arrr! An mir ist noch keiner vorbeigekommen!', b: { t: 'mensch', f: '#e8a878', h: 'pirat', bart: '#d8402a', klappe: 1 } },
+  { n: 'Pinguin Piet', k: .65, j: 1, muni: 40, so: 1, bo: 1, spr: 'Bei mir ist sogar die Munition eingefroren.', b: { t: 'pinguin', f: '#2f3f5c', h: 'muetze' } },
+  { n: 'Eisbärin Edda', k: .7, j: 1, kl: 'klein', doppel: 5, bo: 1, so: 1, spr: 'Die Fahrrinne ist schmal, meine Tatze ist breit.', b: { t: 'baer', f: '#f6f9fd', h: 'schal' } },
+  { n: 'Walross Waldemar', k: .8, j: 1, muni: 42, geist: 5, tp: 1, so: 1, spr: 'Ich bewege mich nur, wenn du nicht guckst.', b: { t: 'walross', f: '#b0805e', h: 'kapitaen' } },
+  { n: 'Forscherin Freya', k: .9, j: 1, nebel: 1, gt: [4, 9], bo: 1, tp: 1, so: 2, spr: 'Ich habe deine Taktik genau berechnet.', b: { t: 'mensch', f: '#f6d2b0', h: 'brille', haar: '#f0c25a' } },
+  { n: 'Orka Olga', k: 1, j: 1, kl: 'kanal', geist: 6, doppel: 5, tp: 1, bo: 2, so: 1, spr: 'Ich brauche keinen zweiten Versuch.', b: { t: 'orka', f: '#222a3d', h: 'schal' } },
+  { n: 'Großadmiralin Sturm', k: 1, j: 1, nebel: 1, doppel: 4, gt: [5, 10], geist: 6, tp: 3, bo: 2, so: 2, chef: 1, spr: 'Sieben Meere gehören mir. Noch.', b: { t: 'mensch', f: '#e2b08a', h: 'krone', haar: '#e8ecf6' } },
+];
+/* Köpfe der Kapitäne als kleine Vektorbilder */
+const kopfCache = {};
+function kapitaenBild(i) {
+  if (kopfCache[i]) return kopfCache[i];
+  const { t, f, h, bart, haar, klappe } = KAPITAENE[i].b, I = '#1b2140', bg = ['#a8ecf0', '#c6d3de', '#cdb4f0', '#cfe8fb'][i / 6 | 0], L = `stroke="${I}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
+  const ohr = (d, c) => `<path d="${d}" fill="${c || f}" ${L}/><path d="${d}" fill="${c || f}" ${L} transform="matrix(-1 0 0 1 100 0)"/>`;
+  let s = `<rect width="100" height="100" fill="${bg}"/>`, kopf = `<ellipse cx="50" cy="56" rx="27" ry="28" fill="${f}" ${L}/>`, nase = `<path d="M50 56q5 7-1 8" fill="none" ${L}/>`, mund = `<path d="M40 70q10 9 20 0" fill="none" ${L}/>`, ay = 52;
+  s += `<path d="M14 104q4-26 36-26t36 26z" fill="${t === 'mensch' ? ['#2f7ff0', '#26407a', '#8a2f3a', '#3a5a86'][i / 6 | 0] : f}" ${L}/>`;
+  if (haar) s += `<path d="M20 58q-2-38 30-38t30 38v18q-8 6-12-2V48H32v26q-4 8-12 2z" fill="${haar}" ${L}/>`;
+  if (t === 'hund') { s += ohr('M26 40q-14 2-12 24 8 6 15-6z', '#a8713e'); nase = `<ellipse cx="50" cy="66" rx="14" ry="10" fill="#f7e4c8" ${L}/><ellipse cx="50" cy="61" rx="6" ry="4" fill="${I}"/>`; mund = `<path d="M44 70q6 5 12 0" fill="none" ${L}/><path d="M47 73q3 8 6 0z" fill="#ff7a8a"/>`; }
+  else if (t === 'baer') { s += ohr('M28 38q-10-14 6-14 6 4 4 10z'); nase = `<ellipse cx="50" cy="67" rx="13" ry="10" fill="#fff" ${L}/><ellipse cx="50" cy="62" rx="6" ry="4" fill="${I}"/>`; mund = `<path d="M45 71q5 4 10 0" fill="none" ${L}/>`; }
+  else if (t === 'ente' || t === 'moewe' || t === 'pinguin' || t === 'papagei') { if (t === 'pinguin') kopf += `<path d="M50 40q8-8 18 2 6 20-6 36H38Q26 62 32 42q10-10 18-2z" fill="#fff"/>`; if (t === 'papagei') kopf += `<ellipse cx="38" cy="52" rx="10" ry="11" fill="#fff"/><ellipse cx="62" cy="52" rx="10" ry="11" fill="#fff"/>`; nase = t === 'papagei' ? `<path d="M40 58q10-9 20 0-2 22-12 20 2-10-8-20z" fill="#3b3f52" ${L}/>` : t === 'ente' ? `<path d="M32 64q18-12 36 0-4 12-18 12T32 64z" fill="#ff9a2e" ${L}/><path d="M34 66q16 5 32 0" fill="none" ${L}/>` : `<path d="M41 60q9-6 18 0l-9 16z" fill="#ffb02e" ${L}/>`; mund = ''; }
+  else if (t === 'krabbe') { s += ohr('M22 62Q2 54 8 34q12-6 14 8l-6 4 10 2z'); kopf = `<ellipse cx="50" cy="62" rx="32" ry="22" fill="${f}" ${L}/><path d="M40 46v-8M60 46v-8" ${L}/>`; nase = ''; ay = 40; }
+  else if (t === 'robbe' || t === 'walross') { nase = `<ellipse cx="42" cy="67" rx="10" ry="8" fill="${t === 'robbe' ? '#c4d2df' : '#d3a684'}" ${L}/><ellipse cx="58" cy="67" rx="10" ry="8" fill="${t === 'robbe' ? '#c4d2df' : '#d3a684'}" ${L}/><ellipse cx="50" cy="60" rx="6" ry="4" fill="${I}"/>`; mund = t === 'walross' ? `<path d="M40 74l2 16 5-15zM60 74l-2 16-5-15z" fill="#fffdf0" ${L}/>` : `<path d="M22 64l12 2M22 71l12-1M78 64l-12 2M78 71l-12-1" ${L} stroke-width="2"/>`; }
+  else if (t === 'pferd') { s += ohr('M34 36q-8-18 4-16l6 12z'); kopf = `<path d="M28 44q4-20 22-20t22 20q0 14-8 20 0 22-14 22T36 64q-8-6-8-20z" fill="${f}" ${L}/>`; nase = `<circle cx="45" cy="75" r="2.6" fill="${I}"/><circle cx="55" cy="75" r="2.6" fill="${I}"/>`; mund = `<path d="M44 81q6 3 12 0" fill="none" ${L}/>`; ay = 48; }
+  else if (t === 'krake') { s = `<rect width="100" height="100" fill="${bg}"/>` + [10, 26, 74, 90].map((x, q) => `<path d="M${50 + (x - 50) * .4} 74Q${x} 78 ${x} 104" fill="none" stroke="${I}" stroke-width="15" stroke-linecap="round"/><path d="M${50 + (x - 50) * .4} 74Q${x} 78 ${x} 104" fill="none" stroke="${f}" stroke-width="10" stroke-linecap="round"/>`).join(''); kopf = `<path d="M20 56q0-34 30-34t30 34q0 26-14 28H34Q20 82 20 56z" fill="${f}" ${L}/>`; nase = ''; }
+  else if (t === 'hai' || t === 'orka') { s += `<path d="M50 12l14 26H40z" fill="${f}" ${L}/>`; kopf += t === 'hai' ? `<path d="M26 66q24 12 48 0-6 18-24 18T26 66z" fill="#eef4fa" ${L}/>` : `<ellipse cx="35" cy="46" rx="9" ry="6" fill="#fff" transform="rotate(-25 35 46)"/><ellipse cx="65" cy="46" rx="9" ry="6" fill="#fff" transform="rotate(25 65 46)"/><path d="M27 68q23 8 46 0-6 16-23 16T27 68z" fill="#fff" ${L}/>`; nase = ''; mund = `<path d="M36 72l4 5 4-5 4 5 4-5 4 5 4-5" fill="#fff" ${L} stroke-width="2.4"/>`; ay = 54; }
+  s += kopf; const auge = x => `<ellipse cx="${x}" cy="${ay}" rx="6.5" ry="7.5" fill="#fff" ${L} stroke-width="2"/><circle cx="${50 + (x - 50) * .9}" cy="${ay + 1}" r="3.4" fill="${I}"/><circle cx="${50 + (x - 50) * .9 - 1}" cy="${ay - .6}" r="1.2" fill="#fff"/>`;
+  s += auge(39) + auge(61); if (bart) s += `<path d="M24 60q6 6 13 5 13-8 26 0 7 1 13-5 2 30-26 34-28-4-26-34z" fill="${bart}" ${L}/><path d="M42 74q8 5 16 0" fill="none" ${L}/>`; else s += mund; s += nase;
+  if (KAPITAENE[i].chef) s += `<path d="M31 ${ay - 9}l14 4M69 ${ay - 9}l-14 4" ${L} stroke-width="4"/>`;
+  if (klappe) s += `<path d="M24 38l50 22" ${L}/><path d="M53 44h16q1 15-8 15t-8-15z" fill="${I}"/>`;
+  s += { matrose: `<path d="M30 32q20-9 40 0l-3-12q-17-7-34 0z" fill="#fff" ${L}/><path d="M29 33q21-8 42 0" fill="none" stroke="#2f7ff0" stroke-width="5"/>`, schleife: `<path d="M66 30l-15-9v17zM66 30l15-9v17z" fill="#ff5fa2" ${L}/><circle cx="66" cy="30" r="4" fill="#ffd23f" ${L}/>`, suedwester: `<path d="M12 42q38-14 76 0-10-28-38-28T12 42z" fill="#ffd23f" ${L}/><path d="M24 34q26-9 52 0" fill="none" ${L}/>`, kapitaen: `<path d="M22 28q28-20 56 0l-6 9q-22-6-44 0z" fill="#fff" ${L}/><path d="M27 37q23-7 46 0l3 7q-26-8-52 0z" fill="#26407a" ${L}/><circle cx="50" cy="28" r="4.5" fill="#ffd23f" ${L} stroke-width="2"/>`, taucher: `<circle cx="50" cy="54" r="35" fill="none" stroke="#c98d3a" stroke-width="9"/><circle cx="50" cy="54" r="39.5" fill="none" ${L}/><circle cx="50" cy="54" r="30.5" fill="none" ${L}/><circle cx="50" cy="17" r="4" fill="#ffd23f" ${L}/>`, schal: `<path d="M24 78q26 13 52 0l2 9q-28 13-56 0z" fill="#ff5a4e" ${L}/><path d="M64 86l4 16h11l-6-18z" fill="#ff5a4e" ${L}/>`, muetze: `<path d="M24 40q0-26 26-26t26 26z" fill="#e8483d" ${L}/><path d="M22 36h56v10H22z" fill="#fff" ${L}/><circle cx="50" cy="13" r="6" fill="#fff" ${L}/>`, kopfhoerer: `<path d="M22 54q-2-36 28-36t28 36" fill="none" stroke="${I}" stroke-width="7"/><rect x="15" y="48" width="12" height="20" rx="5" fill="#ffd23f" ${L}/><rect x="73" y="48" width="12" height="20" rx="5" fill="#ffd23f" ${L}/>`, dreispitz: `<path d="M10 40q14-4 18-20 22-10 44 0 4 16 18 20-40-12-80 0z" fill="#26407a" ${L}/><path d="M14 38q36-12 72 0" fill="none" stroke="#ffd23f" stroke-width="3"/>`, kopftuch: `<path d="M23 44q0-30 27-30t27 30q-27-10-54 0z" fill="#e8384a" ${L}/><path d="M76 42l14 6-6 6zM76 42l6 16-9-4z" fill="#e8384a" ${L}/><circle cx="40" cy="28" r="3" fill="#fff"/><circle cx="56" cy="24" r="3" fill="#fff"/><circle cx="64" cy="34" r="3" fill="#fff"/>`, pirat: `<path d="M10 42Q16 12 50 12t40 30Q50 26 10 42z" fill="#222a3d" ${L}/><circle cx="50" cy="24" r="5.5" fill="#fff"/><path d="M41 32l18 5M59 32l-18 5" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`, brille: `<circle cx="39" cy="${ay}" r="11" fill="none" ${L} stroke-width="3.5"/><circle cx="61" cy="${ay}" r="11" fill="none" ${L} stroke-width="3.5"/>`, krone: `<path d="M26 36l-4-22 14 11 14-17 14 17 14-11-4 22z" fill="#ffd23f" ${L}/><circle cx="50" cy="27" r="4" fill="#ff5a4e" ${L} stroke-width="2"/>` }[h] || '';
+  return kopfCache[i] = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${s.replace(/stroke-width="3"( stroke-linejoin="round" stroke-linecap="round" stroke-width=)/g, '$1')}</svg>`);
+}
+
+/* Fortschritt: nur auf diesem Gerät, je Name eine Reihe Sterne */
+const REISE_KEY = 'schiffe-reise-v1';
+let reiseMem = {};
+function reiseLies() { try { const d = JSON.parse(localStorage.getItem(REISE_KEY) || '{}'); if (d && typeof d === 'object') reiseMem = d; } catch (e) {} return reiseMem; }
+function reiseSterne(name) { const d = reiseLies(), z = Object.prototype.hasOwnProperty.call(d, name) ? String(d[name]) : ''; return KAPITAENE.map((_, i) => clamp(+z[i] || 0, 0, 3)); }
+function reiseMerk(name, nr, st) { const s = reiseSterne(name); s[nr] = Math.max(s[nr], st); const d = reiseLies(); d[name] = s.join(''); const ks = Object.keys(d); if (ks.length > 12) delete d[ks.find(k => k !== name)]; reiseMem = d; try { localStorage.setItem(REISE_KEY, JSON.stringify(d)); } catch (e) {} }
+
+const IKON = {
+  torpedo: '<svg viewBox="0 0 24 24"><rect x="3" y="8.5" width="16" height="7" rx="3.5" fill="#39465f" stroke="#1b2140" stroke-width="1.6"/><circle cx="16" cy="12" r="2.2" fill="#ff5a4e"/><path d="M4 6v12" stroke="#ffb02e" stroke-width="3" stroke-linecap="round"/></svg>',
+  bombe: '<svg viewBox="0 0 24 24"><circle cx="11" cy="14" r="7.5" fill="#39465f" stroke="#1b2140" stroke-width="1.6"/><path d="M16 8l3-3" stroke="#1b2140" stroke-width="2.4"/><circle cx="20" cy="4.5" r="2.6" fill="#ffb02e"/><path d="M7 12q1-3 4-3" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>',
+  sonar: '<svg viewBox="0 0 24 24" fill="none" stroke="#1b2140" stroke-width="2"><circle cx="12" cy="12" r="9.5" fill="#ffd23f"/><circle cx="12" cy="12" r="5.4"/><circle cx="12" cy="12" r="1.6" fill="#1b2140"/></svg>',
+  klippe: '<svg viewBox="0 0 24 24"><path d="M2 19q3-9 7-12 5 3 6 8l3-3q3 3 4 7z" fill="#e8b878" stroke="#1b2140" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  nebel: '<svg viewBox="0 0 24 24" fill="none" stroke="#5a628c" stroke-width="2.6" stroke-linecap="round"><path d="M3 8h13M7 13h14M4 18h12"/></svg>',
+  geist: '<svg viewBox="0 0 24 24"><path d="M3 14h15l3-3v6l-2 2H6z" fill="#b7c3d3" stroke="#1b2140" stroke-width="1.6" stroke-linejoin="round"/><path d="M5 8h9m0 0l-3-3m3 3l-3 3" stroke="#1b2140" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+  doppel: '<svg viewBox="0 0 24 24"><circle cx="8" cy="13" r="5" fill="#39465f" stroke="#1b2140" stroke-width="1.6"/><circle cx="17" cy="11" r="5" fill="#ff5a4e" stroke="#1b2140" stroke-width="1.6"/></svg>',
+  muni: '<svg viewBox="0 0 24 24"><path d="M5 20V10q0-4 2.5-6Q10 6 10 10v10zM14 20V10q0-4 2.5-6Q19 6 19 10v10z" fill="#ffd23f" stroke="#1b2140" stroke-width="1.6"/></svg>',
+};
+const REGELTEXT = {
+  klippe: () => 'Auf Land darf kein Schiff liegen und niemand hinschießen. Das gilt für beide Felder.',
+  nebel: () => 'Deine Fehlschüsse verschwinden nach fünf Schüssen im Nebel. Gut merken!',
+  geist: k => `Alle ${k.geist} Schüsse fährt ein Schiff, das du noch nicht getroffen hast, heimlich woandershin.`,
+  doppel: k => `Bei jedem ${k.doppel}. Mal schießt der Gegner gleich doppelt.`,
+  gt: () => 'Der Gegner hat Torpedos: Sie laufen eine ganze Reihe entlang, bis sie etwas treffen.',
+  muni: k => `Du hast nur ${k.muni} Schuss. Danach ist die Schlacht verloren.`,
+  torpedo: k => `Du hast ${k.tp} ${k.tp > 1 ? 'Torpedos' : 'Torpedo'}: läuft durch eine Reihe oder Spalte bis zum ersten Treffer.`,
+  bombe: k => `Du hast ${k.bo} ${k.bo > 1 ? 'Bomben' : 'Bombe'}: trifft fünf Felder in Form eines Pluszeichens.`,
+  sonar: k => `Du hast ${k.so}-mal Sonar: zählt die Schiffsteile in neun Feldern und kostet keinen Schuss.`,
+};
+function regelnVon(k) { const o = []; if (k.kl) o.push(['klippe', 'klippe']); if (k.nebel) o.push(['nebel', 'nebel']); if (k.geist) o.push(['geist', 'geist']); if (k.doppel) o.push(['doppel', 'doppel']); if (k.gt) o.push(['torpedo', 'gt']); if (k.muni) o.push(['muni', 'muni']); if (k.tp) o.push(['torpedo', 'torpedo']); if (k.bo) o.push(['bombe', 'bombe']); if (k.so) o.push(['sonar', 'sonar']); return o; }
+const sternTxt = n => '★'.repeat(n) + '☆'.repeat(3 - n);
+
+let reiseWahl = 0;
+function zeigReise(hin) {
+  const sterne = reiseSterne(G.name), frei = sterne.findIndex(s => !s), offen = frei < 0 ? 23 : frei;
+  $('#rkWer').textContent = G.name; $('#rkSterne').textContent = `★ ${sterne.reduce((a, b) => a + b, 0)} von 72`;
+  $('#rkListe').innerHTML = REISE_MEERE.map((m, q) => `<div class="rkMeer rk-${m.meer}"><h3>${m.n}</h3><p>${m.t}</p><div class="rkGrid">${KAPITAENE.slice(q * 6, q * 6 + 6).map((k, r) => { const i = q * 6 + r, zu = i > offen; return `<button class="rkBtn${zu ? ' zu' : ''}${i === offen && !sterne[i] ? ' jetzt' : ''}${k.chef ? ' chef' : ''}" data-nr="${i}" title="${zu ? 'Noch zu. Besiege erst den Gegner davor.' : `Zeigt ${k.n}, die Regeln dieser Schlacht und den Startknopf.`}"><img src="${kapitaenBild(i)}" alt=""><b>${i + 1}. ${k.n}</b><span>${zu ? '🔒 noch zu' : sternTxt(sterne[i])}</span></button>`; }).join('')}</div></div>`).join('');
+  show('scrReise');
+  const z = $('#rkListe').querySelector(`[data-nr="${hin == null ? offen : hin}"]`); if (z) $('#scrReise .inner').scrollTop = Math.max(0, z.getBoundingClientRect().top - $('#scrReise .inner').getBoundingClientRect().top + $('#scrReise .inner').scrollTop - innerHeight * .35);
+}
+function zeigAuftrag(i) {
+  reiseWahl = i; const k = KAPITAENE[i], s = reiseSterne(G.name)[i];
+  $('#raBild').src = kapitaenBild(i); $('#raName').textContent = k.n; $('#raSpr').textContent = `„${k.spr}“`; $('#raSt').textContent = s ? `Bisher: ${sternTxt(s)}` : (k.chef ? 'Oberkapitän dieses Meeres' : 'Noch nicht besiegt');
+  const r = regelnVon(k); $('#raRegeln').innerHTML = r.length ? r.map(([ic, t]) => `<li>${IKON[ic]}<span>${REGELTEXT[t](k)}</span></li>`).join('') : '<li><span>Hier gelten die normalen Regeln.</span></li>';
+  $('#ovAuftrag').classList.add('on');
+}
+function startReise(i) {
+  resetGame(); const k = KAPITAENE[i];
+  G.mode = 'ai'; G.code = 'REISE'; G.me = 'h'; G.peerOnline = true;
+  G.sperr = new Set((KLIPPEN[k.kl] || []).map(z => z.join(',')));
+  G.reise = { nr: i, k, tool: null, senk: false, rest: { torpedo: k.tp || 0, bombe: k.bo || 0, sonar: k.so || 0 }, salve: 0, geist: 0 };
+  const m = REISE_MEERE[i / 6 | 0].meer; own.meer = enemy.meer = m; own.sperr = enemy.sperr = G.sperr; enemy.sonar = []; enemy.nebel = !!k.nebel;
+  G.st = newState('REISE', true); G.st.reise = { muni: k.muni || 0 };
+  G.st.p.g = { id: 'computer', name: k.n, fleet: randomFleet(), ready: true, ver: 1 };
+  baueExtras(); stateChanged(null); show('scrGame'); render();
+}
+/* Wie viele Schüsse (Salven zählen einmal) hat jemand schon abgegeben? */
+const salven = (st, r) => st.shots.reduce((n, s) => n + (s[0] === r && !(s[3] && s[4]) ? 1 : 0), 0);
+function baueExtras() {
+  const R = G.reise, box = $('#extras'); if (!R) { box.innerHTML = ''; return; }
+  box.innerHTML = ['torpedo', 'bombe', 'sonar'].filter(t => R.k[{ torpedo: 'tp', bombe: 'bo', sonar: 'so' }[t]]).map(t => `<button data-t="${t}">${IKON[t]}<b></b></button>`).join('');
+  box.querySelectorAll('button').forEach(b => b.addEventListener('click', () => waehlExtra(b.dataset.t))); maleExtras();
+}
+function maleExtras() {
+  const R = G.reise; if (!R) return;
+  $('#extras').querySelectorAll('button').forEach(b => { const t = b.dataset.t, n = R.rest[t], an = R.tool === t; b.classList.toggle('an', an); b.disabled = !n; b.querySelector('b').textContent = (t === 'torpedo' && an ? (R.senk ? '↓ ' : '→ ') : '') + { torpedo: 'Torpedo', bombe: 'Bombe', sonar: 'Sonar' }[t] + ' ' + n;
+    b.title = { torpedo: 'Torpedo: läuft durch die Reihe des angetippten Feldes, bis er etwas trifft. Nochmal drücken wechselt zwischen Reihe und Spalte, beim dritten Mal wird er weggelegt.', bombe: 'Bombe: trifft das angetippte Feld und die vier Felder daneben. Nochmal drücken legt sie weg.', sonar: 'Sonar: verrät, wie viele Schiffsteile in den neun Feldern rund um dein Ziel liegen. Kostet keinen Schuss.' }[t]; });
+}
+function waehlExtra(t) { const R = G.reise; if (!R || !R.rest[t]) return; SND.click(); if (R.tool !== t) { R.tool = t; R.senk = false; } else if (t === 'torpedo' && !R.senk) R.senk = true; else R.tool = null; maleExtras(); render(); }
+const imMeer = (x, y) => x >= 0 && y >= 0 && x < N && y < N && !(G.sperr && G.sperr.has(x + ',' + y));
+/* Welche Felder trifft die gewählte Waffe? Beim Torpedo läuft die Vorschau bis zum Ende der Reihe, sie verrät nichts. */
+function extraFelder(z, tool, senk) {
+  if (tool === 'torpedo') { const o = []; for (let i = 0; i < N; i++) { const x = senk ? z.x : i, y = senk ? i : z.y; if (!imMeer(x, y)) { if (o.length && (senk ? y > z.y : x > z.x)) break; o.length = 0; continue; } o.push([x, y]); } return o; }
+  const um = tool === 'bombe' ? [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] : [-1, 0, 1].flatMap(a => [-1, 0, 1].map(b => [a, b]));
+  return um.map(([a, b]) => [z.x + a, z.y + b]).filter(([x, y]) => imMeer(x, y));
+}
+/* Aus einer Waffe werden Schüsse: alle bis auf den letzten behalten den Zug. */
+function salve(by, felder, art) {
+  const st = G.st, a = analyze(st), tgt = other(by), fl = st.p[tgt].fleet, id = art + (++G.reise.salve); let neu = felder.filter(([x, y]) => !a.grid[tgt].has(x + ',' + y));
+  if (art === 't') { const i = neu.findIndex(([x, y]) => fleetAt(fl, x, y) >= 0); if (i >= 0) neu = neu.slice(0, i + 1); } else neu.sort((p, q) => (fleetAt(fl, ...p) >= 0) - (fleetAt(fl, ...q) >= 0));
+  if (!neu.length) return false;
+  localEdit(s => neu.forEach(([x, y], i) => s.shots.push(i < neu.length - 1 ? [by, x, y, 1, id] : [by, x, y, 0, id]))); return true;
+}
+function feuerExtra(z) {
+  const R = G.reise, t = R.tool; if (!t) return false;
+  const felder = extraFelder(z, t, R.senk), a = analyze(G.st);
+  if (t === 'sonar') { let n = 0; for (const [x, y] of felder) if (!a.grid.g.has(x + ',' + y) && fleetAt(G.st.p.g.fleet, x, y) >= 0) n++; enemy.sonar.push({ x: z.x, y: z.y, n }); if (enemy.sonar.length > 3) enemy.sonar.shift(); const [cx, cy] = enemy.center(z.x, z.y); enemy.anims.push({ type: 'sonar', x: cx, y: cy, t0: performance.now(), dur: 900 }); SND.tone(1180, .5, 'sine', .16, 1100); SND.tone(1180, .4, 'sine', .06, 1100, .45); toast(n ? `Ping! ${n} ${n === 1 ? 'Schiffsteil' : 'Schiffsteile'} in diesen neun Feldern.` : 'Ping! Hier liegt nichts mehr.'); R.rest.sonar--; R.tool = null; enemy.aim = null; maleExtras(); render(); return true; }
+  if (felder.every(([x, y]) => a.grid.g.has(x + ',' + y))) { SND.bad(); toast('Da hast du schon alles beschossen.'); return true; }
+  R.rest[t]--; R.tool = null; enemy.aim = null; maleExtras(); salve('h', felder, t === 'torpedo' ? 't' : 'b'); return true;
+}
+/* Spielt eine ganze Salve ab */
+function spielSalve() {
+  const id = G.queue[0][4], teile = []; while (G.queue.length && G.queue[0][4] === id) teile.push(G.queue.shift());
+  const by = teile[0][0], mine = by === G.me, b = mine ? enemy : own, letzt = teile[teile.length - 1], treffer = teile.some(([, x, y]) => fleetAt(G.st.p[other(by)].fleet, x, y) >= 0), ende = () => setTimeout(() => { G.animBusy = 0; runQueue(); }, treffer ? 900 : 550);
+  const want = mine ? 'enemy' : 'own'; if (isPortrait() && G.view !== want) { G.view = want; layout(); }
+  G.animBusy = 1;
+  if (id[0] === 't') { const senk = teile.length > 1 ? teile[0][1] === teile[1][1] : false; if (!mine) toast('Torpedo!'); SND.noise(1, 700, .2, 'lowpass', 300); b.torpedo(teile.map(s => [s[1], s[2]]), senk, i => einschlag(b, teile[i], teile[i] !== letzt), ende); }
+  else { SND.fire(); teile.forEach((s, i) => setTimeout(() => { if (G.reise && b.fleet) b.shoot(s[1], s[2], !mine, () => { einschlag(b, s, false); if (i === teile.length - 1) ende(); }); }, i * 90)); }
+}
+/* Gegner der Reise: rechnet aus, wo noch Schiffe liegen können, und zielt je nach Stärke danach oder nur auf gut Glück. Er sieht nur, was ein Mensch auch sehen würde. */
+function karteChancen(st, a) {
+  const shot = a.grid.h, fleet = st.p.h.fleet, zu = new Set(G.sperr), auf = new Set(), chance = new Map();
+  for (const [k, v] of shot) { const [x, y] = k.split(',').map(Number); if (v === 'hit' && !a.sunk.h[fleetAt(fleet, x, y)]) auf.add(k); else zu.add(k); }
+  fleet.forEach((s, i) => { if (a.sunk.h[i]) for (const [x, y] of shipCells(s)) for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) zu.add((x + dx) + ',' + (y + dy)); });
+  fleet.forEach((s, i) => { if (a.sunk.h[i]) return; const L = shipLen(s); for (let v = 0; v < 2; v++) for (let x = 0; x <= (v ? N - 1 : N - L); x++) for (let y = 0; y <= (v ? N - L : N - 1); y++) { let g = 1; const z = []; for (let q = 0; q < L; q++) { const k = (x + (v ? 0 : q)) + ',' + (y + (v ? q : 0)); if (zu.has(k)) { g = 0; break; } if (auf.has(k)) g *= 40; z.push(k); } if (g) for (const k of z) if (!auf.has(k)) chance.set(k, (chance.get(k) || 0) + g); } });
+  return { chance, auf };
+}
+function aiReise(st, a, k) {
+  const { chance, auf } = karteChancen(st, a), alle = []; for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) if (imMeer(x, y) && !a.grid.h.has(x + ',' + y)) alle.push([x, y]);
+  const best = l => { let b = [], w = -1; for (const z of l) { const c = chance.get(z.join(',')) || 0; if (c > w) { w = c; b = [z]; } else if (c === w) b.push(z); } return b[Math.random() * b.length | 0]; };
+  if (auf.size) { if (Math.random() < k.j) { const um = []; for (const z of auf) { const [x, y] = z.split(',').map(Number); for (const [p, q] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (chance.has((x + p) + ',' + (y + q))) um.push([x + p, y + q]); } if (um.length) return k.k > .3 ? best(um) : um[Math.random() * um.length | 0]; } }
+  else if (Math.random() < k.k) return best(alle);
+  const gut = k.k > .25 ? alle.filter(z => chance.has(z.join(','))) : alle; return (gut.length ? gut : alle)[Math.random() * (gut.length || alle.length) | 0];
+}
+/* Ein Schiff ohne Treffer fährt heimlich weiter, nur auf Felder, auf die noch keiner geschossen hat */
+function geisterfahrt() {
+  const st = G.st, a = analyze(st), fl = st.p.g.fleet, heil = fl.map((s, i) => i).filter(i => shipCells(fl[i]).every(([x, y]) => !a.grid.g.has(x + ',' + y))); if (!heil.length) return false;
+  const i = heil[Math.random() * heil.length | 0]; for (let q = 0; q < 200; q++) { const s = { k: fl[i].k, v: Math.random() < .5 ? 1 : 0, x: Math.random() * N | 0, y: Math.random() * N | 0 }; if ((s.x !== fl[i].x || s.y !== fl[i].y) && validPlace(fl, s, i) && shipCells(s).every(([x, y]) => !a.grid.g.has(x + ',' + y))) { fl[i] = s; enemy.sonar = []; return true; } } return false;
+}
+function reiseZug() { // Zug des Gegners
+  const st = G.st, R = G.reise, k = R.k, a = analyze(st), n = salven(st, 'g') + 1;
+  if (k.geist && Math.floor(salven(st, 'h') / k.geist) > R.geist) { R.geist = Math.floor(salven(st, 'h') / k.geist); if (geisterfahrt()) toast('Psst! Ein Schiff ist heimlich weitergefahren.'); }
+  if (k.gt && k.gt.includes(n)) { const { chance } = karteChancen(st, a); let best = null, w = -1; for (let s = 0; s < 2; s++) for (let i = 0; i < N; i++) { const f = extraFelder(s ? { x: i, y: 9 } : { x: 9, y: i }, 'torpedo', !!s), c = f.reduce((q, z) => q + (chance.get(z.join(',')) || 0), 0); if (c > w) { w = c; best = f; } } if (best && salve('g', best, 't')) return; }
+  const [x, y] = aiReise(st, a, k), dop = k.doppel && n % k.doppel === 0 && !(st.shots.length && st.shots[st.shots.length - 1][0] === 'g' && st.shots[st.shots.length - 1][3]);
+  if (dop) toast('Doppelschuss!'); localEdit(s => s.shots.push(dop ? ['g', x, y, 1] : ['g', x, y]));
+}
+const REISE_STERNE = schiffe => schiffe >= 3 ? 3 : schiffe >= 2 ? 2 : 1;
+function reiseEnde(won, a) {
+  const R = G.reise, i = R.nr, heil = 5 - a.sunkCount.h, s = won ? REISE_STERNE(heil) : 0, vor = reiseSterne(G.name), neu = won && !vor[i]; if (won) reiseMerk(G.name, i, s);
+  $('#ovBild').src = kapitaenBild(i); $('#ovBild').hidden = false; $('#ovTitle').textContent = won ? sternTxt(s) : 'Verloren 🌊';
+  const leer = !won && G.st.reise.muni && a.sunkCount.h < 5; $('#ovText').textContent = won ? (i === 23 ? `Du hast ${R.k.n} besiegt. Alle Meere gehören jetzt dir!` : `${R.k.n} streicht die Segel. ${heil} ${heil === 1 ? 'Schiff ist' : 'Schiffe sind'} noch heil.${s < 3 ? ` Für ${s === 1 ? 'zwei Sterne brauchst du 2' : 'drei Sterne brauchst du 3'}.` : ''}${neu && i % 6 === 5 ? ` Das ${REISE_MEERE[(i / 6 | 0) + 1].n === 'Piratenbucht' ? 'nächste Meer, die Piratenbucht,' : 'nächste Meer, das ' + REISE_MEERE[(i / 6 | 0) + 1].n + ','} ist offen!` : ''}`) : leer ? 'Deine Munition ist alle. Beim nächsten Mal klappt es!' : `${R.k.n} war diesmal schneller. Nochmal?`;
+  R.sieg = won; $('#btnMenu').textContent = 'Zur Karte'; $('#btnMenu').title = 'Geht zurück zur Karte der Kapitänsreise.'; const w = won && i < 23; $('#btnRematch').textContent = w ? 'Weiter' : 'Nochmal'; $('#btnRematch').title = w ? 'Zeigt den nächsten Gegner der Reise.' : 'Startet dieselbe Schlacht noch einmal.';
+}
+$('#btnReise').addEventListener('click', () => { SND.unlock(); if (!needName()) return; SND.click(); zeigReise(); });
+$('#btnReiseBack').addEventListener('click', () => { SND.click(); show('scrStart'); });
+$('#rkListe').addEventListener('click', e => { const b = e.target.closest('.rkBtn'); if (!b) return; SND.unlock(); if (b.classList.contains('zu')) { SND.bad(); toast('Besiege erst den Gegner davor.'); return; } SND.click(); zeigAuftrag(+b.dataset.nr); });
+$('#btnAuftragNein').addEventListener('click', () => { SND.click(); hideOv('#ovAuftrag'); });
+$('#btnAuftragJa').addEventListener('click', () => { SND.unlock(); SND.join(); hideOv('#ovAuftrag'); startReise(reiseWahl); });
+
 /* ---------------- Kleine Szenen: Logo und Radar ---------------- */
 const logoShips = [{ k: 'S', L: 4, x: 0.08, sp: 0.018 }, { k: 'Z', L: 2, x: 0.62, sp: 0.03 }];
 function drawLogo(now) {
   const cv = $('#logoCv'), r = cv.getBoundingClientRect(); if (!r.width) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2), W = r.width, H = r.height;
   if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-  const ctx = cv.getContext('2d'), t = now / 1000; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#ff9a5c'); sky.addColorStop(0.45, '#ffd27a'); sky.addColorStop(0.46, '#1aa3e0'); sky.addColorStop(1, '#0a4f95');
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-  ctx.beginPath(); ctx.arc(W * 0.82, H * 0.42, H * 0.2, Math.PI, 0); ctx.fillStyle = '#fff3b0'; ctx.fill();
-  const c = H * 0.2;
-  for (const s of logoShips) {
-    const x = ((s.x + t * s.sp) % 1.3 - 0.15) * W, y = H * 0.56 + Math.sin(t * 1.5 + s.x * 9) * 3;
-    ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 1.2 + s.x * 5) * 0.03); drawShipH(ctx, s.k, s.L, c); ctx.restore();
-  }
-  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2;
-  for (let j = 0; j < 5; j++) { const yy = H * (0.6 + j * 0.09); ctx.beginPath(); for (let x = 0; x <= W; x += 8) ctx.lineTo(x, yy + Math.sin(x / 22 + t * 2 + j) * 3); ctx.stroke(); }
-  // gelegentlicher Wassereinschlag
-  const ph = (t % 3.2) / 3.2;
-  if (ph < 0.35) { const k = ph / 0.35, sx = W * 0.45, sy = H * 0.78; ctx.fillStyle = `rgba(255,255,255,${1 - k})`; for (let i = 0; i < 7; i++) { const a = -Math.PI * (0.15 + i * 0.1); ctx.beginPath(); ctx.arc(sx + Math.cos(a) * k * 30, sy + Math.sin(a) * k * 34 + k * k * 30, 3.5, 0, Math.PI * 2); ctx.fill(); } }
+  const ctx = cv.getContext('2d'), t = RUHIG ? 3 : now / 1000, hz = H * .5; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const sky = ctx.createLinearGradient(0, 0, 0, hz); sky.addColorStop(0, '#3a4fae'); sky.addColorStop(.45, '#e8679a'); sky.addColorStop(1, '#ffd27a'); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, hz + 1);
+  ctx.globalCompositeOperation = 'lighter'; stempel(ctx, TUPF.glut(), W * .8, hz * .92, H * .62, .55); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  ctx.beginPath(); ctx.arc(W * .8, hz * .98, H * .16, Math.PI, 0); ctx.fillStyle = '#fff6c4'; ctx.fill();
+  for (let i = 0; i < 5; i++) { const x = ((hash2(i, 4) * 1.3 + t * .006 * (1 + i % 3)) % 1.3 - .15) * W, y = hz * (.2 + hash2(i, 8) * .5); for (let q = -2; q < 3; q++) stempel(ctx, TUPF.nebel(), x + q * H * .1, y + (q % 2) * 3, H * (.13 - Math.abs(q) * .025), .5); } ctx.globalAlpha = 1;
+  ctx.fillStyle = '#4a3a6e'; ctx.beginPath(); ctx.moveTo(0, hz); ctx.quadraticCurveTo(W * .08, hz - H * .15, W * .2, hz); ctx.fill(); // Insel mit Leuchtturm
+  const lx = W * .1, ly = hz - H * .08; ctx.save(); ctx.globalAlpha = .3; ctx.fillStyle = '#fff3a0'; const la = Math.sin(t * .8) * .35; ctx.beginPath(); ctx.moveTo(lx, ly - H * .2); ctx.lineTo(lx + W * .6, ly - H * .2 + Math.sin(la - .07) * W * .6); ctx.lineTo(lx + W * .6, ly - H * .2 + Math.sin(la + .07) * W * .6); ctx.fill(); ctx.restore();
+  for (let i = 0; i < 4; i++) { ctx.fillStyle = i % 2 ? '#e8483d' : '#fff'; ctx.fillRect(lx - H * .03, ly - H * .045 * (i + 1), H * .06, H * .046); } ctx.fillStyle = '#ffd23f'; ctx.fillRect(lx - H * .022, ly - H * .225, H * .044, H * .045); ctx.fillStyle = '#2b2350'; ctx.fillRect(lx - H * .034, ly - H * .24, H * .068, H * .016);
+  const wa = ctx.createLinearGradient(0, hz, 0, H); wa.addColorStop(0, '#f0a878'); wa.addColorStop(.12, '#3b8fc8'); wa.addColorStop(1, '#0a3f86'); ctx.fillStyle = wa; ctx.fillRect(0, hz, W, H - hz);
+  ctx.fillStyle = 'rgba(255,236,170,.55)'; for (let i = 0; i < 9; i++) { const w = H * (.05 + i * .022) * (1 + Math.sin(t * 2 + i * 2) * .3); ctx.fillRect(W * .8 - w, hz + 3 + i * H * .045, w * 2, 2); }
+  const welle = (y, f, h, s) => { ctx.fillStyle = f; ctx.beginPath(); ctx.moveTo(0, H); for (let x = 0; x <= W + 8; x += 8) ctx.lineTo(x, y + Math.sin(x / 26 + t * s) * h + Math.sin(x / 11 - t * s * .7) * h * .35); ctx.lineTo(W, H); ctx.fill(); };
+  const c = H * .24; logoShips.forEach((s, i) => { if (i === 1) welle(H * .74, '#1d74b8', 3, 1.4); const x = ((s.x + t * s.sp) % 1.4 - .25) * W, y = H * (.5 + i * .13) + Math.sin(t * 1.5 + s.x * 9) * 3; ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 1.2 + s.x * 5) * .03); drawShipH(ctx, s.k, s.L, c, { akzent: i ? '#ffd23f' : '#ff5a4e' }); ctx.restore(); for (let q = 0; q < 4; q++) stempel(ctx, TUPF.gischt(), x + s.L * c - q * 9 - 4, y + c * .72 + Math.sin(t * 5 + q) * 2, 7, .7); ctx.globalAlpha = 1; });
+  welle(H * .9, '#0f56a0', 4, 1.9);
+  const ph = (t % 3.4) / 3.4; if (ph < .3) { const k = ph / .3; for (let i = 0; i < 6; i++) stempel(ctx, TUPF.gischt(), W * .5, H * .86 - Math.sin(k * Math.PI) * H * .3 * i / 5, H * .05 * (1.4 - i * .12), 1 - k); ctx.globalAlpha = 1; }
 }
 function drawRadar(cv, now) {
   const r = cv.getBoundingClientRect(); if (!r.width) return;
@@ -1629,10 +1991,12 @@ function drawRadar(cv, now) {
   for (let i = 0; i < 4; i++) { const ba = hash2(i, 5) * Math.PI * 2, br = R * (0.3 + hash2(i, 9) * 0.55); let d = ((a - ba) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2); const al = Math.max(0, 1 - d / 2.5); ctx.beginPath(); ctx.arc(R + Math.cos(ba) * br, R + Math.sin(ba) * br, 5, 0, Math.PI * 2); ctx.fillStyle = `rgba(160,255,200,${al})`; ctx.fill(); }
 }
 
+$('#reiseImg').src = kapitaenBild(17);
 /* ---------------- Hauptschleife ---------------- */
 let lastT = performance.now();
 function frame(now) {
-  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  requestAnimationFrame(frame); // zuerst, damit ein Fehler beim Malen nie das ganze Spiel anhält
+  const dt = clamp((now - lastT) / 1000, 0, 0.05); lastT = now;
   if (!document.hidden) {
     if ($('#scrStart').classList.contains('on')) drawLogo(now);
     if ($('#scrLobby').classList.contains('on')) drawRadar($('#radarCv'), now);
@@ -1640,7 +2004,6 @@ function frame(now) {
     if ($('#scrGame').classList.contains('on')) { if (own.cv.isConnected) own.draw(now, dt); if (enemy.cv.isConnected) enemy.draw(now, dt); }
     drawConfetti(dt);
   }
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
@@ -1664,7 +2027,7 @@ net.start();
 })();
 
 /* Für automatische Tests */
-window.__sv = { G, own, enemy, analyze, phaseOf, fire: (x, y) => { enemy.aim = { x, y }; fire(); }, net };
+window.__sv = { G, own, enemy, analyze, phaseOf, fire: (x, y) => { enemy.aim = { x, y }; fire(); }, net, KAPITAENE, startReise, zeigReise, zeigAuftrag, waehlExtra, reiseSterne, reiseMerk, aiReise, salve, extraFelder, feuerExtra, randomFleet, geisterfahrt, salven, RUHIG };
 
 </script>
 </body>

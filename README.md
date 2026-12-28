@@ -18,21 +18,22 @@ Diese Seite ist öffentlich. Hier liegen diese Dinge:
    unter `web/jojo/`, hierher kopiert mit `node pruefung/web/verteilen.js <Ordner dieses Repos> jojo`, nie hier allein ändern.
 
 4. `spiele/`: Zehn Browser-Spiele ohne Anmeldung, erreichbar unter `https://pippomirco.github.io/spiele/`.
-   - `spiele/tower-defense/` Klötzchenburg Tower Defense (Three.js ist in die Datei eingebaut, es wird nichts nachgeladen außer der Schrift)
-   - `spiele/buggy/` Buggy Bergauf (seit 03.12.2026 in 3D, schräg von oben; Three.js ist in die Datei eingebaut)
-   - `spiele/schach/` Schach gegen den Computer
-   - `spiele/farbregen/` Farbregen (fallende bunte Steine, volle Reihen verschwinden)
-   - `spiele/gartenwache/` Gartenwache (Bahnen-Verteidigung: Pflanzen gegen Zombies, Sonnen sammeln, 20 Level und Endlos-Garten)
-   - `spiele/wasserschlacht/` Wasserschlacht (Laufspiel in 3D: Bande mit Wasserpistolen, Tore mit Plus, Minus und Mal, Endgegner, Werkstatt; Three.js ist in die Datei eingebaut)
-   - `spiele/rauswurf/` Rauswurf (Würfel-Brettspiel für zwei bis vier auf einem 3D-Brett: vier Figuren ins Ziel bringen, andere rauswerfen; je Farbe Mensch, Computer oder aus; die laufende Partie wird gespeichert; braucht WebGL, Three.js ist in die Datei eingebaut)
-   - `spiele/huepfwelt/` Hüpfwelt (Jump and Run in 2D: Fuchs Finn, vier Welten, 12 Level aus Bausteinen, Edelsteine, drei Kristalle je Level, Fahnen als Rücksetzpunkte; am Handy Knöpfe unter oder neben dem Feld)
-   - `spiele/nachbarn-in-not/` Nachbarn in Not (Rettungsspiel von schräg oben in 2D: Mika rettet Nachbarn vor Zombies; Zwille, Wasserbomben, Tröte; Schlüssel und Tore; fünf Welten, 10 Level aus Grundstücken, Endgegner Graf Gammel; am Handy Steuerknüppel und Feuer-Knopf unter oder neben dem Feld)
+   - `spiele/tower-defense/` Klötzchenburg Tower Defense (15 Karten, je normal, schwer und endlos, 8 Türme mit Meisterstufen, Zauber, Schmiede; Three.js ist in die Datei eingebaut, es wird nichts nachgeladen außer der Schrift)
+   - `spiele/buggy/` Buggy Bergauf (seit 03.12.2026 in 3D, schräg von oben; Reise mit 48 Leveln in 8 Welten, dazu das alte Endlosspiel, Werkstatt; Three.js ist in die Datei eingebaut)
+   - `spiele/schach/` Schach gegen den Computer (fünf Stärken, Turnier gegen 12 Figuren, 116 nachgerechnete Aufgaben, Rückschau)
+   - `spiele/farbregen/` Farbregen (fallende bunte Steine, volle Reihen verschwinden; Reise mit 72 Leveln, Tagesaufgabe, Sprint, Endlosspiel)
+   - `spiele/gartenwache/` Gartenwache (Bahnen-Verteidigung: Pflanzen gegen Zombies, Sonnen sammeln, 60 Level in 5 Gärten, 18 Pflanzen, Endlos je Garten)
+   - `spiele/wasserschlacht/` Wasserschlacht (Laufspiel in 3D: Bande mit Wasserpistolen, Tore mit Plus, Minus und Mal, Endgegner, Werkstatt; 72 gestaltete Level in 6 Welten, danach endlos; Three.js ist in die Datei eingebaut)
+   - `spiele/rauswurf/` Rauswurf (Würfel-Brettspiel für zwei bis vier auf einem 3D-Brett: vier Figuren ins Ziel bringen, andere rauswerfen; je Farbe Mensch, Computer oder aus; klassisch oder „Wild“ mit Sonderfeldern, 6 Bretter; die laufende Partie wird gespeichert; braucht WebGL, Three.js ist in die Datei eingebaut)
+   - `spiele/huepfwelt/` Hüpfwelt (Jump and Run in 2D: Fuchs Finn, 8 Welten, 48 Level mit Endgegnern, Weltkarte, Kleiderschrank, Edelsteine, drei Kristalle je Level, Fahnen als Rücksetzpunkte; am Handy Knöpfe unter oder neben dem Feld)
+   - `spiele/nachbarn-in-not/` Nachbarn in Not (Rettungsspiel von schräg oben in 2D: Mika rettet Nachbarn vor Zombies; 7 Waffen, Schlüssel und Tore, Werkstatt; 8 Welten, 32 Level mit je einem Endgegner je Welt, dazu die Endlos-Nacht; am Handy Steuerknüppel und Feuer-Knopf unter oder neben dem Feld)
    - `spiele/schiffe/` Schiffe versenken (seit 19.12.2026) für zwei Handys in Echtzeit, iPhone und Android: einer macht ein Spiel
      auf und bekommt einen fünfstelligen Code, der andere tritt mit dem Code bei. Auch Übung gegen den Computer. Die Verbindung
      läuft über zwei kostenlose öffentliche MQTT-Server gleichzeitig (broker.hivemq.com und broker.emqx.io, über sichere
      WebSockets); fällt einer aus, läuft es über den anderen. Beide Handys halten den ganzen Spielstand und gleichen ihn
      ständig ab, darum übersteht das Spiel Neuladen und Funklöcher: Mit gleichem Code und Namen kommt man wieder rein.
-     Gespeichert wird nichts, weder im Browser noch online; die Spiel-Bibliothek mqtt.js ist in die Datei eingebaut.
+     Dazu seit 28.12.2026 die Kapitänsreise gegen 24 Computergegner. Nur ihr Fortschritt wird gespeichert, und zwar im Browser
+     dieses Geräts; Partien werden weder im Browser noch online gespeichert; die Spiel-Bibliothek mqtt.js ist in die Datei eingebaut.
      Der Spiel-Code steht lesbar im zweiten Script-Block der `index.html` (der erste ist mqtt.js).
      Plan B, falls die öffentlichen Server einmal wegfallen: Die Adressen stehen oben im Spiel bei `BROKERS` und lassen sich
      durch jeden anderen MQTT-Server mit WebSockets ersetzen; zum Testen geht auch `?broker=wss://...` an der Adresse.
@@ -49,4 +50,10 @@ Diese Seite ist öffentlich. Hier liegen diese Dinge:
    Ohne Verbindung spielen die Spiele mit dem lokalen Stand weiter und tragen ihn später nach.
    Buggy Bergauf und Wasserschlacht zeigen die Welt in 3D. Kann ein Gerät kein WebGL, schalten sie von selbst auf die einfache
    2D-Ansicht um; mit `?2d` hinter der Adresse lässt sich die 2D-Ansicht zum Vergleich erzwingen.
-   Dieselben Spiele gibt es auch als Claude-Artifacts; dort wird der Stand zusätzlich im Claude-Konto gesichert.
+   Einige Spiele gibt es auch als Claude-Artifacts. Das sind alte Fassungen vom 03.12.2026, gepflegt wird nur noch diese Seite.
+   Die Übersicht `spiele/index.html` hat oben im Script die Liste `SPIELE`, die Bilder dazu liegen in `spiele/bilder/` (800 x 500).
+
+   **Achtung beim Testen:** Auch über localhost schreiben die Spiele in den echten Online-Speicher. Eine Sperre mit
+   `context.route` in Playwright reicht nicht, weil der Abruf beim Schließen der Seite (fetch mit keepalive) daran vorbeigeht.
+   Deshalb Chromium immer mit totem Proxy starten:
+   `chromium.launch({proxy:{server:'http://127.0.0.1:9', bypass:'localhost,127.0.0.1'}})`.
