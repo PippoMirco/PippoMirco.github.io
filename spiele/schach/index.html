@@ -233,6 +233,12 @@ body.freunde{--fc:inline}
 #app.compact #revKurve{height:56px}
 @media (max-width:560px){ #tourGrid{grid-template-columns:repeat(4,1fr)} #katBox{grid-template-columns:repeat(3,1fr)} #puzGrid{grid-template-columns:repeat(6,1fr)} #brettBox{grid-template-columns:repeat(3,1fr)} #tabs .btn{font-size:13px} .sheet{padding:14px 12px} #tourBild{width:76px;height:76px} }
 @media (prefers-reduced-motion:reduce){ .sq.chk::before,.piece.bang svg,#gesicht.denkt svg{animation:none} }
+/* Zusammen spielen. Mit Tipp-Knopf sind es acht Knöpfe, ohne sechs, so bleiben die Reihen immer voll. */
+.btns.nz8{grid-template-columns:repeat(2,1fr)}
+#app.compact .btns.nz6{grid-template-columns:repeat(3,1fr)} #app.compact .btns.nz8{grid-template-columns:repeat(4,1fr)}
+.btn.netz{background:#b9f0ff;font-size:20px;font-weight:700;min-height:58px}
+.btn.netz:hover{background:#d6f7ff}
+.btn.netz small{display:block;font-size:13px;font-weight:500;color:var(--ink-soft)}
 </style>
 </head>
 <body>
@@ -273,6 +279,8 @@ body.freunde{--fc:inline}
       <button class="btn" id="bHint" data-tip="Zeigt dir mit einem Pfeil einen guten Zug für die aktuelle Stellung.">Tipp</button>
       <button class="btn" id="bFlip" data-tip="Dreht das Brett um, sodass die andere Farbe unten steht.">Brett drehen</button>
       <button class="btn" id="bSound" data-tip="Schaltet den Ton an oder aus.">Ton an</button>
+      <button class="btn" id="bRemis" hidden data-tip="Bietet deinem Mitspieler ein Unentschieden an. Er kann annehmen oder ablehnen.">Remis</button>
+      <button class="btn" id="bEmo" hidden data-tip="Schickt deinem Mitspieler einen Smiley oder stupst ihn an.">😀 Smiley</button>
       <button class="btn" id="bResign" data-tip="Gibt die laufende Partie auf. Sie zählt dann als Niederlage.">Aufgeben</button>
     </div>
     <div class="card" id="puzCard" hidden><div id="puzTitel"></div><div class="reihe">
@@ -293,6 +301,7 @@ body.freunde{--fc:inline}
 <div id="dlg" class="overlay" hidden>
   <div class="sheet" style="width:min(620px,100%)">
     <h1>Schach</h1>
+    <button class="btn netz" id="bNetz" data-tip="Zwei Menschen, zwei Geräte: Einer macht das Spiel auf, der andere gibt den Code ein.">Zusammen spielen<small>Zu zweit, jeder an seinem eigenen Gerät</small></button>
     <div id="tabs">
       <button class="btn" data-v="partie" data-tip="Eine einzelne Partie gegen den Computer in fünf Spielstärken.">Partie</button>
       <button class="btn" data-v="turnier" data-tip="Zwölf Gegner, einer stärker als der andere. Wer gewinnt, schaltet den nächsten frei.">Turnier</button>
@@ -343,6 +352,7 @@ body.freunde{--fc:inline}
   </div>
 </div>
 <div id="tip" role="tooltip"></div>
+<script src="../gemeinsam/zusammen.js?v=1"></script>
 
 <script>
 function ChessEngine(){
@@ -840,7 +850,7 @@ function makeSlots(o){
       if(o.info) o.info();
     });
   }
-  return { boot, show, sync,
+  return { boot, show, sync, zu:hide,
     commit(data){ const c = cur(); if(!c) return; c.data = data; c.t = Date.now(); c.dirty = true; c.rev = (c.rev||0)+1; write(); schedulePush(); },
     name:() => cur() ? cur().name : '', where:() => CLOUD ? 'cloud' : saver.where, net:() => net, isOpen:() => open, store:() => STORE,
     say(konto, browser){ if(CLOUD) return net==='off' ? 'Gerade keine Verbindung zum Online-Speicher. Der Spielstand wird auf diesem Gerät gespeichert und später abgeglichen.' : 'Der Spielstand wird online gesichert und ist auf jedem Gerät unter derselben Adresse verfügbar.'; return saver.where==='konto' ? konto : browser; } };
@@ -1014,7 +1024,7 @@ const gesicht = (() => {
   const robo = f => p('M32 4v8',null,3) + el(32,5,3.4,3.4,'#ff8a1f') + p('M14 12h36c4 0 7 3 7 7v24c0 4-3 7-7 7H14c-4 0-7-3-7-7V19c0-4 3-7 7-7z',f) + p('M15 19h34v17H15z','#1b2140',2) + '<circle cx="25" cy="27" r="4" fill="#7ff0ff"/><circle cx="39" cy="27" r="4" fill="#7ff0ff"/>' + p('M24 43h16M28 41v4M32 41v4M36 41v4',null,2) + p('M22 50v7h20v-7',f);
   return (i, stufe) => '<svg viewBox="0 0 64 64" aria-hidden="true">' + (i==null ? robo(STUFEN_GESICHT[(stufe||2)-1]) : F[i]()) + '</svg>';
 })();
-function freshSave(){ return {v:1, t:0, game:null, stats:{w:0,d:0,l:0}, sound:true, pref:{color:'w', level:2}, tour:GEGNER.map(() => 0), puz:{}, brett:'himmel', fig:'edel'}; }
+function freshSave(){ return {v:1, t:0, game:null, stats:{w:0,d:0,l:0}, sound:true, pref:{color:'w', level:2}, tour:GEGNER.map(() => 0), puz:{}, brett:'himmel', fig:'edel', duell:{}}; }
 // Alte Spielstände kennen Turnier, Aufgaben und Aussehen noch nicht, sie bekommen dafür die Anfangswerte. Partie und Bilanz bleiben, wie sie sind.
 function normSave(d){ const f = freshSave(); if(d && typeof d==='object'){
   if(d.game && Array.isArray(d.game.moves)) f.game = d.game;
@@ -1022,7 +1032,8 @@ function normSave(d){ const f = freshSave(); if(d && typeof d==='object'){
   const pr = d.pref||{}; f.pref = {color:['w','b','r'].includes(pr.color) ? pr.color : 'w', level:Math.min(5, Math.max(1, (pr.level|0)||2))};
   if(Array.isArray(d.tour)) f.tour = GEGNER.map((g,i) => Math.max(0, Math.min(3, d.tour[i]|0)));
   if(d.puz && typeof d.puz==='object') for(const k of KATEGORIEN) if(typeof d.puz[k.k]==='string') f.puz[k.k] = d.puz[k.k].replace(/[^012]/g,'0').slice(0, 200);
-  if(BRETT[d.brett]) f.brett = d.brett; if(d.fig==='freunde') f.fig = 'freunde'; }
+  if(BRETT[d.brett]) f.brett = d.brett; if(d.fig==='freunde') f.fig = 'freunde';
+  if(d.duell && typeof d.duell==='object') for(const k of Object.keys(d.duell).slice(0,12)) if(Array.isArray(d.duell[k])) f.duell[String(k).slice(0,12)] = [0,1,2].map(i => Math.max(0, d.duell[k][i]|0)); }
   return f; }
 let SAVE = null;
 const mehr = (n, eins, viele) => n + ' ' + (n===1 ? eins : viele);
@@ -1031,7 +1042,7 @@ const Slots = makeSlots({key:'schach-slots-v2', oldKey:'schach-v1', title:'Schac
   summary: d => { const n = normSave(d), g = n.game, S = n.stats; const running = g && g.moves.length && !g.counted, tz = n.tour.filter(x => x).length, pz = geloest(n);
     return [running ? 'Partie läuft, ' + mehr(Math.ceil(g.moves.length/2), 'Zug', 'Züge') + ' gespielt, gegen ' + (GEGNER[g.gegner] ? GEGNER[g.gegner].n : 'Stufe ' + (g.level||2)) : 'Keine laufende Partie',
       'Bilanz: ' + mehr(S.w,'Sieg','Siege') + ', ' + S.d + ' Remis, ' + mehr(S.l,'Niederlage','Niederlagen') + (tz ? '. Turnier: ' + tz + ' von ' + GEGNER.length : '') + (pz ? '. Aufgaben: ' + pz : '')]; },
-  enter: d => { SAVE = normSave(d); enterSlot(); }, idle: () => G.modus==='spiel', info: () => renderSide() });
+  enter: d => { SAVE = normSave(d); enterSlot(); }, idle: () => G.modus==='spiel' && !netz(), info: () => renderSide() });
 SAVE = freshSave();
 function persist(){ if(G.modus==='spiel') SAVE.game = {moves:G.moves.slice(), human:G.human, level:G.level, counted:G.counted, resigned:G.resigned, flip:G.flip, gegner:G.gegner, hilfe:G.hilfe}; Slots.commit(SAVE); }
 const RUHIG = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -1130,8 +1141,9 @@ function cancelThinking(){ G.req++; G.thinking = false; G.hinting = false; if(wo
 /* ---------- Partie ---------- */
 const G = {modus:'spiel', moves:[], sans:[], caps:[], human:'w', level:2, gegner:null, hilfe:0, spruch:'', over:null, counted:false, resigned:false, flip:false, sel:-1, targets:[], last:null, hint:null, thinking:false, hinting:false, req:0, bannerOff:false};
 const humanSide = () => G.human==='w' ? 0 : 1;
-const humanTurn = () => G.modus==='aufgabe' ? !Z.fertig && !Z.wartet && E.side()===humanSide() : G.modus==='spiel' && !G.over && E.side()===humanSide();
-const gegnerName = () => G.gegner!=null ? GEGNER[G.gegner].n : 'Der Computer';
+let Z2 = null; const netz = () => !!(Z2 && Z2.spielt());
+const humanTurn = () => G.modus==='netz' ? !G.over && E.side()===humanSide() : G.modus==='aufgabe' ? !Z.fertig && !Z.wartet && E.side()===humanSide() : G.modus==='spiel' && !G.over && E.side()===humanSide();
+const gegnerName = () => G.modus==='netz' || (G.modus==='schau' && netz()) ? netzName() : G.gegner!=null ? GEGNER[G.gegner].n : 'Der Computer';
 function rebuild(list){ E.reset(); G.moves = []; G.sans = []; G.caps = []; G.last = null; for(const u of list){ const m = E.findUci(u); if(!m) break; G.sans.push(E.san(m)); G.caps.push(m.c); E.make(m); G.moves.push(u); G.last = {f:m.f,t:m.t}; } }
 function newGame(color, level, gegner){
   cancelThinking(); G.modus = 'spiel';
@@ -1147,6 +1159,7 @@ function finish(kind, text, title){ // kind: w = Sieg, l = Niederlage, d = Remis
   if(!G.counted){ G.counted = true; SAVE.stats[kind]++; if(G.over.sterne) SAVE.tour[G.gegner] = Math.max(SAVE.tour[G.gegner], G.over.sterne); Snd.play(kind==='w' ? 'win' : kind==='l' ? 'lose' : 'draw'); if(kind==='w') setTimeout(() => FX.konfetti(), 350); }
 }
 function checkEnd(){
+  if(G.modus==='netz'){ netzEnde(); return; }
   if(G.resigned){ finish('l', 'Du hast aufgegeben.', 'Partie beendet'); return; }
   const st = E.status();
   if(st.mate){ const humanWon = E.side()!==humanSide(); finish(humanWon ? 'w' : 'l', humanWon ? 'Du hast ' + (G.gegner!=null ? gegnerName() : 'den Computer') + ' mattgesetzt. Stark gespielt!' : gegnerName() + ' hat dich mattgesetzt.', humanWon ? 'Schachmatt, du gewinnst!' : 'Schachmatt'); }
@@ -1157,14 +1170,14 @@ function checkEnd(){
   else if(G.moves.length>=900) finish('d', 'Nach 450 Zügen darf man sich auch mal die Hand geben.', 'Remis, das war lang!'); // hält den Spielstand klein
   else G.over = null;
 }
-function doMove(m, animate){
-  const mensch = E.side()===humanSide();
+function doMove(m, animate, fern){
+  const mensch = E.side()===humanSide(); if(G.modus==='netz' && mensch && !fern) netzSende(E.uci(m));
   G.sans.push(E.san(m)); G.caps.push(m.c); E.make(m); G.moves.push(E.uci(m)); G.last = {f:m.f,t:m.t}; G.sel = -1; G.targets = []; G.hint = null;
   if(G.gegner!=null){ const g = GEGNER[G.gegner]; if(m.c && PVAL[m.c&7]>=3) G.spruch = mensch ? g.autsch : g.schlag; else if(!mensch || G.moves.length>2) G.spruch = ''; }
   checkEnd();
   Snd.play(m.c ? 'cap' : 'move', animate ? .2 : 0); if(E.inCheck() && !G.over) Snd.play('check', .3);
   persist(); render(m, animate);
-  if(!G.over && !humanTurn()) engineMove();
+  if(G.modus==='netz') netzNachZug(fern); else if(!G.over && !humanTurn()) engineMove();
 }
 function engineMove(){
   G.thinking = true; const id = ++G.req, t0 = performance.now(); renderStatus();
@@ -1174,17 +1187,55 @@ function engineMove(){
   });
 }
 function undo(){
+  if(G.modus==='netz'){ netzBitte('zurueck'); return; }
   if(G.over || !G.moves.length) return;
   cancelThinking(); const list = G.moves.slice(); list.pop(); const sideAfter = list.length % 2; if(sideAfter !== humanSide() && list.length) list.pop();
   G.hilfe++; G.spruch = ''; rebuild(list); G.sel = -1; G.targets = []; G.hint = null; persist(); render();
   if(!humanTurn()) engineMove();
 }
 function hint(){
-  if(!humanTurn() || G.hinting || G.modus!=='spiel') return;
+  if(!humanTurn() || G.hinting || (G.modus!=='spiel' && G.modus!=='netz')) return;
   G.hinting = true; const id = ++G.req; renderStatus();
   ask(5, 700).then(d => { if(id!==G.req) return; G.hinting = false; const m = d.move && E.findUci(d.move); if(m){ G.hilfe++; G.hint = {f:m.f,t:m.t}; G.sel = -1; G.targets = []; persist(); } render(); });
 }
-function resign(){ if(G.over || !G.moves.length) return; cancelThinking(); G.resigned = true; checkEnd(); persist(); render(); }
+function resign(){ if(G.modus==='netz'){ if(!G.over) Z2.frage('Aufgeben?', netzName() + ' gewinnt dann diese Partie.', ['Aufgeben','Gibt die Partie auf.'], ['Weiterspielen','Schließt diese Frage, du spielst weiter.'], () => { netzSende('auf:' + G.human); netzStand(Z2.raum()); }); return; } if(G.over || !G.moves.length) return; cancelThinking(); G.resigned = true; checkEnd(); persist(); render(); }
+
+/* ---------- Zusammen spielen ----------
+   Übertragen wird eine Liste: Züge wie im Rechner („e2e4“) und dazwischen Bitten und Antworten („remis:w“, „remis:ja“, „zurueck:b“, „zurueck:nein“, „auf:w“).
+   Beide Geräte lesen dieselbe Liste und kommen so immer auf dieselbe Stellung. */
+const NZ = {bitte:null, gefragt:'', gezaehlt:0};
+const netzPlatz = () => 1 - Z2.ich(), netzName = () => Z2.name(netzPlatz()) || 'Dein Mitspieler';
+const netzFarbe = r => { const weiss = ((r.opt.weiss|0) + r.runde - 1) % 2; return Z2.ich()===weiss ? 'w' : 'b'; };
+function netzLies(log){ const z = []; let bitte = null, ende = null; for(const e of log){ const i = e.indexOf(':'); if(i<0){ z.push(e); bitte = null; continue; } const a = e.slice(0,i), b = e.slice(i+1);
+    if(a==='auf') ende = {k:'auf', von:b}; else if(b==='w' || b==='b') bitte = {k:a, von:b}; else { if(bitte && bitte.k===a && b==='ja'){ if(a==='remis') ende = {k:'remis'}; else { z.pop(); if((z.length%2 ? 'b' : 'w')!==bitte.von) z.pop(); } } bitte = null; } }
+  return {z, bitte, ende}; }
+function netzSende(e){ Z2.schreib(e); }
+function netzStart(r){ cancelThinking(); Slots.zu(); $('#dlg').hidden = true; $('#promo').hidden = true; G.modus = 'netz'; G.gegner = null; G.human = netzFarbe(r); G.flip = G.human==='b'; G.over = null; G.counted = NZ.gezaehlt===r.runde || !!netzLies(r.log).z.length; G.resigned = false; G.sel = -1; G.targets = []; G.hint = null; G.bannerOff = false; G.spruch = ''; NZ.bitte = null; NZ.gefragt = ''; NZ.runde = r.runde;
+  const l = netzLies(r.log); rebuild(l.z); NZ.bitte = l.bitte; NZ.ende = l.ende; checkEnd(); G.counted = !!G.over; if(G.over) NZ.gezaehlt = r.runde; leisten(); fit(); render(); if(!r.log.length) Z2.toast(G.human==='w' ? 'Du spielst Weiß und fängst an.' : 'Du spielst Schwarz, ' + netzName() + ' fängt an.'); netzFragt(); }
+// Die Liste hat sich geändert: ein neuer Zug gleitet übers Brett, alles andere wird neu aufgebaut
+function netzStand(r){ if(G.modus!=='netz' || r.runde!==NZ.runde){ renderStatus(); return; } const l = netzLies(r.log); NZ.bitte = l.bitte; NZ.ende = l.ende;
+  const gleich = G.moves.every((u,i) => u===l.z[i]);
+  if(gleich && l.z.length===G.moves.length+1){ const m = E.findUci(l.z[l.z.length-1]); if(m){ $('#promo').hidden = true; doMove(m, true, true); netzFragt(); return; } }
+  if(!gleich || l.z.length!==G.moves.length){ const kuerzer = l.z.length<G.moves.length; cancelThinking(); $('#promo').hidden = true; rebuild(l.z); G.sel = -1; G.targets = []; G.hint = null; if(kuerzer) Z2.toast('Zug zurückgenommen.'); }
+  checkEnd(); render(); netzFragt(); }
+function netzNachZug(fern){ if(fern && !G.over) Z2.ton('dran'); }
+function netzEnde(){ const st = E.status(), ich = humanSide(), n = netzName(), e = NZ.ende; let k = null, t = '', x = '';
+  if(e && e.k==='auf'){ k = e.von===G.human ? 'l' : 'w'; t = k==='w' ? 'Du gewinnst!' : n + ' gewinnt'; x = k==='w' ? n + ' hat aufgegeben.' : 'Du hast aufgegeben.'; }
+  else if(e && e.k==='remis'){ k = 'd'; t = 'Unentschieden'; x = 'Ihr habt euch auf Remis geeinigt.'; }
+  else if(st.mate){ k = E.side()!==ich ? 'w' : 'l'; t = k==='w' ? 'Schachmatt, du gewinnst!' : 'Schachmatt'; x = k==='w' ? 'Du hast ' + n + ' mattgesetzt. Stark gespielt!' : n + ' hat dich mattgesetzt.'; }
+  else if(st.stalemate){ k = 'd'; t = 'Remis durch Patt'; x = 'Wer am Zug ist, hat keinen erlaubten Zug mehr, steht aber nicht im Schach.'; }
+  else if(st.bare){ k = 'd'; t = 'Remis'; x = 'Mit den verbliebenen Figuren kann niemand mehr mattsetzen.'; }
+  else if(st.threefold){ k = 'd'; t = 'Remis durch Wiederholung'; x = 'Dieselbe Stellung ist zum dritten Mal entstanden.'; }
+  else if(st.fifty){ k = 'd'; t = 'Remis nach der 50-Züge-Regel'; x = '50 Züge lang wurde weder ein Bauer gezogen noch eine Figur geschlagen.'; }
+  else if(G.moves.length>=900){ k = 'd'; t = 'Remis, das war lang!'; x = 'Nach 450 Zügen darf man sich auch mal die Hand geben.'; }
+  if(!k){ G.over = null; return; } const neu = !G.over; G.over = {kind:k, text:x, title:t, sterne:0};
+  if(neu && !G.counted){ G.counted = true; NZ.gezaehlt = NZ.runde; const d = SAVE.duell[n] || (SAVE.duell[n] = [0,0,0]); d[k==='w' ? 0 : k==='d' ? 1 : 2]++; persist(); Snd.play(k==='w' ? 'win' : k==='l' ? 'lose' : 'draw'); if(k==='w') setTimeout(() => FX.konfetti(), 350); } }
+const netzBilanz = () => { const d = SAVE.duell[netzName()]; return d ? 'Bilanz gegen ' + netzName() + ': ' + mehr(d[0],'Sieg','Siege') + ', ' + d[1] + ' Remis, ' + mehr(d[2],'Niederlage','Niederlagen') : ''; };
+function netzBitte(k){ if(G.over || NZ.bitte) return; if(k==='zurueck' && G.moves.length < (humanSide()===0 ? 1 : 2)) return; netzSende(k + ':' + G.human); netzStand(Z2.raum()); Z2.toast(k==='remis' ? 'Remis angeboten.' : netzName() + ' wird gefragt.'); }
+function netzFragt(){ const b = NZ.bitte; if(!b || G.over || b.von===G.human){ if(NZ.gefragt){ NZ.gefragt = ''; Z2.schliess(); } return; } const s = b.k + Z2.raum().log.length; if(NZ.gefragt===s) return; NZ.gefragt = s; const n = netzName(), antwort = a => { NZ.gefragt = ''; if(NZ.bitte){ netzSende(b.k + ':' + a); netzStand(Z2.raum()); } }; Z2.ton('stups');
+  if(b.k==='remis') Z2.frage('Unentschieden?', n + ' bietet dir Remis an.', ['Annehmen','Die Partie endet unentschieden.'], ['Ablehnen','Die Partie geht weiter.'], () => antwort('ja'), () => antwort('nein'));
+  else Z2.frage('Zug zurück?', n + ' möchte den letzten Zug zurücknehmen.', ['Erlauben','Der letzte Zug von ' + n + ' wird zurückgenommen.'], ['Nein','Der Zug bleibt stehen.'], () => antwort('ja'), () => antwort('nein')); }
+function netzStop(){ NZ.bitte = null; NZ.ende = null; NZ.gezaehlt = 0; Z2.schliess(); G.modus = 'spiel'; zurPartie(); if(!Slots.name()) Slots.show(); else if(!G.moves.length) openDialog(false, 'partie'); }
 
 /* ---------- Aufgaben ---------- */
 const Z = {kat:0, nr:0, a:null, schritt:0, fehler:0, tipp:0, fertig:false, wartet:false, text:''};
@@ -1212,7 +1263,7 @@ function aufgabeZug(m, animate){
 }
 function aufgabeTipp(){ if(Z.fertig || Z.wartet) return; Z.tipp++; const m = findNorm(Z.a[Z.schritt]); if(!m) return; G.sel = -1; G.targets = []; if(Z.tipp%2===1){ G.hint = {f:m.f, t:m.f}; Z.text = 'Diese Figur ist dran. Noch ein Tipp zeigt dir den ganzen Zug.'; } else { G.hint = {f:m.f, t:m.t}; Z.text = 'Genau dorthin.'; } render(); }
 function aufgabeWeiter(){ let n = Z.nr+1, k = Z.kat; const o = offen(k); if(stand(k, Z.nr) && o>=0){ let i = Z.nr+1; while(i<KATEGORIEN[k].a.length && stand(k,i)) i++; n = i<KATEGORIEN[k].a.length ? i : o; } if(n>=KATEGORIEN[k].a.length){ k = (k+1)%KATEGORIEN.length; n = Math.max(0, offen(k)); } aufgabe(k, n); }
-function zurPartie(){ cancelThinking(); G.modus = 'spiel'; const had = restore(); G.sel = -1; G.targets = []; G.hint = null; if(!had){ G.gegner = null; G.human = 'w'; G.flip = false; G.over = null; rebuild([]); } leisten(); fit(); render(); if(!humanTurn() && !G.over) engineMove(); }
+function zurPartie(){ if(netz()){ netzStart(Z2.raum()); return; } cancelThinking(); G.modus = 'spiel'; const had = restore(); G.sel = -1; G.targets = []; G.hint = null; if(!had){ G.gegner = null; G.human = 'w'; G.flip = false; G.over = null; rebuild([]); } leisten(); fit(); render(); if(!humanTurn() && !G.over) engineMove(); }
 
 /* ---------- Rückschau: jede Stellung kurz nachrechnen und die Züge einordnen ---------- */
 const R = {moves:[], caps:[], S:[], best:[], note:[], i:0, fertig:false, id:0};
@@ -1290,6 +1341,7 @@ function render(zug, gleiten){
   } else ar.textContent = '';
   renderStatus(st); renderSide();
 }
+const netzGesicht = n => { const f = {Mirco:10, Karo:7, Jette:4, Jojo:5}[n]; if(f!=null) return f; let s = 0; for(const c of n) s += c.charCodeAt(0); return s%12; };
 function renderStatus(st){
   st = st || E.status();
   const s = $('#status'), sub = $('#sub'), card = $('#statusCard'), g = G.gegner!=null ? GEGNER[G.gegner] : null;
@@ -1297,32 +1349,35 @@ function renderStatus(st){
   if(G.modus==='aufgabe'){ const k = KATEGORIEN[Z.kat]; txt = Z.fertig ? 'Gelöst!' : (G.human==='w' ? 'Weiß' : 'Schwarz') + ' zieht: ' + k.n; unten = Z.text; }
   else if(G.modus==='schau'){ txt = 'Rückschau'; unten = 'Hell heißt gut für Weiß, dunkel gut für Schwarz.'; }
   else {
-    if(G.over) txt = G.over.title;
+    if(G.modus==='netz' && !G.over && !G.hinting){ const an = Z2.da(netzPlatz()); txt = humanTurn() ? (st.check ? 'Schach! Du bist am Zug' : 'Du bist am Zug') : an ? netzName() + ' ist am Zug' : netzName() + ' ist gerade weg'; }
+    else if(G.over) txt = G.over.title;
     else if(G.thinking) txt = gegnerName() + ' überlegt …';
     else if(G.hinting) txt = 'Tipp wird berechnet …';
     else txt = st.check ? 'Schach! Du bist am Zug' : 'Du bist am Zug';
-    unten = G.spruch ? '„' + G.spruch + '“' : 'Du spielst ' + (G.human==='w' ? 'Weiß' : 'Schwarz') + ' gegen ' + (g ? g.n + ' (' + g.a + ')' : 'Stufe ' + G.level + ' (' + LNAME[G.level] + ')');
+    unten = G.modus==='netz' ? (NZ.bitte && !G.over && NZ.bitte.von===G.human ? 'Warte auf Antwort von ' + netzName() + ' …' : 'Du spielst ' + (G.human==='w' ? 'Weiß' : 'Schwarz') + ' gegen ' + netzName() + '.') : G.spruch ? '„' + G.spruch + '“' : 'Du spielst ' + (G.human==='w' ? 'Weiß' : 'Schwarz') + ' gegen ' + (g ? g.n + ' (' + g.a + ')' : 'Stufe ' + G.level + ' (' + LNAME[G.level] + ')');
   }
   s.textContent = txt; sub.textContent = unten; card.classList.toggle('turn', humanTurn() && !G.thinking); card.classList.toggle('spricht', G.modus==='spiel' && !!G.spruch);
-  const gs = G.modus==='aufgabe' ? 'z' + Z.fertig : g ? G.gegner : 's' + G.level, bild = $('#gesicht'); if(bild.dataset.g !== String(gs)){ bild.dataset.g = gs; bild.innerHTML = G.modus==='aufgabe' ? gesicht(9) : g ? gesicht(G.gegner) : gesicht(null, G.level); }
+  const ng = G.modus==='netz' ? netzGesicht(netzName()) : -1, gs = ng>=0 ? 'n' + ng : G.modus==='aufgabe' ? 'z' + Z.fertig : g ? G.gegner : 's' + G.level, bild = $('#gesicht'); if(bild.dataset.g !== String(gs)){ bild.dataset.g = gs; bild.innerHTML = ng>=0 ? gesicht(ng) : G.modus==='aufgabe' ? gesicht(9) : g ? gesicht(G.gegner) : gesicht(null, G.level); }
   bild.classList.toggle('denkt', G.thinking);
   $('#bUndo').disabled = !!G.over || G.moves.length < (humanSide()===0 ? 1 : 2);
   $('#bHint').disabled = !humanTurn() || G.thinking;
-  $('#bResign').disabled = !!G.over || !G.moves.length;
+  $('#bResign').disabled = !!G.over || (!G.moves.length && G.modus!=='netz');
+  if(G.modus==='netz'){ const w = !!NZ.bitte || !!G.over; $('#bUndo').disabled = w || G.moves.length < (humanSide()===0 ? 1 : 2); $('#bRemis').disabled = w || G.moves.length<2; }
   $('#bSound').textContent = SAVE.sound ? 'Ton an' : 'Ton aus';
   if(G.modus==='aufgabe'){ const k = KATEGORIEN[Z.kat]; $('#puzTitel').textContent = k.n + ', Aufgabe ' + (Z.nr+1) + ' von ' + k.a.length; $('#puzWeiter').classList.toggle('on', Z.fertig); $('#puzWeiter').textContent = Z.fertig ? 'Nächste Aufgabe' : 'Überspringen'; $('#puzTipp').disabled = Z.fertig; }
   const ban = $('#banner');
-  if(G.over && !G.bannerOff && G.modus==='spiel'){ $('#banTitle').textContent = G.over.title; $('#banText').textContent = G.over.text + (g && G.over.kind==='w' && G.gegner<GEGNER.length-1 ? ' Jetzt wartet ' + GEGNER[G.gegner+1].n + '.' : '');
+  if(G.over && !G.bannerOff && (G.modus==='spiel' || G.modus==='netz')){ $('#banTitle').textContent = G.over.title; $('#banText').textContent = G.over.text + (g && G.over.kind==='w' && G.gegner<GEGNER.length-1 ? ' Jetzt wartet ' + GEGNER[G.gegner+1].n + '.' : '');
     $('#banBild').innerHTML = g ? gesicht(G.gegner) : gesicht(null, G.level); $('#banSterne').textContent = G.over.sterne ? '★'.repeat(G.over.sterne) + '☆'.repeat(3-G.over.sterne) : ''; $('#banSterne').hidden = !G.over.sterne;
     const weiter = g && G.over.kind==='w' && G.gegner<GEGNER.length-1; $('#bBanWeiter').hidden = !g; $('#bBanWeiter').textContent = weiter ? 'Gegen ' + GEGNER[G.gegner+1].n : 'Revanche'; $('#bBanWeiter').dataset.tip = weiter ? 'Startet gleich die Partie gegen den nächsten Gegner im Turnier.' : 'Spielt sofort noch einmal gegen ' + (g ? g.n : 'den Computer') + '.';
-    $('#bBanNew').classList.toggle('go', !g); $('#bBanSchau').hidden = G.moves.length<6; ban.hidden = false; } else ban.hidden = true;
+    $('#bBanNew').classList.toggle('go', !g);
+    if(G.modus==='netz'){ $('#banBild').innerHTML = gesicht(ng); $('#banText').textContent = G.over.text + ' ' + netzBilanz(); $('#bBanWeiter').hidden = false; $('#bBanWeiter').textContent = 'Revanche'; $('#bBanWeiter').dataset.tip = 'Startet auf beiden Geräten eine neue Partie mit getauschten Farben.'; } $('#bBanNew').hidden = G.modus==='netz'; $('#bBanSchau').hidden = G.moves.length<6; ban.hidden = false; } else ban.hidden = true;
 }
 function renderSide(){
-  if(G.modus==='spiel'){ // geschlagene Figuren
+  if(G.modus==='spiel' || G.modus==='netz'){ // geschlagene Figuren
     const byW = [], byB = []; G.caps.forEach((c,i) => { if(c) (i%2===0 ? byW : byB).push(c); });
     let mat = 0; for(let s=0;s<64;s++){ const p = E.get(s); if(p) mat += (p<8 ? 1 : -1)*PVAL[p&7]; }
     const row = (el, who, list, plus) => { el.textContent = ''; const w = document.createElement('span'); w.className = 'who'; w.textContent = who; el.appendChild(w); list.slice().sort((a,b) => PVAL[b&7]-PVAL[a&7]).forEach(p => { const d = document.createElement('span'); d.className = 'piece ' + (p<8 ? 'w' : 'b'); d.innerHTML = pieceSvg(p); el.appendChild(d); }); if(plus>0){ const b = document.createElement('span'); b.className = 'plus'; b.textContent = '+' + plus; el.appendChild(b); } };
-    const hw = G.human==='w', nm = G.gegner!=null ? GEGNER[G.gegner].n.replace('Professor ','') : 'Computer';
+    const hw = G.human==='w', nm = G.modus==='netz' ? netzName() : G.gegner!=null ? GEGNER[G.gegner].n.replace('Professor ','') : 'Computer';
     row($('#capYou'), 'Du:', hw ? byW : byB, hw ? mat : -mat); row($('#capCpu'), nm + ':', hw ? byB : byW, hw ? -mat : mat);
   }
   // Zugliste
@@ -1338,7 +1393,8 @@ function renderSide(){
   $('#saveInfo').textContent = Slots.say('Jeder Zug wird in deinem Claude-Konto gesichert und zusätzlich in diesem Browser. Du kannst jederzeit schließen und später weiterspielen.', 'Jeder Zug wird auf diesem Gerät in diesem Browser gespeichert. Du kannst jederzeit schließen und später weiterspielen.');
 }
 // Welche Karten rechts (oder unter dem Brett) zu sehen sind, hängt davon ab, was gerade läuft
-function leisten(){ const m = G.modus; $('#gameBtns').hidden = $('#capCard').hidden = m!=='spiel'; $('#movesCard').hidden = m!=='spiel'; $('#puzCard').hidden = m!=='aufgabe'; $('#revCard').hidden = m!=='schau'; if(m!=='schau') R.id++; }
+const netzTipp = () => { const t = Z2.raum() ? Z2.raum().opt.tipp : 0; return t===2 || (t===1 && !Z2.chef()); };
+function leisten(){ const m = G.modus, sp = m==='spiel' || m==='netz', nz = m==='netz'; $('#gameBtns').hidden = $('#capCard').hidden = !sp; $('#movesCard').hidden = !sp; $('#bRemis').hidden = $('#bEmo').hidden = !nz; $('#bHint').hidden = $('#bFlip').hidden = nz && !netzTipp(); $('#gameBtns').classList.toggle('nz6', nz && !netzTipp()); $('#gameBtns').classList.toggle('nz8', nz && netzTipp()); $('#statsCard').hidden = nz; $('#bNew').textContent = nz ? 'Verlassen' : 'Menü'; $('#bNew').dataset.tip = nz ? 'Fragt nach, ob du die gemeinsame Partie verlassen willst.' : 'Öffnet das Menü mit neuer Partie, Turnier, Aufgaben und dem Aussehen vom Brett. Die laufende Partie bleibt dabei erhalten.'; $('#bUndo').dataset.tip = nz ? 'Fragt deinen Mitspieler, ob du deinen letzten Zug zurücknehmen darfst.' : 'Nimmt deinen letzten Zug und die Antwort des Computers zurück. Geht beliebig oft hintereinander.'; $('#bResign').dataset.tip = nz ? 'Gibt die Partie auf, dein Mitspieler gewinnt.' : 'Gibt die laufende Partie auf. Sie zählt dann als Niederlage.'; $('#puzCard').hidden = m!=='aufgabe'; $('#revCard').hidden = m!=='schau'; if(m!=='schau') R.id++; }
 
 /* ---------- Eingabe am Brett ---------- */
 function sqFromEvent(e){ const r = $('#board').getBoundingClientRect(); const x = Math.floor((e.clientX-r.left)/r.width*8), y = Math.floor((e.clientY-r.top)/r.height*8); if(x<0||x>7||y<0||y>7) return -1; const c = G.flip ? 7-x : x, rr = G.flip ? 7-y : y; return rr*8+c; }
@@ -1422,14 +1478,15 @@ function bindUi(){
   $('#tourGo').addEventListener('click', () => { Snd.ensure(); newGame(tourFarbe, 3, tourWahl); });
   $('#puzGo').addEventListener('click', () => { Snd.ensure(); aufgabe(katWahl, Math.max(0, offen(katWahl))); });
   $('#bCancel').addEventListener('click', () => { $('#dlg').hidden = true; });
-  $('#bNew').addEventListener('click', () => openDialog(false));
+  $('#bNew').addEventListener('click', () => { if(G.modus==='netz') Z2.fragVerlassen(); else openDialog(false); });
+  $('#bNetz').addEventListener('click', () => { Snd.ensure(); Z2.oeffne(); }); $('#bRemis').addEventListener('click', () => netzBitte('remis')); $('#bEmo').addEventListener('click', () => { Snd.ensure(); Z2.smileys(); });
   $('#bSlots').addEventListener('click', () => Slots.show()); $('#bSlots2').addEventListener('click', () => { if(!$('#bCancel').hidden) $('#dlg').hidden = true; Slots.show(); });
   $('#bBanNew').addEventListener('click', () => openDialog(false, G.gegner!=null ? 'turnier' : 'partie'));
-  $('#bBanWeiter').addEventListener('click', () => { const w = G.over && G.over.kind==='w' && G.gegner<GEGNER.length-1; newGame(w ? 'w' : (G.human==='w' ? 'b' : 'w'), 3, w ? G.gegner+1 : G.gegner); });
+  $('#bBanWeiter').addEventListener('click', () => { if(G.modus==='netz'){ Z2.revanche(); return; } const w = G.over && G.over.kind==='w' && G.gegner<GEGNER.length-1; newGame(w ? 'w' : (G.human==='w' ? 'b' : 'w'), 3, w ? G.gegner+1 : G.gegner); });
   $('#bBanSchau').addEventListener('click', schau);
   $('#bBanClose').addEventListener('click', () => { G.bannerOff = true; renderStatus(); });
   $('#puzTipp').addEventListener('click', aufgabeTipp); $('#puzNeu').addEventListener('click', () => { const f = Z.fehler, t = Z.tipp; aufgabe(Z.kat, Z.nr); Z.fehler = f; Z.tipp = t; }); $('#puzWeiter').addEventListener('click', aufgabeWeiter); $('#puzMenu').addEventListener('click', () => openDialog(false, 'aufgaben')); $('#puzEnde').addEventListener('click', () => { zurPartie(); });
-  $('#rvZ').addEventListener('click', () => zeigeZug(R.i-1)); $('#rvV').addEventListener('click', () => zeigeZug(R.i+1)); $('#rvEnde').addEventListener('click', () => { zurPartie(); G.bannerOff = true; renderStatus(); });
+  $('#rvZ').addEventListener('click', () => zeigeZug(R.i-1)); $('#rvV').addEventListener('click', () => zeigeZug(R.i+1)); $('#rvEnde').addEventListener('click', () => { zurPartie(); if(G.modus!=='netz') G.bannerOff = true; renderStatus(); });
   $('#rvS').addEventListener('click', () => { const s = schluessel(); if(s.length) zeigeZug((s.find(k => k+1>R.i) ?? s[0])+1); });
   $('#revKurve').addEventListener('pointerdown', e => { const r = $('#revKurve').getBoundingClientRect(); zeigeZug(Math.round((e.clientX-r.left)/r.width*R.moves.length)); });
   $('#bUndo').addEventListener('click', undo);
@@ -1437,7 +1494,7 @@ function bindUi(){
   $('#bFlip').addEventListener('click', () => { G.flip = !G.flip; persist(); render(); });
   $('#bSound').addEventListener('click', () => { SAVE.sound = !SAVE.sound; Snd.ensure(); persist(); renderStatus(); });
   $('#bResign').addEventListener('click', resign);
-  window.addEventListener('keydown', e => { if(Slots.isOpen()) return; if(G.modus==='schau' && $('#dlg').hidden){ if(e.key==='ArrowLeft') zeigeZug(R.i-1); if(e.key==='ArrowRight') zeigeZug(R.i+1); } if(e.key==='Escape'){ if(!$('#dlg').hidden){ if(!$('#bCancel').hidden) $('#dlg').hidden = true; } else if(G.modus!=='schau') select(-1); } });
+  window.addEventListener('keydown', e => { if(Slots.isOpen() || (Z2 && Z2.offen())) return; if(G.modus==='schau' && $('#dlg').hidden){ if(e.key==='ArrowLeft') zeigeZug(R.i-1); if(e.key==='ArrowRight') zeigeZug(R.i+1); } if(e.key==='Escape'){ if(!$('#dlg').hidden){ if(!$('#bCancel').hidden) $('#dlg').hidden = true; } else if(G.modus!=='schau') select(-1); } });
   window.addEventListener('resize', fit); window.addEventListener('load', fit); setTimeout(fit, 400); setTimeout(fit, 1500);
   if(window.ResizeObserver) new ResizeObserver(() => fit()).observe(document.documentElement);
   const tip = $('#tip'); let tipFor = null;
@@ -1473,9 +1530,18 @@ function enterSlot(){
   fit(); render(); $('#dlg').hidden = true;
   if(!had) openDialog(true); else if(!humanTurn() && !G.over) engineMove();
 }
+Z2 = window.Zusammen ? Zusammen({spiel:'schach', titel:'Schach', min:2, max:2, erklaer:'Schach zu zweit, jeder an seinem eigenen Gerät.', name:() => Slots.name(), tonAn:() => SAVE.sound,
+  worte:['Guter Zug!', 'Oh nein!', 'Pass auf!', 'Ich überlege noch …', 'Na warte!', 'Noch eine Partie?'],
+  vorgabe:() => ({farbe:'r', tipp:0}),
+  regeln:[{k:'farbe', titel:'Wer spielt Weiß und fängt an?', werte:r => [['r','Zufall','Das Los entscheidet.'], ['h', r.pl[0] ? r.pl[0].n : 'Gastgeber','Wer das Spiel aufgemacht hat, spielt Weiß.'], ['g', r.pl[1] ? r.pl[1].n : 'Mitspieler','Wer dazukommt, spielt Weiß.']]},
+    {k:'tipp', titel:'Wer darf den Tipp-Knopf benutzen?', werte:r => [[0,'Keiner','Beide spielen ohne Hilfe.'], [1, r.pl[1] ? 'Nur ' + r.pl[1].n : 'Mitspieler','Gut, wenn einer von euch noch übt: Er kann sich einen guten Zug zeigen lassen.'], [2,'Beide','Beide können sich Tipps holen.']]}],
+  vorStart:r => { r.opt.weiss = r.opt.farbe==='h' ? 0 : r.opt.farbe==='g' ? 1 : Math.random()<.5 ? 0 : 1; },
+  start:netzStart, neues:netzStand, stop:netzStop, fertig:r => NZ.runde===r.runde && !!G.over && (G.modus==='netz' || G.modus==='schau'),
+  verloren:e => { if(G.modus==='netz' && e.indexOf(':')<0 && !G.over){ const m = E.findUci(e); if(m && humanTurn()) doMove(m, false); } }}) : null;
+if(!Z2) $('#bNetz').hidden = true;
 fit(); render();
-Slots.boot();
-window.__ch = {G, E, Slots, SAVE:() => SAVE, newGame, undo, hint, render, doMove, rebuild, checkEnd, persist, Z, R, KATEGORIEN, GEGNER, aufgabe, schau, openDialog, normSave, freshSave, findNorm, tryMove, ChessEngine};
+Slots.boot(); if(Z2) Z2.boot();
+window.__ch = {NZ, Z2, netzBitte, G, E, Slots, SAVE:() => SAVE, newGame, undo, hint, render, doMove, rebuild, checkEnd, persist, Z, R, KATEGORIEN, GEGNER, aufgabe, schau, openDialog, normSave, freshSave, findNorm, tryMove, ChessEngine};
 })();
 </script>
 </body>
