@@ -175,27 +175,29 @@ window.Zusammen = function (o) {
   const offen = an => { try { if (an) sessionStorage.setItem(LS + '-offen', R ? R.code : code); else sessionStorage.removeItem(LS + '-offen'); } catch (e) {} };
   let sendT = 0;
   function sendeRaum(gleich) { if (!R) return; clearTimeout(sendT); if (gleich) N.send({ t: 'raum', r: R }); else sendT = setTimeout(() => N.send({ t: 'raum', r: R }), 120); }
-  function melde() { if (R) sendeRaum(true); else if (suche) N.send({ t: 'hallo', n: name }); }
+  function melde() { if (document.hidden && R && R.an) return; if (R) sendeRaum(true); else if (suche) N.send({ t: 'hallo', n: name }); }
   function aendere(fn) { fn(R); R.ver++; merke(); sendeRaum(true); nachAenderung(); }
 
   /* ---------- Schneller Kanal für Spiele, in denen sich alle gleichzeitig bewegen ----------
      Jedes Gerät schickt mehrmals je Sekunde seinen Zustand (darf verloren gehen) und dazu Ereignisse (gehen nie verloren: sie werden
      so oft mitgeschickt, bis der andere sie bestätigt hat). Der Weg ist WebRTC, also direkt von Gerät zu Gerät. Klappt das nicht,
      läuft dasselbe über die Funk-Server, nur etwas träger.
-     kanal({hz, zustand(), empfang(platz, z), ereignis(platz, e)}) gibt start(neu), stop(), takt(dt) und ereignis(e) zurück. */
+     kanal({hz, zustand(), empfang(platz, z, leitet), ereignis(platz, e, nachgeholt)}) gibt start(neu), stop(), takt(dt) und ereignis(e) zurück. */
   let KA = null; const RTC = {};
   function kanal(k) {
-    let an = false, run = 0, sid = '', q = 0, mein = [], alle = [], von = {}, T = 0, wartet = 0, bitte = 0;
+    let an = false, run = 0, sid = '', q = 0, mein = [], alle = [], von = {}, T = 0, wartet = 0, bitte = 0, lid = null, amt = 0;
     const marken = () => { const m = { [id]: [sid, mein.length] }; for (const i in von) m[i] = [von[i].sid, von[i].n]; return m; };
     KA = {
-      start(neu) { an = true; run = R.runde; sid = rid(5); q = 0; mein = []; alle = []; von = {}; T = 0; wartet = neu ? 0 : Date.now() + 7000; bitte = 0; rtcPflege(); },
+      start(neu) { an = true; run = R.runde; sid = rid(5); q = 0; mein = []; alle = []; von = {}; T = 0; wartet = neu ? 0 : Date.now() + 7000; bitte = 0; lid = neu ? R.chef : null; amt = neu ? 1 : 0; rtcPflege(); },
+      // Wer rechnet die gemeinsame Welt? Der Gastgeber, bis er weg ist. Dann übernimmt der Nächste und behält das Amt, auch wenn der alte zurückkommt.
+      leitet() { if (!an || !R) return false; if (lid === id) return true; if (lid && da(lid)) return false; if (!lid && Date.now() < wartet) return false; const p = R.pl.find(p => p && da(p.id)); if (p && p.id === id) { lid = id; amt++; return true; } return false; },
       stop() { an = false; rtcZu(); },
       ereignis(e) { if (an) { mein.push(e); alle.push([platz(), e]); T = Math.min(T, .02); } },
       takt(dt) {
         if (!an || !R) return; if (wartet && N.n && Date.now() < wartet && Date.now() > bitte) { bitte = Date.now() + 700; N.send({ t: 'voll?', r: run }); }
         T -= dt; if (T > 0) return; T = 1 / (k.hz || 10);
         const andere = R.pl.filter(p => p && p.id !== id && da(p.id)); if (!andere.length) return;
-        const ab = Math.min(...andere.map(p => von[p.id] ? von[p.id].ack : 0)), d = { r: run, s: sid, q: ++q, z: k.zustand(), a: {} };
+        const ab = Math.min(...andere.map(p => von[p.id] ? von[p.id].ack : 0)), d = { r: run, s: sid, q: ++q, z: k.zustand(), a: {}, l: [lid, amt] };
         for (const i in von) d.a[i] = [von[i].sid, von[i].n];
         if (mein.length > ab) d.e = [ab, mein.slice(ab, ab + 60)];
         schnell(d);
@@ -204,10 +206,11 @@ window.Zusammen = function (o) {
         if (!an || d.r !== run) return; const pl = platz(i); if (pl < 0) return; let v = von[i];
         if (!v || v.sid !== d.s) v = von[i] = { sid: d.s, n: 0, ack: 0, q: 0 };
         const a = d.a && d.a[id]; if (a && a[0] === sid) v.ack = Math.max(v.ack, a[1]);
-        if (d.q > v.q) { v.q = d.q; k.empfang(pl, d.z); }
+        if (d.l && d.l[0] && d.l[1] > amt) { lid = d.l[0]; amt = d.l[1]; }
+        if (d.q > v.q) { v.q = d.q; k.empfang(pl, d.z, i === lid && d.l && d.l[1] === amt); }
         if (d.e && Date.now() > wartet) d.e[1].forEach((e, j) => { if (d.e[0] + j === v.n) { v.n++; alle.push([pl, e]); k.ereignis(pl, e); } });
       },
-      vollBitte(i, r) { if (an && r === run && leiter() === id) N.send({ t: 'voll', an: i, r: run, e: alle, m: marken() }); },
+      vollBitte(i, r) { const p = R && R.pl.find(p => p && p.id !== i && da(p.id)); if (an && r === run && p && p.id === id) N.send({ t: 'voll', an: i, r: run, e: alle, m: marken() }); },
       voll(m) { if (!an || m.r !== run || !wartet || Date.now() > wartet) return; wartet = 0; for (const [pl, e] of m.e) { alle.push([pl, e]); k.ereignis(pl, e, true); } for (const i in m.m) if (i !== id) von[i] = { sid: m.m[i][0], n: m.m[i][1], ack: 0, q: 0 }; }
     };
     return KA;
@@ -240,6 +243,7 @@ window.Zusammen = function (o) {
     else if (m.t === 'rtc') { if (m.an === id) rtcPost(m); }
     else if (m.t === 'voll?') { if (KA) KA.vollBitte(m.von, m.r); }
     else if (m.t === 'voll') { if (KA && m.an === id) KA.voll(m); }
+    else if (m.t === 'still') { zuletzt[m.von] = 0; praesenz(); return; }
     else if (m.t === 'platz') { if (istChef() && !R.an) setzUm(m.von, m.i | 0); }
     else if (m.t === 'emo') ball(String(m.e).slice(0, 24), nameVon(m.von));
     else if (m.t === 'stups') gestupst(m.von);
@@ -430,7 +434,7 @@ window.Zusammen = function (o) {
   }
   async function wachbleiben(an) { try { if (an) { if (!wach && navigator.wakeLock) { wach = await navigator.wakeLock.request('screen'); wach.addEventListener('release', () => { wach = null; }); } } else if (wach) { await wach.release(); wach = null; } } catch (e) { wach = null; } }
 
-  document.addEventListener('visibilitychange', () => { if (document.hidden) return; N.kick(); melde(); if (R && R.an) wachbleiben(true); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (R && R.an) N.send({ t: 'still' }); return; } N.kick(); melde(); if (R && R.an) wachbleiben(true); });
   window.addEventListener('online', () => N.kick());
 
   // Beim Laden: nach einem Neuladen gleich wieder ins laufende Spiel, bei einem geschickten Link direkt zum Mitspielen
