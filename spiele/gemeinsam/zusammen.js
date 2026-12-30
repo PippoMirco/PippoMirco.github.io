@@ -182,7 +182,8 @@ window.Zusammen = function (o) {
      Jedes Gerät schickt mehrmals je Sekunde seinen Zustand (darf verloren gehen) und dazu Ereignisse (gehen nie verloren: sie werden
      so oft mitgeschickt, bis der andere sie bestätigt hat). Der Weg ist WebRTC, also direkt von Gerät zu Gerät. Klappt das nicht,
      läuft dasselbe über die Funk-Server, nur etwas träger.
-     kanal({hz, zustand(), empfang(platz, z, leitet), ereignis(platz, e, nachgeholt)}) gibt start(neu), stop(), takt(dt) und ereignis(e) zurück. */
+     kanal({hz, zustand(), empfang(platz, z, leitet), ereignis(platz, e, nachgeholt)}) gibt start(neu), stop(), takt(dt) und ereignis(e) zurück.
+     fluechtig(e) darf true sagen, wenn ein Ereignis nur im Moment zählt und beim Neuladen nicht nachgeholt werden muss (Treffer, Schüsse). */
   let KA = null; const RTC = {};
   function kanal(k) {
     let an = false, run = 0, sid = '', q = 0, mein = [], alle = [], von = {}, T = 0, wartet = 0, bitte = 0, lid = null, amt = 0;
@@ -192,7 +193,7 @@ window.Zusammen = function (o) {
       // Wer rechnet die gemeinsame Welt? Der Gastgeber, bis er weg ist. Dann übernimmt der Nächste und behält das Amt, auch wenn der alte zurückkommt.
       leitet() { if (!an || !R) return false; if (lid === id) return true; if (lid && da(lid)) return false; if (!lid && Date.now() < wartet) return false; const p = R.pl.find(p => p && da(p.id)); if (p && p.id === id) { lid = id; amt++; return true; } return false; },
       stop() { an = false; rtcZu(); },
-      ereignis(e) { if (an) { mein.push(e); alle.push([platz(), e]); T = Math.min(T, .02); } },
+      ereignis(e) { if (an) { mein.push(e); if (!k.fluechtig || !k.fluechtig(e)) alle.push([platz(), e]); T = Math.min(T, .02); } },
       takt(dt) {
         if (!an || !R) return; if (wartet && N.n && Date.now() < wartet && Date.now() > bitte) { bitte = Date.now() + 700; N.send({ t: 'voll?', r: run }); }
         T -= dt; if (T > 0) return; T = 1 / (k.hz || 10);
@@ -208,7 +209,7 @@ window.Zusammen = function (o) {
         const a = d.a && d.a[id]; if (a && a[0] === sid) v.ack = Math.max(v.ack, a[1]);
         if (d.l && d.l[0] && d.l[1] > amt) { lid = d.l[0]; amt = d.l[1]; }
         if (d.q > v.q) { v.q = d.q; k.empfang(pl, d.z, i === lid && d.l && d.l[1] === amt); }
-        if (d.e && Date.now() > wartet) d.e[1].forEach((e, j) => { if (d.e[0] + j === v.n) { v.n++; alle.push([pl, e]); k.ereignis(pl, e); } });
+        if (d.e && Date.now() > wartet) d.e[1].forEach((e, j) => { if (d.e[0] + j === v.n) { v.n++; if (!k.fluechtig || !k.fluechtig(e)) alle.push([pl, e]); k.ereignis(pl, e); } });
       },
       vollBitte(i, r) { const p = R && R.pl.find(p => p && p.id !== i && da(p.id)); if (an && r === run && p && p.id === id) N.send({ t: 'voll', an: i, r: run, e: alle, m: marken() }); },
       voll(m) { if (!an || m.r !== run || !wartet || Date.now() > wartet) return; wartet = 0; for (const [pl, e] of m.e) { alle.push([pl, e]); k.ereignis(pl, e, true); } for (const i in m.m) if (i !== id) von[i] = { sid: m.m[i][0], n: m.m[i][1], ack: 0, q: 0 }; }
