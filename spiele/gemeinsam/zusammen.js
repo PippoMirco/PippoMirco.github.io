@@ -66,12 +66,21 @@ const CSS = `
 .zs-seg button.on{background:#ffd23f}
 .zs-seg button:disabled{cursor:default}
 .zs-seg button:disabled:not(.on){opacity:.45}
+.zs-st{grid-auto-flow:unset;grid-auto-columns:unset;display:flex}
+.zs-st button{flex:0 0 44px;font-size:22px}
+.zs-st span{flex:1;min-width:0;display:grid;place-items:center;text-align:center;font-weight:600;font-size:16px;line-height:1.2;padding:4px 6px;border-left:2px solid #1b2140;background:#fff}
 .zs-netz{display:flex;gap:8px;align-items:center;font-size:14px;color:#5a628c;font-weight:500}
 .zs-netz i{flex:none;width:12px;height:12px;border-radius:50%;background:#e8484f;border:2px solid #1b2140}
 .zs-netz i.ok{background:#35c26b}.zs-netz i.halb{background:#ffd23f}
 .zs-radar{width:92px;height:92px;margin:4px auto;border-radius:50%;border:4px solid #1b2140;background:radial-gradient(circle,#ffd23f 0 14%,transparent 15%),#dff3ff;position:relative}
 .zs-radar::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:4px solid #ff8a1f;animation:zsPuls 1.5s ease-out infinite}
 @keyframes zsPuls{from{transform:scale(.3);opacity:1}to{transform:scale(1.35);opacity:0}}
+.zs-ecke{position:absolute;z-index:4;top:8px;right:8px;display:flex;gap:8px}
+.zs-ecke[hidden]{display:none!important}
+.zs-ecke button{font:700 13px/1.05 "Fredoka",system-ui,sans-serif;color:#1b2140;min-width:46px;height:46px;padding:0 8px;border-radius:23px;border:3px solid #1b2140;background:rgba(255,253,246,.92);box-shadow:0 3px 0 rgba(8,10,28,.5);cursor:pointer;touch-action:manipulation}
+.zs-ecke button.g{font-size:23px;padding:0}
+.zs-ecke button:active{transform:translateY(2px);box-shadow:none}
+.zs-ecke button:disabled{opacity:.45}
 .zs-toast{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translate(-50%,-90px);z-index:58;background:#1b2140;color:#fff;border:3px solid #ffd23f;border-radius:14px;padding:9px 15px;font:600 16px/1.25 "Fredoka",system-ui,sans-serif;max-width:min(92vw,440px);text-align:center;pointer-events:none;transition:transform .25s;}
 .zs-toast.on{transform:translate(-50%,0)}
 .zs-ball{position:fixed;z-index:57;left:50%;bottom:24%;pointer-events:none;display:grid;justify-items:center;gap:2px;animation:zsAuf 2.8s ease-out forwards;font-family:"Fredoka",system-ui,sans-serif}
@@ -100,6 +109,7 @@ window.Zusammen = function (o) {
      name()     Vorschlag für den Namen
      vorgabe()  Anfangswerte der Regeln (opt)
      regeln     [{k, titel, werte:[[wert, Text, Tooltip], ...] oder Funktion(raum)}], stellt der Gastgeber im Warteraum ein
+                oder {k, titel, stufen:r => [von, bis], text(n), sprung} für eine Zahl mit Pfeilen
      erklaer    ein Satz auf dem Startbild
      vorStart(raum)  darf opt vor der ersten Runde ergänzen
      start(raum, neu)  Runde beginnt (neu) oder wird nach einer Pause fortgesetzt
@@ -110,7 +120,7 @@ window.Zusammen = function (o) {
      ersatz     true: für Abwesende kann der Computer übernehmen
      post(m, platz)  freie Nachricht eines Mitspielers (siehe sende)               */
   const LS = 'zusammen-' + o.spiel, TOPIC = BASIS + o.spiel + '/v1/';
-  let id = rid(10), R = null, name = '', code = '', suche = false, sucheT = 0, zuletzt = {}, war = {}, gestartet = 0, stupsT = 0, ov = null, schirm = '', toastT = 0, leiste = null, chefWarN = '', wach = null;
+  let id = rid(10), R = null, name = '', code = '', suche = false, sucheT = 0, zuletzt = {}, war = {}, gestartet = 0, stupsT = 0, ov = null, schirm = '', toastT = 0, leiste = null, frisch = false, wach = null;
 
   /* ---------- Funk ---------- */
   const N = {
@@ -168,14 +178,68 @@ window.Zusammen = function (o) {
   function melde() { if (R) sendeRaum(true); else if (suche) N.send({ t: 'hallo', n: name }); }
   function aendere(fn) { fn(R); R.ver++; merke(); sendeRaum(true); nachAenderung(); }
 
+  /* ---------- Schneller Kanal für Spiele, in denen sich alle gleichzeitig bewegen ----------
+     Jedes Gerät schickt mehrmals je Sekunde seinen Zustand (darf verloren gehen) und dazu Ereignisse (gehen nie verloren: sie werden
+     so oft mitgeschickt, bis der andere sie bestätigt hat). Der Weg ist WebRTC, also direkt von Gerät zu Gerät. Klappt das nicht,
+     läuft dasselbe über die Funk-Server, nur etwas träger.
+     kanal({hz, zustand(), empfang(platz, z), ereignis(platz, e)}) gibt start(neu), stop(), takt(dt) und ereignis(e) zurück. */
+  let KA = null; const RTC = {};
+  function kanal(k) {
+    let an = false, run = 0, sid = '', q = 0, mein = [], alle = [], von = {}, T = 0, wartet = 0, bitte = 0;
+    const marken = () => { const m = { [id]: [sid, mein.length] }; for (const i in von) m[i] = [von[i].sid, von[i].n]; return m; };
+    KA = {
+      start(neu) { an = true; run = R.runde; sid = rid(5); q = 0; mein = []; alle = []; von = {}; T = 0; wartet = neu ? 0 : Date.now() + 7000; bitte = 0; rtcPflege(); },
+      stop() { an = false; rtcZu(); },
+      ereignis(e) { if (an) { mein.push(e); alle.push([platz(), e]); T = Math.min(T, .02); } },
+      takt(dt) {
+        if (!an || !R) return; if (wartet && N.n && Date.now() < wartet && Date.now() > bitte) { bitte = Date.now() + 700; N.send({ t: 'voll?', r: run }); }
+        T -= dt; if (T > 0) return; T = 1 / (k.hz || 10);
+        const andere = R.pl.filter(p => p && p.id !== id && da(p.id)); if (!andere.length) return;
+        const ab = Math.min(...andere.map(p => von[p.id] ? von[p.id].ack : 0)), d = { r: run, s: sid, q: ++q, z: k.zustand(), a: {} };
+        for (const i in von) d.a[i] = [von[i].sid, von[i].n];
+        if (mein.length > ab) d.e = [ab, mein.slice(ab, ab + 60)];
+        schnell(d);
+      },
+      rein(i, d) {
+        if (!an || d.r !== run) return; const pl = platz(i); if (pl < 0) return; let v = von[i];
+        if (!v || v.sid !== d.s) v = von[i] = { sid: d.s, n: 0, ack: 0, q: 0 };
+        const a = d.a && d.a[id]; if (a && a[0] === sid) v.ack = Math.max(v.ack, a[1]);
+        if (d.q > v.q) { v.q = d.q; k.empfang(pl, d.z); }
+        if (d.e && Date.now() > wartet) d.e[1].forEach((e, j) => { if (d.e[0] + j === v.n) { v.n++; alle.push([pl, e]); k.ereignis(pl, e); } });
+      },
+      vollBitte(i, r) { if (an && r === run && leiter() === id) N.send({ t: 'voll', an: i, r: run, e: alle, m: marken() }); },
+      voll(m) { if (!an || m.r !== run || !wartet || Date.now() > wartet) return; wartet = 0; for (const [pl, e] of m.e) { alle.push([pl, e]); k.ereignis(pl, e, true); } for (const i in m.m) if (i !== id) von[i] = { sid: m.m[i][0], n: m.m[i][1], ack: 0, q: 0 }; }
+    };
+    return KA;
+  }
+  function schnell(d) {
+    const m = { t: 'x', d, von: id, mid: rid(9) }, s = JSON.stringify(m); let funk = false;
+    for (const p of R.pl) { if (!p || p.id === id || !da(p.id)) continue; const c = RTC[p.id]; if (c && c.dc && c.dc.readyState === 'open' && c.dc.bufferedAmount < 60000) { try { c.dc.send(s); continue; } catch (e) {} } funk = true; }
+    if (funk && N.topic) for (const c of N.c) if (c.connected) c.publish(N.topic, s, { qos: 0 });
+  }
+  const eis = pc => new Promise(ok => { if (pc.iceGatheringState === 'complete') return ok(); const t = setTimeout(ok, 1800); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); ok(); } }); });
+  function rtcNeu(i) { rtcZu(i); const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }); return RTC[i] = { pc, dc: null, t: Date.now() }; }
+  function rtcZu(i) { for (const k of i ? [i] : Object.keys(RTC)) if (RTC[k]) { try { RTC[k].pc.close(); } catch (e) {} delete RTC[k]; } }
+  function rtcDc(c, dc) { c.dc = dc; dc.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (_) { return; } if (m && m.t === 'x' && m.von !== id && !N.seen.has(m.mid)) { N.seen.add(m.mid); N.q.push(m.mid); if (N.q.length > 900) N.seen.delete(N.q.shift()); post(m); } }; }
+  async function rtcPflege() { // einer von beiden macht das Angebot, damit sie sich nicht in die Quere kommen
+    if (!KA || !R || !R.an || !window.RTCPeerConnection) return;
+    for (const p of R.pl) { if (!p || p.id < id || p.id === id || !da(p.id)) continue; const c = RTC[p.id]; if (c && ((c.dc && c.dc.readyState === 'open') || Date.now() - c.t < 14000)) continue;
+      try { const n = rtcNeu(p.id); rtcDc(n, n.pc.createDataChannel('s', { ordered: false, maxRetransmits: 0 })); await n.pc.setLocalDescription(await n.pc.createOffer()); await eis(n.pc); N.send({ t: 'rtc', an: p.id, s: n.pc.localDescription }); } catch (e) {} }
+  }
+  async function rtcPost(m) { if (!KA || !window.RTCPeerConnection || !m.s) return; try { if (m.s.type === 'offer') { const n = rtcNeu(m.von); n.pc.ondatachannel = e => rtcDc(n, e.channel); await n.pc.setRemoteDescription(m.s); await n.pc.setLocalDescription(await n.pc.createAnswer()); await eis(n.pc); N.send({ t: 'rtc', an: m.von, s: n.pc.localDescription }); } else if (RTC[m.von]) await RTC[m.von].pc.setRemoteDescription(m.s); } catch (e) {} }
+
   function post(m) {
     const kannte = da(m.von); zuletzt[m.von] = Date.now();
+    if (m.t === 'x') { if (KA && R) KA.rein(m.von, m.d); if (!kannte) praesenz(); return; }
     if (m.t === 'hallo') hallo(m);
     else if (m.t === 'raum') raumDa(m.r, m.von);
     else if (m.t === 'nein' && m.an === id && suche) { abbruch(); hinweis('Das klappt gerade nicht', m.w === 'laeuft' ? 'In diesem Spiel wird schon gespielt, und dein Name ist nicht dabei. Wenn du gerade rausgeflogen bist, nimm genau denselben Namen wie vorher.' : 'In diesem Spiel sind schon alle Plätze besetzt.'); }
     else if (m.t === 'ende' && R && m.von === R.chef && !R.an) { const n = nameVon(m.von); abbruch(); vergiss(); hinweis('Spiel beendet', n + ' hat das Spiel wieder zugemacht.'); }
     else if (!R || platz(m.von) < 0) return;
     else if (m.t === 'tschuess') { zuletzt[m.von] = 0; war[m.von] = false; toast(nameVon(m.von) + ' hat das Spiel verlassen.'); if (!R.an && istChef()) aendere(r => { r.pl[r.pl.findIndex(p => p && p.id === m.von)] = null; }); if (o.neues && R.an) o.neues(R); }
+    else if (m.t === 'rtc') { if (m.an === id) rtcPost(m); }
+    else if (m.t === 'voll?') { if (KA) KA.vollBitte(m.von, m.r); }
+    else if (m.t === 'voll') { if (KA && m.an === id) KA.voll(m); }
     else if (m.t === 'platz') { if (istChef() && !R.an) setzUm(m.von, m.i | 0); }
     else if (m.t === 'emo') ball(String(m.e).slice(0, 24), nameVon(m.von));
     else if (m.t === 'stups') gestupst(m.von);
@@ -210,7 +274,7 @@ window.Zusammen = function (o) {
   function nachAenderung() {
     if (!R) return;
     if (!R.an) { zeigRaum(); return; }
-    if (gestartet !== R.runde) { const neu = gestartet > 0 || !R.log.length; gestartet = R.runde; schliess(); wachbleiben(true); o.start(R, neu); if (neu) ton('los'); }
+    if (gestartet !== R.runde) { const neu = gestartet > 0 || frisch; gestartet = R.runde; schliess(); wachbleiben(true); o.start(R, neu); if (neu) ton('los'); }
     else if (o.neues) o.neues(R);
     zeigErsatz();
   }
@@ -230,7 +294,7 @@ window.Zusammen = function (o) {
   function weiter(s) { // gemerkten Raum wieder öffnen, auch wenn gerade noch keiner da ist
     raeume(); id = s.id; name = s.name; code = s.raum.code; R = s.raum; N.start(); N.rein(code); offen(true); puls(); melde(); nachAenderung();
   }
-  function raeume() { if (N.topic) N.raus(); R = null; suche = false; gestartet = 0; zuletzt = {}; war = {}; clearTimeout(sendT); }
+  function raeume() { if (KA) KA.stop(); if (N.topic) N.raus(); R = null; suche = false; gestartet = 0; frisch = false; zuletzt = {}; war = {}; clearTimeout(sendT); }
   function abbruch() { const lief = gestartet; raeume(); offen(false); urlSauber(); wachbleiben(false); if (leiste) leiste.hidden = true; if (lief && o.stop) o.stop(); }
   function verlassen() {
     if (R) { const lobby = !R.an; N.send(lobby && istChef() ? { t: 'ende' } : { t: 'tschuess' }); if (lobby || (o.fertig && o.fertig(R))) vergiss(); }
@@ -240,7 +304,7 @@ window.Zusammen = function (o) {
     if (!istChef() || R.an || R.pl.filter(Boolean).length < o.min) return;
     aendere(r => { r.an = true; r.runde = 1; r.log = []; if (o.vorStart) o.vorStart(r); });
   }
-  function revanche() { if (!R) return; aendere(r => { r.runde++; r.log = []; for (const p of r.pl) if (p) delete p.ki; }); }
+  function revanche(fn) { if (!R) return; aendere(r => { if (fn) fn(r); r.runde++; r.log = []; for (const p of r.pl) if (p) delete p.ki; }); }
   function setzUm(wer, i) { if (i < 0 || i >= R.pl.length || R.pl[i]) return; const a = platz(wer); if (a < 0) return; aendere(r => { r.pl[i] = r.pl[a]; r.pl[a] = null; }); }
   function schreib(eintrag) { if (!R) return; R.log.push(eintrag); merke(); sendeRaum(true); }
   function urlSauber() { if (!params.has('code')) return; const u = new URL(location.href); u.searchParams.delete('code'); try { history.replaceState(null, '', u); } catch (e) {} }
@@ -253,7 +317,7 @@ window.Zusammen = function (o) {
       melde();
       if (suche) { const s = (Date.now() - sucheT) / 1000, e = ov && ov.querySelector('#zsSuchInfo'); if (e && s > 8) e.textContent = N.n ? 'Noch keine Antwort. Ist das Spiel auf dem anderen Gerät offen, und stimmt der Code?' : 'Keine Verbindung zu den Spiel-Servern. Ist das Internet an?'; }
       if (R && !R.an && istChef()) { const weg = R.pl.filter(p => p && p.id !== id && Date.now() - (zuletzt[p.id] || 0) > 14000); if (weg.length) aendere(r => { r.pl = r.pl.map(p => p && weg.some(w => w.id === p.id) ? null : p); }); }
-      praesenz();
+      praesenz(); rtcPflege();
     }, 3000);
   }
   function praesenz() {
@@ -316,13 +380,15 @@ window.Zusammen = function (o) {
     klick('#zsZ', () => { abbruch(); oeffne(); });
   }
   function zeigRaum() {
-    if (!R || R.an) return; const chef = istChef(), n = R.pl.filter(Boolean).length, sig = JSON.stringify([R.pl, R.opt, R.chef, id]); if (schirm === 'raum' && ov.dataset.sig === sig) return;
+    if (!R || R.an) return; frisch = true; const chef = istChef(), n = R.pl.filter(Boolean).length, sig = JSON.stringify([R.pl, R.opt, R.chef, id]); if (schirm === 'raum' && ov.dataset.sig === sig) return;
     const oben = ov && schirm === 'raum' ? ov.scrollTop : 0, chefN = nameVon(R.chef);
     const pl = R.pl.map((p, i) => { const q = o.plaetze && o.plaetze[i] || {}, bild = q.bild && q.bild(), c = p && !o.plaetze ? farbe(p.n) : q.c || '#9aa3c8';
       if (!p && !o.plaetze && i >= o.max) return '';
       const b = `<span class="bild" style="background-color:${q.l || c};${bild ? `background-image:url(${bild})` : ''}">${bild ? '' : p ? esc(p.n[0]) : '?'}</span>`;
       return `<button type="button" class="zs-b zs-pl${p ? '' : ' frei'}" data-i="${i}" style="border-left-color:${c}" ${p || !o.plaetze ? 'disabled' : ''} data-tip="${p ? esc(p.n) + ' spielt hier.' : 'Setz dich auf diesen Platz.'}" ${p ? 'data-da="1"' : ''}>${b}<span><b>${p ? esc(p.n) + (p.id === id ? ' (du)' : '') : 'Noch frei'}</b><small>${esc(q.n || (p && p.id === R.chef ? 'Gastgeber' : p ? 'spielt mit' : 'wartet auf Mitspieler'))}</small></span></button>`; }).join('');
-    const regeln = (o.regeln || []).filter(r => !r.wenn || r.wenn(R)).map(r => `<h3>${esc(r.titel)}</h3><div class="zs-seg" data-k="${r.k}">${(typeof r.werte === 'function' ? r.werte(R) : r.werte).map(([w, t, tip]) => `<button type="button" data-w="${esc(JSON.stringify(w))}" class="${JSON.stringify(R.opt[r.k]) === JSON.stringify(w) ? 'on' : ''}" ${chef ? '' : 'disabled'} data-tip="${esc(tip)}">${esc(t)}</button>`).join('')}</div>`).join('');
+    const stufe = r => { const [a, b] = r.stufen(R), w = Math.max(a, Math.min(b, R.opt[r.k] | 0)), sp = r.sprung || 0, k = (d, t, tip) => `<button type="button" data-w="${Math.max(a, Math.min(b, w + d))}" ${chef && (d < 0 ? w > a : w < b) ? '' : 'disabled'} data-tip="${tip}">${t}</button>`;
+      return `<h3>${esc(r.titel)}</h3><div class="zs-seg zs-st" data-k="${r.k}">${sp ? k(-sp, '«', 'Springt ' + sp + ' zurück.') : ''}${k(-1, '‹', 'Eins zurück.')}<span>${esc(r.text(w, R))}</span>${k(1, '›', 'Eins weiter.')}${sp ? k(sp, '»', 'Springt ' + sp + ' weiter.') : ''}</div>`; };
+    const regeln = (o.regeln || []).filter(r => !r.wenn || r.wenn(R)).map(r => r.stufen ? stufe(r) : `<h3>${esc(r.titel)}</h3><div class="zs-seg" data-k="${r.k}">${(typeof r.werte === 'function' ? r.werte(R) : r.werte).map(([w, t, tip]) => `<button type="button" data-w="${esc(JSON.stringify(w))}" class="${JSON.stringify(R.opt[r.k]) === JSON.stringify(w) ? 'on' : ''}" ${chef ? '' : 'disabled'} data-tip="${esc(tip)}">${esc(t)}</button>`).join('')}</div>`).join('');
     auf('raum', `${chef ? `<h1>Dein Spiel-Code</h1><div class="zs-t">${[...R.code].map(c => `<b>${c}</b>`).join('')}</div><p>${n < o.min ? 'Auf dem anderen Gerät: <b>' + esc(o.titel) + '</b> öffnen, <b>Zusammen spielen</b>, <b>Beitreten</b> und diesen Code eingeben.' : 'Alle da? Dann kann es losgehen.' + (n < o.max ? ' Weitere Mitspieler können noch dazukommen.' : '')}</p>` : `<h1>Du bist dabei!</h1><p>${esc(chefN)} startet gleich das Spiel. Code <b>${esc(R.code)}</b></p>`}
       <div class="zs-p">${pl}</div>${o.plaetze && R.pl.includes(null) ? '<small>Tipp einen freien Platz an, wenn du woanders sitzen willst.</small>' : ''}
       ${regeln}
@@ -341,6 +407,9 @@ window.Zusammen = function (o) {
   function hinweis(t, p) { auf('hinweis', `<h1>${esc(t)}</h1><p>${esc(p)}</p><button type="button" class="zs-b go" id="zsZ" data-tip="Schließt den Hinweis.">Okay</button>`); klick('#zsZ', () => oeffne()); }
   function frage(t, p, ja, nein, fn, sonst) { auf('frage', `<h1>${esc(t)}</h1><p>${esc(p)}</p><div class="zs-2"><button type="button" class="zs-b" id="zsN" data-tip="${esc(nein[1])}">${esc(nein[0])}</button><button type="button" class="zs-b go" id="zsJ" data-tip="${esc(ja[1])}">${esc(ja[0])}</button></div>`); klick('#zsN', () => { schliess(); if (sonst) sonst(); }); klick('#zsJ', () => { schliess(); fn(); }); }
   function fragVerlassen() { frage('Spiel verlassen?', 'Die Partie bleibt gemerkt. Über „Zusammen spielen“ kommst du später wieder hinein, wenn dein Mitspieler das Spiel auch offen hat.', ['Verlassen', 'Verlässt die gemeinsame Partie.'], ['Weiterspielen', 'Schließt diese Frage, du spielst weiter.'], verlassen); }
+
+  // Kleine runde Knöpfe in der oberen Ecke des Spielfelds, zum Beispiel für Smileys. liste: [{t, tip, fn}]
+  function ecke(feld, liste) { baue(); const d = document.createElement('div'); d.className = 'zs-ecke'; d.hidden = true; for (const k of liste) { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = k.t; b.dataset.tip = k.tip; b.setAttribute('aria-label', k.tip); b.addEventListener('pointerdown', e => e.stopPropagation()); b.addEventListener('click', () => k.fn(b)); d.appendChild(b); k.b = b; } feld.appendChild(d); return d; }
 
   /* ---------- Smileys, Stupsen, Töne ---------- */
   function smileys() {
@@ -370,9 +439,8 @@ window.Zusammen = function (o) {
     const s = gemerkt(), k = (params.get('code') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (s && lief && s.raum.code === lief) weiter(s); else if (k.length === 5) oeffne(k);
   }
-  void chefWarN;
   return { oeffne, boot, verlassen, fragVerlassen, frage, revanche, schreib, smileys, toast, ton, schliess, aendere,
     raum: () => R, aktiv: () => !!R || suche, spielt: () => !!R && R.an, ich: () => platz(), id: () => id, da: i => { const p = R && R.pl[i]; return !!p && da(p.id); }, bin: () => leiter() === id, name: i => { const p = R && R.pl[i]; return p ? p.n : ''; }, chef: istChef,
-    sende: (d, qos) => N.send({ t: 'post', d }, qos == null ? 0 : qos), offen: () => !!ov && !ov.hidden, farbe };
+    sende: (d, qos) => N.send({ t: 'post', d }, qos == null ? 0 : qos), offen: () => !!ov && !ov.hidden, farbe, ecke, kanal, direkt: () => Object.values(RTC).filter(c => c.dc && c.dc.readyState === 'open').length };
 };
 })();
