@@ -216,7 +216,7 @@ nav button.an { background: var(--blau-hell); color: var(--blau); font-weight: 7
    - Vorgriff: angezeigt wird immer Stand plus alle wartenden Eingaben, also sofort.
    Gültig ist immer, was im Dashboard steht. Gemeldet wird nur, was nicht geht.
    ====================================================================== */
-var FASSUNG = '49ffb9dfbc9f';
+var FASSUNG = '94d87f122309';
 
 /* ---------- Speicher: IndexedDB, Werte mit AES-GCM verschlüsselt (Schlüssel nicht auslesbar) ---------- */
 var Speicher = (function () {
@@ -439,6 +439,9 @@ function nichtGekoppelt(antwort) {
   zeigeStart();
   return true;
 }
+/* Seit v1066, wie in der Handy-App seit v1062: Eine echte Absage des Dashboards nennt immer ihren Grund (fehler oder hinweis). Kommt gar
+   keiner, ging die Anfrage unterwegs bei Google verloren. Vorher flog die Eingabe dann als „Nicht übernommen“ heraus. */
+function stoerung(r) { return !r || r.warten === true || (r.ok !== true && !r.fehler && !r.hinweis && r.doppelt !== true); }
 /* Seit v1007: je Seite immer der Reihe nach. Musste ein Eintrag warten (Dashboard beschäftigt), ging der nächste sonst vor: Eine neue
    Aufgabe wurde abgehakt, bevor es sie gab, und „gekauft“ kam nach „doch nicht“ an und galt dann. Andere Seiten warten nicht mit.
    Damit ein einzelner Eintrag die Seite nie für immer versperrt, lässt er nach 40 Absagen des Dashboards (gut eine Stunde) die
@@ -462,7 +465,7 @@ function leeren() {
   ruf(a.was, Object.assign({ auftrag: a.kennung }, a.daten)).then(function (r) {
     Z.ohneVerbindung = false;
     if (nichtGekoppelt(r)) { Z.leertGerade = false; return; }
-    if (r && (r.warten === true || (r.ok === false && r.grund && !r.fehler))) { a.abgesagt = (a.abgesagt || 0) + 1; return weiter(true); }
+    if (stoerung(r)) { a.abgesagt = (a.abgesagt || 0) + 1; return weiter(true); }
     var raus = function () { Z.ausgang = Z.ausgang.filter(function (x) { return x !== a; }); };
     if (r && r.doppelt === true) { raus(); weiter(false); return holen(seiteVon(a.was)); }
     if (r && r.ok === true && !istFehlerHinweis(r.hinweis)) { raus(); standUebernehmen(seiteVon(a.was), r); return weiter(false); }

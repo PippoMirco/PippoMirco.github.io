@@ -202,7 +202,7 @@ main { padding: 0 12px calc(var(--unten) + 40px); max-width: 640px; margin: 0 au
    Direkt (nur mit Netz) gehen: Ticket einlösen, „Kann ich schon“, Stimme wählen, Mutmacher-Ton holen, Album suchen.
    Gültig ist immer, was im Dashboard steht. Gemeldet wird nur, was nicht geht.
    ====================================================================== */
-var FASSUNG = 'cf03e6f1a270';
+var FASSUNG = 'f1d74fa16e93';
 var KIND = 'Jojo';          // So heißt er bei Aufgaben, Trinken, Mutmacher und Wort (kiKind_ im Dashboard)
 var HP = 'johann';          // So heißt er bei Hörspielen und Goldenen Tickets
 
@@ -419,6 +419,9 @@ function ansicht(seite) {
   return s;
 }
 function istFehlerHinweis(h) { return /^⚠/.test(String(h || '')); }
+/* Seit v1066, wie in der Handy-App seit v1062: Eine echte Absage des Dashboards nennt immer ihren Grund (fehler oder hinweis). Kommt gar
+   keiner, ging die Anfrage unterwegs bei Google verloren. Vorher flog die Eingabe dann als „Nicht übernommen“ heraus. */
+function stoerung(r) { return !r || r.warten === true || (r.ok !== true && !r.fehler && !r.hinweis && r.doppelt !== true); }
 /* Seit v1007: je Seite immer der Reihe nach. Musste ein Eintrag warten (Dashboard beschäftigt), ging der nächste sonst vor: Eine neue
    Aufgabe wurde abgehakt, bevor es sie gab, und „gekauft“ kam nach „doch nicht“ an und galt dann. Andere Seiten warten nicht mit.
    Damit ein einzelner Eintrag die Seite nie für immer versperrt, lässt er nach 40 Absagen des Dashboards (gut eine Stunde) die
@@ -443,7 +446,7 @@ function leeren() {
   ruf(a.was, Object.assign({ auftrag: a.kennung }, a.daten)).then(function (r) {
     Z.ohneVerbindung = false;
     if (nichtGekoppelt(r)) { Z.leertGerade = false; return; }
-    if (r && (r.warten === true || (r.ok === false && r.grund && !r.fehler))) { a.abgesagt = (a.abgesagt || 0) + 1; return weiter(true); }
+    if (stoerung(r)) { a.abgesagt = (a.abgesagt || 0) + 1; return weiter(true); }
     var raus = function () { Z.ausgang = Z.ausgang.filter(function (x) { return x !== a; }); };
     if (r && r.doppelt === true) { raus(); weiter(false); return holen(seite); }
     if (r && r.ok === true && !istFehlerHinweis(r.hinweis)) {
