@@ -768,7 +768,7 @@ class Board {
     this.ctx = this.cv.getContext('2d');
     this.size = 0; this.dpr = 1;
     this.fleet = null; this.showAll = true; this.sunk = [];
-    this.marks = new Map(); this.hidden = new Set();
+    this.marks = new Map(); this.hidden = new Set(); this.blass = null;
     this.aim = null; this.editable = false; this.drag = null;
     this.parts = []; this.anims = []; this.shakeT = 0; this.badT = 0; this.badIdx = -1;
     this.mini = false; this.onTap = null; this.onEdit = null;
@@ -939,11 +939,12 @@ class Board {
       if (this.hidden.has(key)) continue;
       const [x, y] = key.split(',').map(Number), [cx, cy] = this.center(x, y);
       if (v === 'miss') {
-        const ph = RUHIG ? .4 : (t * 0.45 + hash2(x, y)) % 1;
-        if (!this.mini) { ctx.beginPath(); ctx.arc(cx, cy, c * (0.2 + ph * 0.3), 0, Math.PI * 2); ctx.strokeStyle = `rgba(255,255,255,${(1 - ph) * 0.45})`; ctx.lineWidth = Math.max(1, c * 0.04); ctx.stroke(); }
+        const ph = RUHIG ? .4 : (t * 0.45 + hash2(x, y)) % 1, blass = !!this.blass && this.blass.has(key);
+        ctx.globalAlpha = blass ? .75 : 1; // ältere Fehlschüsse im Nebel: blass, aber immer zu sehen
+        if (!this.mini && !blass) { ctx.beginPath(); ctx.arc(cx, cy, c * (0.2 + ph * 0.3), 0, Math.PI * 2); ctx.strokeStyle = `rgba(255,255,255,${(1 - ph) * 0.45})`; ctx.lineWidth = Math.max(1, c * 0.04); ctx.stroke(); }
         ctx.beginPath(); ctx.arc(cx, cy, c * 0.16, 0, Math.PI * 2); ctx.fillStyle = '#eaf7ff'; ctx.fill();
         ctx.lineWidth = Math.max(1, c * 0.05); ctx.strokeStyle = '#1b2140'; ctx.stroke();
-        ctx.beginPath(); ctx.arc(cx, cy, c * 0.06, 0, Math.PI * 2); ctx.fillStyle = '#5bbcf0'; ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, cy, c * 0.06, 0, Math.PI * 2); ctx.fillStyle = '#5bbcf0'; ctx.fill(); ctx.globalAlpha = 1;
       } else {
         const wrack = this.fleet && this.sunk[fleetAt(this.fleet, x, y)], fl = RUHIG ? .5 : Math.sin(t * 13 + x * 3 + y) * 0.5 + 0.5;
         if (!this.mini && !wrack) { ctx.globalCompositeOperation = 'lighter'; stempel(ctx, TUPF.glut(), cx, cy, c * (.72 + fl * .1), .55); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
@@ -1393,9 +1394,10 @@ function render() {
   if (ph !== 'battle' || a.turn !== me) enemy.aim = null;
   own.akzent = nameColor(meP().name); enemy.akzent = st.p[opp] ? (G.reise ? '#ff5a4e' : nameColor(st.p[opp].name)) : null;
   enemy.feld = null;
-  if (G.reise) { // Sonderwaffe zeigen, alte Fehlschüsse im Nebel verstecken
+  if (G.reise) { // Sonderwaffe zeigen, alte Fehlschüsse im Nebel blasser zeichnen (bis 30.12.2026 verschwanden sie ganz, das hat nur genervt)
     const R = G.reise; if (R.tool && enemy.aim) enemy.feld = extraFelder(enemy.aim, R.tool, R.senk);
-    if (R.k.nebel && ph !== 'over') { const neu = new Set(st.shots.filter(s => s[0] === me).slice(-5).map(s => s[1] + ',' + s[2])); enemy.marks = new Map([...a.grid[opp]].filter(([k, v]) => v === 'hit' || neu.has(k))); }
+    enemy.blass = null;
+    if (R.k.nebel && ph !== 'over') { const neu = new Set(st.shots.filter(s => s[0] === me).slice(-5).map(s => s[1] + ',' + s[2])); enemy.blass = new Set([...a.grid[opp].keys()].filter(k => !neu.has(k))); }
   }
   // Kopfzeile: wer ist dran
   $('#plMe').classList.toggle('turn', ph === 'battle' && a.turn === me);
@@ -1594,7 +1596,7 @@ function resetGame() {
   clearTimeout(G.aiTimer); G.aiTimer = null; clearInterval(G.helloTimer); G.helloTimer = null; clearTimeout(G.hostWait); G.hostWait = null;
   G.st = null; G.me = null; G.mode = null; G.code = ''; G.queue = []; G.animBusy = 0; G.lastPhase = null; G.lastTurn = null; G.overShown = false;
   G.peerOnline = false; G.peerEverSeen = false; G.view = 'enemy'; G.viewManual = 0; G._layKey = null;
-  for (const b of [own, enemy]) { b.anims = []; b.parts = []; b.hidden.clear(); b.aim = null; b.fleet = null; b.marks = new Map(); b.sunk = []; b.meer = 'std'; b.sperr = null; b.sonar = null; b.feld = null; b.nebel = false; b.sinkT = {}; b.zoom = null; }
+  for (const b of [own, enemy]) { b.anims = []; b.parts = []; b.hidden.clear(); b.aim = null; b.fleet = null; b.marks = new Map(); b.sunk = []; b.meer = 'std'; b.sperr = null; b.sonar = null; b.feld = null; b.nebel = false; b.blass = null; b.sinkT = {}; b.zoom = null; }
   G.reise = null; G.sperr = null; $('#extras').innerHTML = '';
   hideOv('#ovOver'); hideOv('#ovExit');
 }
@@ -1755,7 +1757,7 @@ window.addEventListener('online', () => net.kick());
    Schüsse der Reise dürfen ein viertes Feld haben (1 = der Schütze bleibt dran) und ein fünftes (Name der Salve). */
 const REISE_MEERE = [
   { n: 'Sonnenbucht', meer: 'bucht', t: 'Warmes Wasser, nette Leute. Hier übst du das Zielen.' },
-  { n: 'Nebelmeer', meer: 'nebel', t: 'Der Nebel verschluckt, wohin du schon geschossen hast.' },
+  { n: 'Nebelmeer', meer: 'nebel', t: 'Hier ist die Sicht schlecht, alte Fehlschüsse werden blass.' },
   { n: 'Piratenbucht', meer: 'piraten', t: 'Hier schießt der Gegner auch mal doppelt oder mit Torpedos.' },
   { n: 'Eismeer', meer: 'eis', t: 'Knappe Munition, enge Fahrrinnen und die besten Kapitäne.' },
 ];
@@ -1774,7 +1776,7 @@ const KAPITAENE = [
   { n: 'Lotsin Lotte', k: .15, j: .8, tp: 2, spr: 'Ich zeige dir, wie ein Torpedo läuft.', b: { t: 'mensch', f: '#c98a5c', h: 'kapitaen', haar: '#4a2a1a' } },
   { n: 'Taucher Tom', k: .2, j: .85, kl: 'klein', spr: 'In einem kleinen Teich trifft man schneller.', b: { t: 'mensch', f: '#f6cfa8', h: 'taucher' } },
   { n: 'Kapitän Krabbe', k: .3, j: .9, tp: 1, bo: 1, so: 1, kl: 'ecken', chef: 1, spr: 'Zwick, zwack! Wer mich besiegt, darf weitersegeln.', b: { t: 'krabbe', f: '#ff6a4e', h: 'kapitaen' } },
-  { n: 'Möwe Mona', k: .3, j: .9, nebel: 1, spr: 'Merk dir gut, wo du schon warst!', b: { t: 'moewe', f: '#f4f7fb', h: 'schal' } },
+  { n: 'Möwe Mona', k: .3, j: .9, nebel: 1, spr: 'Na, siehst du die Flosse vor Augen noch?', b: { t: 'moewe', f: '#f4f7fb', h: 'schal' } },
   { n: 'Robbe Rudi', k: .35, j: .95, nebel: 1, so: 2, bo: 1, spr: 'Hörst du mein Ping, ping, ping?', b: { t: 'robbe', f: '#8fa3b8', h: 'matrose' } },
   { n: 'Leuchtturm Lars', k: .4, j: .95, nebel: 1, kl: 'riff', bo: 1, spr: 'Ohne mein Licht läufst du auf die Klippen.', b: { t: 'mensch', f: '#f2c09a', h: 'muetze', bart: '#c8622e' } },
   { n: 'Seepferd Selma', k: .45, j: .95, geist: 7, tp: 1, spr: 'Eins meiner Schiffe bleibt nie lange liegen.', b: { t: 'pferd', f: '#ff9f6b', h: 'schleife' } },
@@ -1837,7 +1839,7 @@ const IKON = {
 };
 const REGELTEXT = {
   klippe: () => 'Auf Land darf kein Schiff liegen und niemand hinschießen. Das gilt für beide Felder.',
-  nebel: () => 'Deine Fehlschüsse verschwinden nach fünf Schüssen im Nebel. Gut merken!',
+  nebel: () => 'Nebel zieht übers Feld. Ältere Fehlschüsse siehst du nur noch blass.',
   geist: k => `Alle ${k.geist} Schüsse fährt ein Schiff, das du noch nicht getroffen hast, heimlich woandershin.`,
   doppel: k => `Bei jedem ${k.doppel}. Mal schießt der Gegner gleich doppelt.`,
   gt: () => 'Der Gegner hat Torpedos: Sie laufen eine ganze Reihe entlang, bis sie etwas treffen.',
