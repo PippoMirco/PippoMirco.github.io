@@ -165,7 +165,7 @@ input{font-family:inherit}
 /* Kapitänsreise (seit 28.12.2026) */
 #extras{position:absolute;display:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
 #extras button{display:flex;align-items:center;justify-content:center;gap:4px;background:var(--card);border:3px solid var(--ink);border-radius:12px;box-shadow:0 3px 0 var(--shadow);padding:0 4px;font-size:14px;font-weight:700;min-width:0;white-space:nowrap}
-#extras svg{width:22px;height:22px;flex:none} #extras button.an{background:var(--sun);transform:translateY(-2px)} #extras button:disabled{opacity:.45}
+#extras svg{width:22px;height:22px;flex:none} #extras button.an{background:var(--sun);transform:translateY(-2px)} #extras button:disabled{opacity:.45} #extras.viele button{flex-direction:column;gap:0;font-size:11px;padding:0;line-height:1.05} #extras.viele svg{width:18px;height:18px}
 #btnReise{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:12px;text-align:left;background:linear-gradient(100deg,#fffdf6,#ffe48a)}
 #btnReise img,.ovKopf{border:4px solid var(--ink);border-radius:50%;background:#fff}
 #btnReise img{width:60px;height:60px}
@@ -394,6 +394,7 @@ safe-buffer/index.js:
 
 const $ = s => document.querySelector(s);
 const N = 10;
+const LICHT = 4; // Kantenlänge der Ecke, die eine Leuchtrakete zeigt
 const LETTERS = 'ABCDEFGHIJ';
 const TYPES = [
   { k: 'T', name: 'Flugzeugträger', len: 5 },
@@ -470,6 +471,7 @@ function analyze(st) {
   for (const [by, x, y, weiter] of st.shots) {
     if (res.winner) break;
     const tgt = other(by), key = x + ',' + y;
+    if (x < 0) { res.turn = tgt; continue; } // von der Krake weggeschnappt: zählt nicht, der Zug ist vorbei
     if (res.grid[tgt].has(key)) continue;
     const hit = fleetAt(st.p[tgt].fleet, x, y) >= 0;
     res.grid[tgt].set(key, hit ? 'hit' : 'miss');
@@ -773,6 +775,7 @@ class Board {
     this.parts = []; this.anims = []; this.shakeT = 0; this.badT = 0; this.badIdx = -1;
     this.mini = false; this.onTap = null; this.onEdit = null;
     this.meer = 'std'; this.sperr = null; this.sonar = null; this.feld = null; this.nebel = false; this.akzent = null; this.sinkT = {}; this.zoom = null;
+    this.glitzer = null; this.kiste = null; this.delfin = null; this.licht = null;
     this.cv.addEventListener('pointerdown', e => this.down(e));
     this.cv.addEventListener('pointermove', e => this.move(e));
     this.cv.addEventListener('pointerup', e => this.up(e));
@@ -843,6 +846,31 @@ class Board {
   bad(idx) { this.badT = performance.now(); this.badIdx = idx; SND.bad(); vib(40); }
   center(x, y) { const { c, ox, oy } = this.geo; return [ox + (x + 0.5) * c, oy + (y + 0.5) * c]; }
 
+  /* Schatzkiste, Delfin und Leuchtrakete (nur Kapitänsreise) */
+  malGimmicks(ctx, t, now, ox, oy, c) {
+    if (this.licht) {
+      const { x0, y0, t0, dur } = this.licht, p = (now - t0) / dur;
+      if (p >= 1) this.licht = null; else {
+        const k = clamp(Math.min(p * 8, (1 - p) * 6), 0, 1), X = ox + x0 * c, Y = oy + y0 * c, B = LICHT * c;
+        ctx.save(); ctx.beginPath(); ctx.rect(X, Y, B, B); ctx.clip(); ctx.globalAlpha = .38 * k; ctx.fillStyle = '#fff3b8'; ctx.fillRect(X, Y, B, B); ctx.globalAlpha = 1;
+        if (this.fleet && !this.showAll) this.fleet.forEach((s, i) => { if (!this.sunk[i]) drawShipAt(ctx, s, ox, oy, c, { alpha: k, akzent: this.akzent }); });
+        ctx.restore(); ctx.save(); ctx.globalAlpha = k; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = Math.max(2, c * .09); rrect(ctx, X + 2, Y + 2, B - 4, B - 4, c * .25); ctx.stroke();
+        ctx.globalCompositeOperation = 'lighter'; stempel(ctx, TUPF.glut(), X + B / 2, Y + c * .5 + p * c, c * .9, k); ctx.restore();
+      }
+    }
+    if (this.glitzer) { // ab und zu blitzt es kurz über der versteckten Kiste
+      const p = (t % 5) / .9; if (p < 1) { const [x, y] = this.center(this.glitzer.x, this.glitzer.y), r = c * .34 * Math.sin(p * Math.PI);
+        ctx.save(); ctx.translate(x, y); ctx.rotate(p * .8); ctx.fillStyle = '#ffe98a'; ctx.beginPath(); for (let i = 0; i < 8; i++) { const w = i * Math.PI / 4, q = i % 2 ? r * .28 : r; ctx.lineTo(Math.cos(w) * q, Math.sin(w) * q); } ctx.closePath(); ctx.fill(); ctx.restore(); }
+    }
+    if (this.kiste) { const [x, y] = this.center(this.kiste.x, this.kiste.y), q = clamp((now - this.kiste.t0) / 500, 0, 1); malKiste(ctx, x, y - Math.sin(q * Math.PI) * c * .6, c * (.4 + q * .5)); }
+    if (this.delfin) {
+      const d = this.delfin, p = (now - d.t0) / 1500, [x, y] = this.center(d.x, d.y), w = Math.atan2(d.dy, d.dx);
+      const h = p < 1 ? Math.sin(p * Math.PI) * c * .9 : 0, gr = c * (p < 1 ? 1.1 : .82);
+      ctx.save(); ctx.lineCap = ctx.lineJoin = 'round'; // Pfeil in die Richtung, in die er zeigt
+      for (const [col, b] of [['#1b2140', .2], ['#ffd23f', .11]]) { ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.5, c * b); ctx.beginPath(); const X = r => x + Math.cos(w) * r * c, Y = r => y + Math.sin(w) * r * c; ctx.moveTo(X(.62), Y(.62)); ctx.lineTo(X(1.12), Y(1.12)); for (const v of [.5, -.5]) { ctx.moveTo(X(1.12), Y(1.12)); ctx.lineTo(X(1.12) - Math.cos(w + v) * c * .27, Y(1.12) - Math.sin(w + v) * c * .27); } ctx.stroke(); }
+      ctx.restore(); malDelfin(ctx, x, y - h, gr, w);
+    }
+  }
   /* --- Effekte --- */
   shoot(x, y, fromTop, onImpact) {
     this.anims.push({ type: 'shell', x, y, t0: performance.now(), dur: 700, fromTop, onImpact });
@@ -962,6 +990,7 @@ class Board {
     }
     // Nebelbank (Kapitänsreise)
     if (this.nebel) { const nb = TUPF.nebel(); for (let i = 0; i < 13; i++) { const px = ox + ((hash2(i, 7) * G * 1.4 + zt * c * (.12 + hash2(i, 3) * .16)) % (G * 1.4)) - G * .2, py = oy + hash2(i, 11) * G; stempel(ctx, nb, px, py, c * (1.7 + hash2(i, 5) * 1.5), .34); } ctx.globalAlpha = 1; }
+    this.malGimmicks(ctx, t, now, ox, oy, c);
     // Rand dunkler, das gibt Tiefe
     if (!this.mini) { const v = ctx.createRadialGradient(ox + G / 2, oy + G / 2, G * .42, ox + G / 2, oy + G / 2, G * .76); v.addColorStop(0, 'rgba(0,16,50,0)'); v.addColorStop(1, 'rgba(0,16,50,.34)'); ctx.fillStyle = v; ctx.fillRect(ox, oy, G, G); }
     ctx.restore();
@@ -1009,6 +1038,8 @@ class Board {
         const h = Math.sin(Math.min(1, p * 1.05) * Math.PI) * c * 1.9; for (let i = 0; i < 6; i++) { const q = i / 5; stempel(ctx, TUPF.gischt(), a.x, a.y - h * q, c * (.34 - q * .14) * (1 + p * .4), (1 - p) * .9); } ctx.globalAlpha = 1;
       } else if (a.type === 'sonar') {
         ctx.beginPath(); ctx.arc(a.x, a.y, c * 1.8 * p, 0, 7); ctx.strokeStyle = `rgba(255,210,63,${1 - p})`; ctx.lineWidth = c * .12; ctx.stroke();
+      } else if (a.type === 'krake') {
+        malKrake(ctx, a.x, a.y, c, p, a.sx, a.sy);
       } else if (a.type === 'flash') {
         ctx.globalCompositeOperation = 'lighter'; stempel(ctx, TUPF.glut(), a.x, a.y, a.r * (0.4 + p * 0.7), 1 - p); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
       }
@@ -1035,6 +1066,29 @@ class Board {
     // Rahmen: Holz mit heller Kante
     const rb = Math.max(3, c * 0.15); rrect(ctx, ox, oy, G, G, c * 0.35); ctx.lineWidth = rb; ctx.strokeStyle = '#1b2140'; ctx.stroke(); ctx.lineWidth = rb * .5; ctx.strokeStyle = this.mini ? '#c98d4e' : '#e2a55f'; ctx.stroke();
   }
+}
+
+/* Figuren der Kapitänsreise */
+function malKiste(ctx, x, y, g) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(g, g); ctx.lineJoin = 'round'; ctx.lineWidth = .07; ctx.strokeStyle = '#1b2140';
+  ctx.fillStyle = '#a8642c'; ctx.beginPath(); ctx.moveTo(-.42, -.12); ctx.quadraticCurveTo(-.42, -.5, 0, -.5); ctx.quadraticCurveTo(.42, -.5, .42, -.12); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(-.2, -.1, .13, 0, 7); ctx.arc(.02, -.15, .15, 0, 7); ctx.arc(.23, -.1, .12, 0, 7); ctx.fill();
+  ctx.fillStyle = '#c67c38'; ctx.beginPath(); ctx.rect(-.42, -.06, .84, .44); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#ffd23f'; ctx.fillRect(-.3, -.03, .09, .38); ctx.fillRect(.21, -.03, .09, .38); ctx.fillRect(-.08, .02, .16, .17); ctx.strokeRect(-.08, .02, .16, .17); ctx.restore();
+}
+function malDelfin(ctx, x, y, g, w) { // schaut nach rechts, wird dann gedreht und bei Bedarf gespiegelt, damit er nie auf dem Rücken liegt
+  ctx.save(); ctx.translate(x, y); ctx.rotate(w); if (Math.cos(w) < -.01) ctx.scale(1, -1); ctx.scale(g, g); ctx.lineJoin = 'round'; ctx.lineWidth = .06; ctx.strokeStyle = '#1b2140'; ctx.fillStyle = '#6fb7e8';
+  ctx.beginPath(); ctx.moveTo(-.36, .02); ctx.lineTo(-.58, -.2); ctx.lineTo(-.5, .03); ctx.lineTo(-.6, .22); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-.08, -.17); ctx.lineTo(-.12, -.42); ctx.lineTo(.14, -.17); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-.42, .02); ctx.quadraticCurveTo(-.1, -.32, .26, -.17); ctx.quadraticCurveTo(.36, -.12, .38, -.03); ctx.lineTo(.58, .02); ctx.quadraticCurveTo(.6, .09, .4, .1); ctx.quadraticCurveTo(0, .28, -.42, .02); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#e8f6ff'; ctx.beginPath(); ctx.moveTo(.42, .07); ctx.quadraticCurveTo(.02, .22, -.28, .07); ctx.quadraticCurveTo(.1, .08, .42, .07); ctx.fill(); ctx.fillStyle = '#1b2140'; ctx.beginPath(); ctx.arc(.25, -.05, .04, 0, 7); ctx.fill(); ctx.restore();
+}
+function malKrake(ctx, x, y, c, p, sx, sy) { // taucht auf, greift die Granate und wirft sie weg (Richtung Feldmitte, damit man es sieht)
+  const auf = clamp(Math.min(p * 5, (1 - p) * 5), 0, 1), wurf = clamp((p - .42) / .4, 0, 1), g = c * 1.25 * auf; if (g <= 0) return;
+  ctx.save(); ctx.globalAlpha = .35 * auf; ctx.fillStyle = '#0c2f55'; ctx.beginPath(); ctx.ellipse(x, y + c * .45, c * 1.2 * auf, c * .4 * auf, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.translate(x, y); ctx.scale(g, g); ctx.lineCap = ctx.lineJoin = 'round';
+  for (let i = 0; i < 6; i++) { const q = i - 2.5, wk = Math.sin(p * 22 + i * 1.7) * .08, hoch = i === 0 || i === 5; for (const [col, b] of [['#1b2140', .24], ['#a45be0', .15]]) { ctx.strokeStyle = col; ctx.lineWidth = b; ctx.beginPath(); ctx.moveTo(q * .13, .2); if (hoch) ctx.quadraticCurveTo(q * .42, .1, q * .34 + wk, -.62); else ctx.quadraticCurveTo(q * .3, .42, q * .42 + wk, .5 + Math.abs(wk)); ctx.stroke(); } }
+  ctx.fillStyle = '#b674ee'; ctx.strokeStyle = '#1b2140'; ctx.lineWidth = .06; ctx.beginPath(); ctx.ellipse(0, -.08, .42, .46, 0, 0, 7); ctx.fill(); ctx.stroke();
+  for (const e of [-.16, .16]) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(e, -.08, .12, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#1b2140'; ctx.beginPath(); ctx.arc(e + .03, -.1, .055, 0, 7); ctx.fill(); } ctx.beginPath(); ctx.arc(0, .1, .13, .2, Math.PI - .2); ctx.stroke(); ctx.restore();
+  if (wurf < 1) { const X = x + (sx - x) * wurf, Y = y - c * .85 + (sy - y) * wurf - Math.sin(wurf * Math.PI) * c * 2; ctx.save(); ctx.fillStyle = '#2b2f3c'; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = Math.max(1, c * .05); ctx.beginPath(); ctx.arc(X, Y, c * .2, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); }
 }
 
 /* ---------------- Spielzustand ---------------- */
@@ -1156,6 +1210,7 @@ function stateChanged(prev) {
 function runQueue() {
   if (G.animBusy || !G.queue.length) { if (!G.animBusy) settleView(); return; }
   if (G.reise && G.queue[0][4]) { spielSalve(); return; }
+  if (G.reise && G.queue[0][1] < 0) { spielKrake(G.queue.shift()); return; }
   const [by, x, y] = G.queue.shift();
   const st = G.st, mine = by === G.me, b = mine ? enemy : own, key = x + ',' + y;
   const tgt = other(by), idx = fleetAt(st.p[tgt].fleet, x, y);
@@ -1202,6 +1257,7 @@ function settleView() {
   const ph = phaseOf(st);
   if (ph === 'battle') {
     const a = analyze(st), want = a.turn === G.me ? 'enemy' : 'own';
+    if (G.reise) reiseNach(a, G.lastTurn !== a.turn);
     if (G.lastTurn !== a.turn) {
       if (G.lastTurn !== null && a.turn === G.me) { SND.turn(); vib(30); }
       G.lastTurn = a.turn; G.viewManual = 0;
@@ -1233,7 +1289,8 @@ function fire() {
   if (G.reise && G.reise.tool) { feuerExtra(cell); return; }
   if (a.grid[other(G.me)].has(cell.x + ',' + cell.y)) return;
   enemy.aim = null;
-  localEdit(s => s.shots.push([G.me, cell.x, cell.y]));
+  const extra = G.reise && G.reise.bonus && fleetAt(st.p[other(G.me)].fleet, cell.x, cell.y) < 0; if (extra) G.reise.bonus = 0; // Glückstreffer: der erste Fehlschuss danach kostet nichts
+  localEdit(s => s.shots.push(extra ? [G.me, cell.x, cell.y, 1] : [G.me, cell.x, cell.y]));
 }
 
 /* ---------------- Computer-Gegner ---------------- */
@@ -1242,6 +1299,7 @@ function scheduleAI() {
   G.aiTimer = setTimeout(() => {
     G.aiTimer = null;
     const st = G.st; if (G.mode !== 'ai' || !st || phaseOf(st) !== 'battle') return;
+    if (G.reise && ($('#ovInfo').classList.contains('on') || Date.now() < G.reise.pause)) { scheduleAI(); return; } // erst in Ruhe lesen lassen
     const a = analyze(st); if (a.turn !== 'g' || G.animBusy || G.queue.length) { if (a.turn === 'g') scheduleAI(); return; }
     if (G.reise) { reiseZug(); return; }
     const [x, y] = aiPick(st, a);
@@ -1411,15 +1469,16 @@ function render() {
   } else if (ph === 'battle' || ph === 'over') {
     if (ph === 'over') html = a.winner === me ? 'Gewonnen! 🎉' : `${op.name} hat gewonnen`;
     else if (G.animBusy || G.queue.length) html = '&nbsp;<small>&nbsp;</small>';
-    else if (a.turn === me) { my = true; html = `Du bist dran!<small>${G.reise && G.reise.tool ? { torpedo: G.reise.senk ? 'Torpedo: Tipp eine Spalte an, er läuft nach unten' : 'Torpedo: Tipp eine Reihe an. Nochmal drücken = Spalte', bombe: 'Bombe: Tipp die Mitte an, dann werfen', sonar: 'Sonar: Tipp die Mitte an, kostet keinen Schuss' }[G.reise.tool] : enemy.aim ? `Ziel ${LETTERS[enemy.aim.x]}${enemy.aim.y + 1}: Feuer drücken oder nochmal antippen` : 'Tipp ein Feld im Gegnerfeld an'}</small>`; }
+    else if (a.turn === me) { my = true; html = `Du bist dran!<small>${G.reise && G.reise.tool ? { torpedo: G.reise.senk ? 'Torpedo: Tipp eine Spalte an, er läuft nach unten' : 'Torpedo: Tipp eine Reihe an. Nochmal drücken = Spalte', bombe: 'Bombe: Tipp die Mitte an, dann werfen', licht: 'Leuchtrakete: Tipp eine Ecke an, kostet keinen Schuss', sonar: 'Sonar: Tipp die Mitte an, kostet keinen Schuss' }[G.reise.tool] : enemy.aim ? `Ziel ${LETTERS[enemy.aim.x]}${enemy.aim.y + 1}: Feuer drücken oder nochmal antippen` : 'Tipp ein Feld im Gegnerfeld an'}</small>`; }
     else html = `${op.name} zielt …<small>Pass auf deine Schiffe auf!</small>`;
   }
-  if (G.reise && G.reise.k.muni && my) { const n = G.reise.k.muni - salven(st, 'h'); html = html.replace('Du bist dran!', `Du bist dran! Noch ${n} Schuss`); }
+  if (my && G.reise && G.reise.bonus && !G.reise.tool) html = html.replace('Du bist dran!', 'Extraschuss bereit! 🍀');
+  if (G.reise && G.reise.k.muni && my) { const n = G.reise.k.muni - salven(st, 'h'); html = html.replace(/^(Du bist dran!|Extraschuss bereit! 🍀)/, `$1 Noch ${n} Schuss`); }
   b.innerHTML = html; b.classList.toggle('my', my);
   // Knöpfe
   const fb = $('#fireBtn');
   fb.disabled = !(ph === 'battle' && a.turn === me && enemy.aim && !G.animBusy && !G.queue.length);
-  fb.textContent = enemy.aim && !fb.disabled ? (G.reise && G.reise.tool ? { torpedo: 'Torpedo los!', bombe: 'Bombe werfen!', sonar: 'Ping!' }[G.reise.tool] : `Feuer auf ${LETTERS[enemy.aim.x]}${enemy.aim.y + 1}!`) : 'Feuer!';
+  fb.textContent = enemy.aim && !fb.disabled ? (G.reise && G.reise.tool ? { torpedo: 'Torpedo los!', bombe: 'Bombe werfen!', licht: 'Licht an!', sonar: 'Ping!' }[G.reise.tool] : `Feuer auf ${LETTERS[enemy.aim.x]}${enemy.aim.y + 1}!`) : 'Feuer!';
   const rb = $('#btnReady'), sb = $('#btnShuffle');
   if (ph === 'place') {
     const ready = meP().ready, opReady = op && op.ready;
@@ -1596,7 +1655,7 @@ function resetGame() {
   clearTimeout(G.aiTimer); G.aiTimer = null; clearInterval(G.helloTimer); G.helloTimer = null; clearTimeout(G.hostWait); G.hostWait = null;
   G.st = null; G.me = null; G.mode = null; G.code = ''; G.queue = []; G.animBusy = 0; G.lastPhase = null; G.lastTurn = null; G.overShown = false;
   G.peerOnline = false; G.peerEverSeen = false; G.view = 'enemy'; G.viewManual = 0; G._layKey = null;
-  for (const b of [own, enemy]) { b.anims = []; b.parts = []; b.hidden.clear(); b.aim = null; b.fleet = null; b.marks = new Map(); b.sunk = []; b.meer = 'std'; b.sperr = null; b.sonar = null; b.feld = null; b.nebel = false; b.blass = null; b.sinkT = {}; b.zoom = null; }
+  for (const b of [own, enemy]) { b.anims = []; b.parts = []; b.hidden.clear(); b.aim = null; b.fleet = null; b.marks = new Map(); b.sunk = []; b.meer = 'std'; b.sperr = null; b.sonar = null; b.feld = null; b.nebel = false; b.blass = null; b.sinkT = {}; b.zoom = null; b.glitzer = null; b.kiste = null; b.delfin = null; b.licht = null; }
   G.reise = null; G.sperr = null; $('#extras').innerHTML = '';
   hideOv('#ovOver'); hideOv('#ovExit');
 }
@@ -1828,6 +1887,8 @@ function reiseSterne(name) { const d = reiseLies(), z = Object.prototype.hasOwnP
 function reiseMerk(name, nr, st) { const s = reiseSterne(name); s[nr] = Math.max(s[nr], st); const d = reiseLies(); d[name] = s.join(''); const ks = Object.keys(d); if (ks.length > 12) delete d[ks.find(k => k !== name)]; reiseMem = d; try { localStorage.setItem(REISE_KEY, JSON.stringify(d)); } catch (e) {} }
 
 const IKON = {
+  licht: '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.4 5.6 6 .6-4.5 4 1.3 5.9L12 15.5l-5.2 3.1 1.3-5.9-4.5-4 6-.6z" fill="#ffd23f" stroke="#1b2140" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  kiste: '<svg viewBox="0 0 24 24"><path d="M3 11q0-6 9-6t9 6z" fill="#a8642c" stroke="#1b2140" stroke-width="1.6"/><path d="M3 11h18v8H3z" fill="#c67c38" stroke="#1b2140" stroke-width="1.6"/><path d="M10 10h4v5h-4z" fill="#ffd23f" stroke="#1b2140" stroke-width="1.4"/></svg>',
   torpedo: '<svg viewBox="0 0 24 24"><rect x="3" y="8.5" width="16" height="7" rx="3.5" fill="#39465f" stroke="#1b2140" stroke-width="1.6"/><circle cx="16" cy="12" r="2.2" fill="#ff5a4e"/><path d="M4 6v12" stroke="#ffb02e" stroke-width="3" stroke-linecap="round"/></svg>',
   bombe: '<svg viewBox="0 0 24 24"><circle cx="11" cy="14" r="7.5" fill="#39465f" stroke="#1b2140" stroke-width="1.6"/><path d="M16 8l3-3" stroke="#1b2140" stroke-width="2.4"/><circle cx="20" cy="4.5" r="2.6" fill="#ffb02e"/><path d="M7 12q1-3 4-3" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>',
   sonar: '<svg viewBox="0 0 24 24" fill="none" stroke="#1b2140" stroke-width="2"><circle cx="12" cy="12" r="9.5" fill="#ffd23f"/><circle cx="12" cy="12" r="5.4"/><circle cx="12" cy="12" r="1.6" fill="#1b2140"/></svg>',
@@ -1838,9 +1899,11 @@ const IKON = {
   muni: '<svg viewBox="0 0 24 24"><path d="M5 20V10q0-4 2.5-6Q10 6 10 10v10zM14 20V10q0-4 2.5-6Q19 6 19 10v10z" fill="#ffd23f" stroke="#1b2140" stroke-width="1.6"/></svg>',
 };
 const REGELTEXT = {
+  immer: () => 'Unterwegs kann viel passieren: Es glitzert eine Schatzkiste, ein Delfin gibt Tipps, eine Krake hilft dir. Zwei Treffer nacheinander bringen einen Extraschuss.',
+  licht: () => 'Du hast eine Leuchtrakete: Sie zeigt dir vier Sekunden lang, was in einer Ecke liegt.',
   klippe: () => 'Auf Land darf kein Schiff liegen und niemand hinschießen. Das gilt für beide Felder.',
   nebel: () => 'Nebel zieht übers Feld. Ältere Fehlschüsse siehst du nur noch blass.',
-  geist: k => `Alle ${k.geist} Schüsse fährt ein Schiff, das du noch nicht getroffen hast, heimlich woandershin.`,
+  geist: k => `Alle ${k.geist} Schüsse fährt ein Schiff, das du noch nicht getroffen hast, woandershin. Wellen zeigen dir, wo es weggefahren ist.`,
   doppel: k => `Bei jedem ${k.doppel}. Mal schießt der Gegner gleich doppelt.`,
   gt: () => 'Der Gegner hat Torpedos: Sie laufen eine ganze Reihe entlang, bis sie etwas treffen.',
   muni: k => `Du hast nur ${k.muni} Schuss. Danach ist die Schlacht verloren.`,
@@ -1848,7 +1911,7 @@ const REGELTEXT = {
   bombe: k => `Du hast ${k.bo} ${k.bo > 1 ? 'Bomben' : 'Bombe'}: trifft fünf Felder in Form eines Pluszeichens.`,
   sonar: k => `Du hast ${k.so}-mal Sonar: zählt die Schiffsteile in neun Feldern und kostet keinen Schuss.`,
 };
-function regelnVon(k) { const o = []; if (k.kl) o.push(['klippe', 'klippe']); if (k.nebel) o.push(['nebel', 'nebel']); if (k.geist) o.push(['geist', 'geist']); if (k.doppel) o.push(['doppel', 'doppel']); if (k.gt) o.push(['torpedo', 'gt']); if (k.muni) o.push(['muni', 'muni']); if (k.tp) o.push(['torpedo', 'torpedo']); if (k.bo) o.push(['bombe', 'bombe']); if (k.so) o.push(['sonar', 'sonar']); return o; }
+function regelnVon(k) { const o = []; if (k.kl) o.push(['klippe', 'klippe']); if (k.nebel) o.push(['nebel', 'nebel']); if (k.geist) o.push(['geist', 'geist']); if (k.doppel) o.push(['doppel', 'doppel']); if (k.gt) o.push(['torpedo', 'gt']); if (k.muni) o.push(['muni', 'muni']); if (k.tp) o.push(['torpedo', 'torpedo']); if (k.bo) o.push(['bombe', 'bombe']); if (k.so) o.push(['sonar', 'sonar']); o.push(['licht', 'licht'], ['kiste', 'immer']); return o; }
 const sternTxt = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 
 let reiseWahl = 0;
@@ -1869,29 +1932,31 @@ function startReise(i) {
   resetGame(); const k = KAPITAENE[i];
   G.mode = 'ai'; G.code = 'REISE'; G.me = 'h'; G.peerOnline = true;
   G.sperr = new Set((KLIPPEN[k.kl] || []).map(z => z.join(',')));
-  G.reise = { nr: i, k, tool: null, senk: false, rest: { torpedo: k.tp || 0, bombe: k.bo || 0, sonar: k.so || 0 }, salve: 0, geist: 0 };
+  G.reise = { nr: i, k, tool: null, senk: false, rest: { torpedo: k.tp || 0, bombe: k.bo || 0, sonar: k.so || 0, licht: 1 }, salve: 0, geist: 0,
+    gesehen: 0, serie: 0, bonus: 0, bonusZug: false, delfAb: 4, delfZahl: 0, krake: false, pause: 0 };
   const m = REISE_MEERE[i / 6 | 0].meer; own.meer = enemy.meer = m; own.sperr = enemy.sperr = G.sperr; enemy.sonar = []; enemy.nebel = !!k.nebel;
   G.st = newState('REISE', true); G.st.reise = { muni: k.muni || 0 };
   G.st.p.g = { id: 'computer', name: k.n, fleet: randomFleet(), ready: true, ver: 1 };
-  baueExtras(); stateChanged(null); show('scrGame'); render();
+  versteckKiste(); baueExtras(); stateChanged(null); show('scrGame'); render();
 }
 /* Wie viele Schüsse (Salven zählen einmal) hat jemand schon abgegeben? */
-const salven = (st, r) => st.shots.reduce((n, s) => n + (s[0] === r && !(s[3] && s[4]) ? 1 : 0), 0);
+const salven = (st, r) => st.shots.reduce((n, s) => n + (s[0] === r && !(s[3] === 1 && s[4]) ? 1 : 0), 0);
 function baueExtras() {
   const R = G.reise, box = $('#extras'); if (!R) { box.innerHTML = ''; return; }
-  box.innerHTML = ['torpedo', 'bombe', 'sonar'].filter(t => R.k[{ torpedo: 'tp', bombe: 'bo', sonar: 'so' }[t]]).map(t => `<button data-t="${t}">${IKON[t]}<b></b></button>`).join('');
-  box.querySelectorAll('button').forEach(b => b.addEventListener('click', () => waehlExtra(b.dataset.t))); maleExtras();
+  box.innerHTML = ['torpedo', 'bombe', 'sonar', 'licht'].filter(t => t === 'licht' || R.k[{ torpedo: 'tp', bombe: 'bo', sonar: 'so' }[t]] || R.rest[t]).map(t => `<button data-t="${t}">${IKON[t]}<b></b></button>`).join('');
+  box.querySelectorAll('button').forEach(b => b.addEventListener('click', () => waehlExtra(b.dataset.t))); box.classList.toggle('viele', box.children.length > 3); maleExtras();
 }
 function maleExtras() {
   const R = G.reise; if (!R) return;
-  $('#extras').querySelectorAll('button').forEach(b => { const t = b.dataset.t, n = R.rest[t], an = R.tool === t; b.classList.toggle('an', an); b.disabled = !n; b.querySelector('b').textContent = (t === 'torpedo' && an ? (R.senk ? '↓ ' : '→ ') : '') + { torpedo: 'Torpedo', bombe: 'Bombe', sonar: 'Sonar' }[t] + ' ' + n;
-    b.title = { torpedo: 'Torpedo: läuft durch die Reihe des angetippten Feldes, bis er etwas trifft. Nochmal drücken wechselt zwischen Reihe und Spalte, beim dritten Mal wird er weggelegt.', bombe: 'Bombe: trifft das angetippte Feld und die vier Felder daneben. Nochmal drücken legt sie weg.', sonar: 'Sonar: verrät, wie viele Schiffsteile in den neun Feldern rund um dein Ziel liegen. Kostet keinen Schuss.' }[t]; });
+  $('#extras').querySelectorAll('button').forEach(b => { const t = b.dataset.t, n = R.rest[t], an = R.tool === t; b.classList.toggle('an', an); b.disabled = !n; b.querySelector('b').textContent = (t === 'torpedo' && an ? (R.senk ? '↓ ' : '→ ') : '') + { torpedo: 'Torpedo', bombe: 'Bombe', sonar: 'Sonar', licht: 'Licht' }[t] + ' ' + n;
+    b.title = { torpedo: 'Torpedo: läuft durch die Reihe des angetippten Feldes, bis er etwas trifft. Nochmal drücken wechselt zwischen Reihe und Spalte, beim dritten Mal wird er weggelegt.', bombe: 'Bombe: trifft das angetippte Feld und die vier Felder daneben. Nochmal drücken legt sie weg.', sonar: 'Sonar: verrät, wie viele Schiffsteile in den neun Feldern rund um dein Ziel liegen. Kostet keinen Schuss.', licht: 'Leuchtrakete: macht vier Sekunden lang eine Ecke des Gegnerfelds hell, du siehst die Schiffe darin. Geht einmal je Schlacht und kostet keinen Schuss.' }[t]; });
 }
-function waehlExtra(t) { const R = G.reise; if (!R || !R.rest[t]) return; SND.click(); if (R.tool !== t) { R.tool = t; R.senk = false; } else if (t === 'torpedo' && !R.senk) R.senk = true; else R.tool = null; maleExtras(); render(); }
+function waehlExtra(t) { const R = G.reise; if (!R || !R.rest[t]) return; SND.click(); if (R.tool !== t) { R.tool = t; R.senk = false; } else if (t === 'torpedo' && !R.senk) R.senk = true; else R.tool = null; if (R.tool === 'licht') erklaer('licht', '', 'Deine Leuchtrakete', 'Tipp eine Ecke im Gegnerfeld an und dann auf „Licht an!“. Vier Sekunden lang siehst du alle Schiffe, die dort liegen. Du darfst dabei schon zielen. Sie geht einmal je Schlacht und kostet keinen Schuss.', 0); maleExtras(); render(); }
 const imMeer = (x, y) => x >= 0 && y >= 0 && x < N && y < N && !(G.sperr && G.sperr.has(x + ',' + y));
 /* Welche Felder trifft die gewählte Waffe? Beim Torpedo läuft die Vorschau bis zum Ende der Reihe, sie verrät nichts. */
 function extraFelder(z, tool, senk) {
   if (tool === 'torpedo') { const o = []; for (let i = 0; i < N; i++) { const x = senk ? z.x : i, y = senk ? i : z.y; if (!imMeer(x, y)) { if (o.length && (senk ? y > z.y : x > z.x)) break; o.length = 0; continue; } o.push([x, y]); } return o; }
+  if (tool === 'licht') { const x0 = z.x < N / 2 ? 0 : N - LICHT, y0 = z.y < N / 2 ? 0 : N - LICHT, o = []; for (let i = 0; i < LICHT * LICHT; i++) { const x = x0 + i % LICHT, y = y0 + (i / LICHT | 0); if (imMeer(x, y)) o.push([x, y]); } return o; }
   const um = tool === 'bombe' ? [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] : [-1, 0, 1].flatMap(a => [-1, 0, 1].map(b => [a, b]));
   return um.map(([a, b]) => [z.x + a, z.y + b]).filter(([x, y]) => imMeer(x, y));
 }
@@ -1900,11 +1965,13 @@ function salve(by, felder, art) {
   const st = G.st, a = analyze(st), tgt = other(by), fl = st.p[tgt].fleet, id = art + (++G.reise.salve); let neu = felder.filter(([x, y]) => !a.grid[tgt].has(x + ',' + y));
   if (art === 't') { const i = neu.findIndex(([x, y]) => fleetAt(fl, x, y) >= 0); if (i >= 0) neu = neu.slice(0, i + 1); } else neu.sort((p, q) => (fleetAt(fl, ...p) >= 0) - (fleetAt(fl, ...q) >= 0));
   if (!neu.length) return false;
-  localEdit(s => neu.forEach(([x, y], i) => s.shots.push(i < neu.length - 1 ? [by, x, y, 1, id] : [by, x, y, 0, id]))); return true;
+  const extra = by === 'h' && G.reise.bonus && neu.every(([x, y]) => fleetAt(fl, x, y) < 0); if (extra) G.reise.bonus = 0;
+  localEdit(s => neu.forEach(([x, y], i) => s.shots.push(i < neu.length - 1 ? [by, x, y, 1, id] : [by, x, y, extra ? 2 : 0, id]))); return true;
 }
 function feuerExtra(z) {
   const R = G.reise, t = R.tool; if (!t) return false;
   const felder = extraFelder(z, t, R.senk), a = analyze(G.st);
+  if (t === 'licht') { enemy.licht = { x0: z.x < N / 2 ? 0 : N - LICHT, y0: z.y < N / 2 ? 0 : N - LICHT, t0: performance.now(), dur: 4000 }; SND.noise(.5, 900, .2, 'bandpass', 2600); SND.tone(520, .6, 'sine', .14, 1500, .1); R.rest.licht--; R.tool = null; enemy.aim = null; maleExtras(); render(); return true; }
   if (t === 'sonar') { let n = 0; for (const [x, y] of felder) if (!a.grid.g.has(x + ',' + y) && fleetAt(G.st.p.g.fleet, x, y) >= 0) n++; enemy.sonar.push({ x: z.x, y: z.y, n }); if (enemy.sonar.length > 3) enemy.sonar.shift(); const [cx, cy] = enemy.center(z.x, z.y); enemy.anims.push({ type: 'sonar', x: cx, y: cy, t0: performance.now(), dur: 900 }); SND.tone(1180, .5, 'sine', .16, 1100); SND.tone(1180, .4, 'sine', .06, 1100, .45); toast(n ? `Ping! ${n} ${n === 1 ? 'Schiffsteil' : 'Schiffsteile'} in diesen neun Feldern.` : 'Ping! Hier liegt nichts mehr.'); R.rest.sonar--; R.tool = null; enemy.aim = null; maleExtras(); render(); return true; }
   if (felder.every(([x, y]) => a.grid.g.has(x + ',' + y))) { SND.bad(); toast('Da hast du schon alles beschossen.'); return true; }
   R.rest[t]--; R.tool = null; enemy.aim = null; maleExtras(); salve('h', felder, t === 'torpedo' ? 't' : 'b'); return true;
@@ -1936,14 +2003,87 @@ function aiReise(st, a, k) {
 /* Ein Schiff ohne Treffer fährt heimlich weiter, nur auf Felder, auf die noch keiner geschossen hat */
 function geisterfahrt() {
   const st = G.st, a = analyze(st), fl = st.p.g.fleet, heil = fl.map((s, i) => i).filter(i => shipCells(fl[i]).every(([x, y]) => !a.grid.g.has(x + ',' + y))); if (!heil.length) return false;
-  const i = heil[Math.random() * heil.length | 0]; for (let q = 0; q < 200; q++) { const s = { k: fl[i].k, v: Math.random() < .5 ? 1 : 0, x: Math.random() * N | 0, y: Math.random() * N | 0 }; if ((s.x !== fl[i].x || s.y !== fl[i].y) && validPlace(fl, s, i) && shipCells(s).every(([x, y]) => !a.grid.g.has(x + ',' + y))) { fl[i] = s; enemy.sonar = []; return true; } } return false;
+  const i = heil[Math.random() * heil.length | 0]; for (let q = 0; q < 200; q++) { const s = { k: fl[i].k, v: Math.random() < .5 ? 1 : 0, x: Math.random() * N | 0, y: Math.random() * N | 0 }; if ((s.x !== fl[i].x || s.y !== fl[i].y) && validPlace(fl, s, i) && shipCells(s).every(([x, y]) => !a.grid.g.has(x + ',' + y))) { const alt = shipCells(fl[i]); fl[i] = s; return { idx: i, alt }; } } return false;
 }
 function reiseZug() { // Zug des Gegners
   const st = G.st, R = G.reise, k = R.k, a = analyze(st), n = salven(st, 'g') + 1;
-  if (k.geist && Math.floor(salven(st, 'h') / k.geist) > R.geist) { R.geist = Math.floor(salven(st, 'h') / k.geist); if (geisterfahrt()) toast('Psst! Ein Schiff ist heimlich weitergefahren.'); }
   if (k.gt && k.gt.includes(n)) { const { chance } = karteChancen(st, a); let best = null, w = -1; for (let s = 0; s < 2; s++) for (let i = 0; i < N; i++) { const f = extraFelder(s ? { x: i, y: 9 } : { x: 9, y: i }, 'torpedo', !!s), c = f.reduce((q, z) => q + (chance.get(z.join(',')) || 0), 0); if (c > w) { w = c; best = f; } } if (best && salve('g', best, 't')) return; }
   const [x, y] = aiReise(st, a, k), dop = k.doppel && n % k.doppel === 0 && !(st.shots.length && st.shots[st.shots.length - 1][0] === 'g' && st.shots[st.shots.length - 1][3]);
+  if (!R.krake && !dop && n >= 3 && fleetAt(st.p.h.fleet, x, y) >= 0 && Math.random() < .4) { R.krake = true; localEdit(s => s.shots.push(['g', -1, -1, 0, '', x, y])); return; }
   if (dop) toast('Doppelschuss!'); localEdit(s => s.shots.push(dop ? ['g', x, y, 1] : ['g', x, y]));
+}
+/* ---------------- Kleine Überraschungen der Kapitänsreise ----------------
+   Regel für alles, was hier dazukommt (Jettes Urteil zum Nebel, 30.12.2026): Ein Gimmick gibt etwas dazu und ist sofort zu erkennen.
+   Es nimmt nie etwas weg, das man schon wusste. */
+const NEU_KEY = 'schiffe-neu-v1'; let neuMem = {};
+/* Beim allerersten Mal ein Fenster zum Lesen, danach nur noch die große Schrift */
+function erklaer(was, gross, titel, text, warte = 1300) {
+  if (gross) bigMsg(...gross); try { neuMem = Object.assign(neuMem, JSON.parse(localStorage.getItem(NEU_KEY) || '{}')); } catch (e) {}
+  if (neuMem[was]) return; neuMem[was] = 1; try { localStorage.setItem(NEU_KEY, JSON.stringify(neuMem)); } catch (e) {}
+  const R = G.reise; R.pause = Date.now() + warte + 300; setTimeout(() => { if (G.reise === R) info(titel, text); }, warte);
+}
+function versteckKiste() {
+  const fl = G.st.p.g.fleet, frei = []; for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) if (imMeer(x, y) && fleetAt(fl, x, y) < 0) frei.push({ x, y });
+  enemy.glitzer = frei[Math.random() * frei.length | 0] || null;
+}
+function feuerwerk() {
+  const { c, ox, oy } = enemy.geo, G0 = c * N, farben = ['#ffd23f', '#ff7ab8', '#5bd0ff', '#ffffff', '#ff9a3d'];
+  for (let i = 0; i < 5; i++) setTimeout(() => { if (!G.reise) return; const x = ox + G0 * (.15 + Math.random() * .7), y = oy + G0 * (.12 + Math.random() * .5); enemy.anims.push({ type: 'flash', x, y, t0: performance.now(), dur: 420, r: c * 1.8 }); SND.noise(.25, 1800, .12, 'highpass');
+    for (let q = 0; q < 26; q++) { const w = Math.random() * 7, sp = c * (1.2 + Math.random() * 2.2); enemy.parts.push({ x, y, vx: Math.cos(w) * sp, vy: Math.sin(w) * sp, drag: 1.6, z: c * .6, vz: c * 1.2, g: c * 1.6, life: 0, max: .9 + Math.random() * .5, r: c * (.05 + Math.random() * .06), col: farben[(i + q % 2) % 5], kind: 'drop' }); } }, i * 220);
+}
+/* Läuft, sobald alle Schüsse gezeigt sind: schaut neue Schüsse an und löst Überraschungen aus */
+function reiseNach(a, neuerZug) {
+  const R = G.reise, st = G.st, fl = st.p.g.fleet;
+  for (; R.gesehen < st.shots.length; R.gesehen++) {
+    const [by, x, y, w, id] = st.shots[R.gesehen]; if (by !== 'h') continue;
+    const hit = fleetAt(fl, x, y);
+    if (enemy.delfin && ((enemy.delfin.x === x && enemy.delfin.y === y) || enemy.delfin.idx === hit)) enemy.delfin = null;
+    if (enemy.glitzer && enemy.glitzer.x === x && enemy.glitzer.y === y) {
+      const was = Math.random() < .5 ? 'bombe' : 'sonar', n = was === 'bombe' ? 'eine Bombe' : 'ein Sonar'; enemy.glitzer = null; enemy.kiste = { x, y, t0: performance.now() }; R.rest[was]++; baueExtras(); layout();
+      [660, 880, 1100, 1320].forEach((f, i) => SND.tone(f, .22, 'triangle', .16, null, i * .1));
+      erklaer('kiste', ['Schatzkiste!', `Du bekommst ${n}`], 'Du hast eine Schatzkiste gefunden!', `Darin war ${n}, die Waffe liegt jetzt unten bei deinen Knöpfen. In jeder Schlacht ist eine Kiste im Gegnerfeld versteckt. Achte auf das kurze Glitzern im Wasser!`);
+    }
+    if (id && w === 1) continue; // von einer Salve zählt nur der letzte Schuss
+    if (hit >= 0) R.serie++; else { R.serie = 0; if (w) toast('Daneben! Macht nichts, das war dein Extraschuss.'); }
+    if (R.serie === 2 && !R.bonusZug && a.turn === 'h') {
+      R.bonus = 1; R.bonusZug = true; feuerwerk(); [523, 659, 784, 1047].forEach((f, i) => SND.tone(f, .25, 'square', .07, null, i * .09));
+      erklaer('glueck', ['Glückstreffer!', 'Du hast einen Extraschuss'], 'Glückstreffer!', 'Zwei Treffer nacheinander bringen dir einen Extraschuss: Schießt du in diesem Zug das nächste Mal daneben, darfst du trotzdem noch einmal.');
+    }
+  }
+  if (!neuerZug) return;
+  R.serie = 0; R.bonus = 0; R.bonusZug = false; if (a.turn !== 'h') return;
+  const n = salven(st, 'h'), stufe = R.k.geist ? Math.floor(n / R.k.geist) : 0;
+  if (stufe > R.geist) { R.geist = stufe; const f = geisterfahrt(); if (f) { schiffWeg(f); return; } }
+  if (n >= R.delfAb && R.delfZahl < 3) { if (delfinKommt(a)) { R.delfZahl++; R.delfAb = n + 7; } }
+}
+/* Ein Schiff ist weitergefahren: Wellen dort, wo es bis eben lag */
+function schiffWeg({ idx, alt }) {
+  const { c } = enemy.geo, zahlen = enemy.sonar && enemy.sonar.length; if (zahlen) enemy.sonar = []; if (enemy.delfin && enemy.delfin.idx === idx) enemy.delfin = null;
+  for (let r = 0; r < 4; r++) alt.forEach(([x, y], i) => { const [cx, cy] = enemy.center(x, y); enemy.anims.push({ type: 'ring', x: cx, y: cy, t0: performance.now() + r * 750 + i * 110, dur: 1300, r: c * 1.3, col: '255,255,255' }); });
+  SND.noise(1.6, 420, .16, 'lowpass', 160);
+  erklaer('wellen', ['Da hat sich was bewegt!', 'Wellen, wo eben noch ein Schiff war'], 'Da ist ein Schiff losgefahren!', 'Die Wellen zeigen dir, wo es bis eben lag. Jetzt liegt es irgendwo, wo du noch nicht hingeschossen hast. Deine Fehlschüsse stimmen also weiter.');
+  if (zahlen) toast('Deine alten Sonar-Zahlen stimmen nicht mehr.');
+}
+/* Der Delfin zeigt grob (in acht Richtungen) auf ein Schiff, das noch keinen Treffer hat, und bleibt danach zu sehen */
+function delfinKommt(a) {
+  const fl = G.st.p.g.fleet, heil = fl.map((s, i) => i).filter(i => shipCells(fl[i]).every(([x, y]) => !a.grid.g.has(x + ',' + y))); if (!heil.length) return false;
+  const idx = heil[Math.random() * heil.length | 0], zellen = shipCells(fl[idx]), orte = [];
+  for (let x = 1; x < N - 1; x++) for (let y = 1; y < N - 1; y++) { if (!imMeer(x, y) || a.grid.g.has(x + ',' + y) || fleetAt(fl, x, y) >= 0) continue; const [p, q] = zellen.slice().sort((A, B) => Math.hypot(A[0] - x, A[1] - y) - Math.hypot(B[0] - x, B[1] - y))[0], d = Math.hypot(p - x, q - y); if (d >= 2 && d <= 6) { const w = Math.round(Math.atan2(q - y, p - x) / (Math.PI / 4)) * Math.PI / 4; orte.push({ x, y, dx: Math.cos(w), dy: Math.sin(w), idx }); } }
+  if (!orte.length) return false;
+  enemy.delfin = Object.assign(orte[Math.random() * orte.length | 0], { t0: performance.now() }); enemy.splash(enemy.delfin.x, enemy.delfin.y);
+  SND.tone(1400, .18, 'sine', .12, 2200); SND.tone(1700, .22, 'sine', .12, 2500, .2);
+  erklaer('delfin', ['Ein Delfin!', 'Seine Nase zeigt zu einem Schiff'], 'Ein Delfin hilft dir!', 'Seine Nase und der gelbe Pfeil zeigen ungefähr in die Richtung eines Schiffs, das du noch nicht getroffen hast. Er bleibt da, bis du es gefunden hast.'); return true;
+}
+/* Einmal je Schlacht schnappt sich die Krake einen Schuss, der dich getroffen hätte */
+function spielKrake([, , , , , x, y]) {
+  const R = G.reise; if (isPortrait() && G.view !== 'own') { G.view = 'own'; layout(); }
+  G.animBusy = 1; own.hidden.delete('-1,-1'); SND.fire();
+  own.shoot(x, y, true, () => {
+    const [cx, cy] = own.center(x, y), { c, ox, oy } = own.geo; own.splash(x, y); SND.splash(); SND.tone(180, .5, 'triangle', .2, 90);
+    own.anims.push({ type: 'krake', x: cx, y: cy, t0: performance.now(), dur: 3200, sx: ox + c * N * (x < N / 2 ? .95 : .05), sy: oy + c * N * .1 });
+    erklaer('krake', ['Krake!', 'Sie schnappt sich den Schuss'], 'Die Krake hat dir geholfen!', 'Sie hat die Granate gefangen und weggeworfen, dein Schiff ist heil geblieben. Das macht sie höchstens einmal je Schlacht.', 3300);
+    setTimeout(() => { if (G.reise === R) { G.animBusy = 0; runQueue(); } }, 3300);
+  });
 }
 const REISE_STERNE = schiffe => schiffe >= 3 ? 3 : schiffe >= 2 ? 2 : 1;
 function reiseEnde(won, a) {
