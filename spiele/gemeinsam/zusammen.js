@@ -279,7 +279,7 @@ window.Zusammen = function (o) {
   function nachAenderung() {
     if (!R) return;
     if (!R.an) { zeigRaum(); return; }
-    if (gestartet !== R.runde) { const neu = gestartet > 0 || frisch; gestartet = R.runde; schliess(); wachbleiben(true); o.start(R, neu); if (neu) ton('los'); }
+    if (gestartet !== R.runde) { const neu = gestartet > 0 || frisch; gestartet = R.runde; schliess(); wachbleiben(true); if (neu && R.chef === id && window.zaehle) window.zaehle(o.spiel); o.start(R, neu); if (neu) ton('los'); }
     else if (o.neues) o.neues(R);
     zeigErsatz();
   }

@@ -42,7 +42,10 @@ a.game .pic{transition:transform .5s cubic-bezier(.2,.8,.3,1)}
 a.game .text{padding:14px 16px 16px;display:grid;gap:8px;grid-template-rows:auto 1fr auto}
 a.game b{font-size:24px;line-height:1.1}
 a.game p{margin:0;font-size:16px;line-height:1.4;color:var(--soft)}
-a.game .umfang{justify-self:start;font-weight:600;font-size:15px;background:#fff0b8;border-radius:10px;padding:6px 10px}
+a.game .fuss{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+a.game .mehr{position:absolute;top:10px;left:10px;font-weight:700;font-size:15px;background:#b9f0ff;border:3px solid var(--ink);border-radius:999px;padding:4px 10px}
+a.game .zahl{font-weight:600;font-size:15px;background:#dff5e1;border-radius:10px;padding:6px 10px}
+a.game .umfang{font-weight:600;font-size:15px;background:#fff0b8;border-radius:10px;padding:6px 10px}
 @media (hover:hover){ a.game:hover{transform:translateY(-4px);box-shadow:0 11px 0 #0a0e22} a.game:hover .pic{transform:scale(1.06)} }
 @media (min-width:560px){ a.game.gross{grid-column:span 2;grid-row:span 2;grid-template-rows:minmax(0,1fr) auto} .gross .pic{height:100%} a.game.gross b{font-size:34px} a.game.gross p{font-size:18px} }
 a.game:active,#weiter:active{transform:translateY(4px);box-shadow:0 3px 0 #0a0e22}
@@ -57,30 +60,34 @@ a:focus-visible,button:focus-visible{outline:5px solid var(--sun);outline-offset
 <main>
   <header>
     <h1>Mircos <span>Spiele</span></h1>
-    <p class="lead">Elf Spiele für PC, Chromebook und Handy. Einfach antippen und losspielen, ohne Anmeldung.</p>
+    <p class="lead">Elf Spiele für PC, Chromebook und Handy. Einfach antippen und losspielen, ohne Anmeldung. Sechs davon könnt ihr auch zusammen spielen, jeder an seinem eigenen Gerät.</p>
+    <p class="lead" id="summe" hidden></p>
   </header>
   <a id="weiter" hidden><img class="pic" alt=""><div><span>Zuletzt gespielt</span><b></b><span id="wer"></span></div></a>
   <nav class="filter" aria-label="Spiele filtern"></nav>
   <div class="grid"></div>
-  <p class="note"><b>Spielstände:</b> Beim ersten Start gibst du deinen Namen ein. Der Fortschritt wird online gesichert und ist auf jedem Gerät wieder da. Nur bei Schiffe versenken bleibt die Kapitänsreise auf dem Gerät, auf dem du sie spielst.<span id="neu"> Letzte Laterne ist ganz neu und sichert vorerst auch nur auf dem Gerät, der Abgleich kommt noch.</span></p>
+  <p class="note"><b>Spielstände:</b> Beim ersten Start gibst du deinen Namen ein. Der Fortschritt wird online gesichert und ist auf jedem Gerät wieder da. Nur bei Schiffe versenken bleibt die Kapitänsreise auf dem Gerät, auf dem du sie spielst.</p>
+  <p class="note"><b>Zusammen spielen:</b> Einer tippt im Spiel auf „Zusammen spielen“ und macht ein Spiel auf. Die anderen geben den Code ein oder öffnen den Link, den er schickt.</p>
   <p class="note"><b>Als App:</b> Öffne ein Spiel am Handy und wähl im Browser-Menü „Zum Startbildschirm hinzufügen“.</p>
 </main>
+<script src="gemeinsam/zaehler.js?v=1"></script>
 <script>
 'use strict';
 /* Ein neues Spiel braucht hier eine Zeile, einen eigenen Ordner und ein Bild bilder/<ordner>.jpg.
-   art: action, bauen, denken, zusammen (mehrere mit Leerzeichen). gross: 1 macht eine große Kachel. slot: Name des Spielstands im Browser, daraus kommt „Zuletzt gespielt“. */
+   art: action, bauen, denken, zusammen (mehrere mit Leerzeichen). gross: 1 macht eine große Kachel. slot: Name des Spielstands im Browser, daraus kommt „Zuletzt gespielt“.
+   netz: wie viele auf mehreren Geräten zusammen spielen können. id: Name beim Zählen, wenn er anders ist als der Ordner. */
 const SPIELE = [
-  {o:'laterne', n:'Letzte Laterne', art:'action', gross:1, u:'Neu: 5 Gegenden, 19 Waffen, jeden Tag eine neue Nacht', slot:'laterne', t:'Trag dein Licht durch die Nacht. Du läufst, deine Laterne kämpft. Halte zehn Minuten durch, bis die Sonne aufgeht, und bau dein Dorf wieder auf.'},
-  {o:'huepfwelt', n:'Hüpfwelt', art:'action', u:'48 Level, 8 Welten', slot:'huepfwelt', t:'Fuchs Finn rennt, hüpft und stöbert Geheimnisse auf.'},
-  {o:'nachbarn-in-not', n:'Nachbarn in Not', art:'action', u:'32 Level, Endlos-Nacht', slot:'nachbarn', t:'Lauf mit Mika los und rette die Nachbarschaft vor den Zombies.'},
-  {o:'tower-defense', n:'Klötzchenburg', art:'bauen', u:'15 Karten, 8 Türme', slot:'kloetzchenburg', t:'Tower Defense in 3D. Bau Türme an den Weg und halte die Burg.'},
+  {o:'laterne', n:'Letzte Laterne', art:'action zusammen', netz:'2 bis 4', gross:1, u:'5 Gegenden, 19 Waffen, jeden Tag eine neue Nacht', slot:'laterne', t:'Trag dein Licht durch die Nacht. Du läufst, deine Laterne kämpft. Halte zehn Minuten durch, bis die Sonne aufgeht, und bau dein Dorf wieder auf.'},
+  {o:'huepfwelt', n:'Hüpfwelt', art:'action zusammen', netz:'2 bis 4', u:'48 Level, 8 Welten', slot:'huepfwelt', t:'Fuchs Finn rennt, hüpft und stöbert Geheimnisse auf.'},
+  {o:'nachbarn-in-not', n:'Nachbarn in Not', id:'nachbarn', art:'action zusammen', netz:'2 bis 4', u:'32 Level, Endlos-Nacht', slot:'nachbarn', t:'Lauf mit Mika los und rette die Nachbarschaft vor den Zombies.'},
+  {o:'tower-defense', n:'Klötzchenburg', id:'kloetzchenburg', art:'bauen', u:'15 Karten, 8 Türme', slot:'kloetzchenburg', t:'Tower Defense in 3D. Bau Türme an den Weg und halte die Burg.'},
   {o:'gartenwache', n:'Gartenwache', art:'bauen', u:'60 Level, 5 Gärten', slot:'gartenwache', t:'Zombies wollen ans Haus. Deine Pflanzen haben etwas dagegen.'},
   {o:'wasserschlacht', n:'Wasserschlacht', art:'action', u:'72 Level, dann endlos', slot:'wasserschlacht', t:'Deine Bande rennt los. Nimm die besten Tore und spritz alles sauber.'},
   {o:'buggy', n:'Buggy Bergauf', art:'action', u:'48 Level und Endlosspiel', slot:'buggy-bergauf', t:'Links, rechts oder drüberhüpfen. Der Buggy hält nicht für dich an.'},
   {o:'farbregen', n:'Farbregen', art:'denken', u:'72 Level, Sprint, Endlos', slot:'farbregen', t:'Bunte Steine fallen. Schieb und dreh sie, bis die Reihen platzen.'},
-  {o:'schach', n:'Schach', art:'denken', u:'12 Gegner, 116 Aufgaben', slot:'schach', t:'Spiel ein Turnier gegen zwölf Figuren oder knack die Aufgaben.'},
-  {o:'rauswurf', n:'Rauswurf', art:'zusammen', u:'6 Bretter, 2 Spielarten', slot:'rauswurf', t:'Würfeln, laufen, andere rauswerfen. Für bis zu vier an einem Gerät.'},
-  {o:'schiffe', n:'Schiffe versenken', art:'zusammen', u:'Zu zweit, 24 Kapitäne', t:'Zu zweit auf zwei Handys in Echtzeit oder allein gegen den Computer.'}
+  {o:'schach', n:'Schach', art:'denken zusammen', netz:'2', u:'12 Gegner, 116 Aufgaben', slot:'schach', t:'Spiel ein Turnier gegen zwölf Figuren oder knack die Aufgaben. Oder spiel gegen ein zweites Handy.'},
+  {o:'rauswurf', n:'Rauswurf', art:'zusammen', netz:'2 bis 4', u:'6 Bretter, 2 Spielarten', slot:'rauswurf', t:'Würfeln, laufen, andere rauswerfen. Für bis zu vier, an einem Gerät oder jeder an seinem.'},
+  {o:'schiffe', n:'Schiffe versenken', art:'zusammen', netz:'2', u:'Zu zweit, 24 Kapitäne', t:'Zu zweit auf zwei Handys in Echtzeit oder allein gegen den Computer.'}
 ];
 const ARTEN = {alle:'Alle', action:'Action', bauen:'Bauen', denken:'Denken', zusammen:'Zusammen'};
 const TIPPS = {alle:'Zeigt wieder alle Spiele.', action:'Zeigt nur die Spiele, bei denen es schnell zugeht.', bauen:'Zeigt nur die Spiele, bei denen du etwas aufbaust und verteidigst.', denken:'Zeigt nur die Spiele zum Knobeln.', zusammen:'Zeigt nur die Spiele, die ihr zusammen spielen könnt.'};
@@ -89,24 +96,29 @@ const bild = o => 'bilder/' + o + '.jpg';
 const kacheln = SPIELE.map((s, i) => {
   const a = mk('a', 'game' + (s.gross ? ' gross' : '')); a.href = s.o + '/'; a.title = 'Öffnet das Spiel ' + s.n + '.';
   const b = mk('div', 'bild'), im = mk('img', 'pic'); im.src = bild(s.o); im.alt = ''; im.width = 800; im.height = 500; if(i > 3) im.loading = 'lazy'; b.append(im);
-  const t = mk('div', 'text'); t.append(mk('b', null, s.n), mk('p', null, s.t), mk('span', 'umfang', s.u)); a.append(b, t); $('.grid').append(a); return a;
+  const t = mk('div', 'text'); t.append(mk('b', null, s.n), mk('p', null, s.t)); const f = mk('div', 'fuss'), z = mk('span', 'zahl'); z.hidden = true; z.title = 'So oft wurde ' + s.n + ' schon gespielt, auf allen Geräten zusammen.'; f.append(mk('span', 'umfang', s.u), z); s.z = z; t.append(f); a.append(b, t); if(s.netz){ const m = mk('span', 'mehr', s.netz + ' Spieler'); m.title = 'So viele können zusammen spielen, jeder an seinem eigenen Gerät.'; a.append(m); } $('.grid').append(a); return a;
 });
 for(const k of Object.keys(ARTEN)){
   const b = mk('button', null, ARTEN[k]); b.type = 'button'; b.title = TIPPS[k]; b.setAttribute('aria-pressed', k === 'alle');
   b.addEventListener('click', () => { for(const x of $('.filter').children) x.setAttribute('aria-pressed', x === b); SPIELE.forEach((s, i) => { kacheln[i].hidden = k !== 'alle' && !s.art.split(' ').includes(k); }); });
   $('.filter').append(b);
 }
+/* Wie oft wurde gespielt? Die Zahlen kommen aus gemeinsam/zaehler.js. Bis die Antwort da ist, steht hier der letzte bekannte Stand. */
+function zeigZahlen(z){
+  if(!z || !z.n) return; let sum = 0, top = null;
+  for(const s of SPIELE){ const n = z.n[s.id || s.o] || 0; sum += n; s.z.hidden = false; s.z.textContent = n.toLocaleString('de-DE') + '-mal gespielt'; if(n && (!top || n > top.n)) top = {s, n}; }
+  const e = $('#summe'); e.hidden = !sum; if(sum) e.textContent = 'Seit dem ' + new Date(z.seit).toLocaleDateString('de-DE', {day:'numeric', month:'long', year:'numeric'}) + (sum === 1 ? ' wurde hier 1 Runde gespielt.' : ' wurden hier ' + sum.toLocaleString('de-DE') + ' Runden gespielt, am häufigsten ' + top.s.n + '.');
+}
+async function zaehler(){ try{ zeigZahlen(JSON.parse(localStorage.getItem('spiele-zaehler') || 'null')); }catch(e){} try{ const z = await zaehlerStand(); if(z){ zeigZahlen(z); localStorage.setItem('spiele-zaehler', JSON.stringify(z)); } }catch(e){} }
 /* Zuletzt gespielt: nur lesen, nichts ändern */
 function weiter(){
   let best = null;
   for(const s of SPIELE){ if(!s.slot) continue; try{ const d = JSON.parse(localStorage.getItem(s.slot + '-slots-v2') || 'null'); if(!d || !Array.isArray(d.slots)) continue; const x = d.slots.find(y => y.id === d.active); if(x && x.t && (!best || x.t > best.t)) best = {t:x.t, s, name:x.name}; }catch(e){} }
-  // Der Hinweis zur Letzten Laterne verschwindet, sobald ihr Spielstand einmal online angekommen ist.
-  try{ const d = JSON.parse(localStorage.getItem('laterne-slots-v2') || 'null'); if(d && Array.isArray(d.slots) && d.slots.some(x => x.synced)) $('#neu').hidden = true; }catch(e){}
   const w = $('#weiter'); w.hidden = !best; if(!best) return;
   w.href = best.s.o + '/'; w.title = 'Öffnet ' + best.s.n + ' mit dem Spielstand „' + best.name + '“.'; w.querySelector('img').src = bild(best.s.o); w.querySelector('b').textContent = best.s.n + ' weiterspielen';
   $('#wer').textContent = 'Spielstand „' + best.name + '“, ' + new Date(best.t).toLocaleString('de-DE', {weekday:'long', day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'}) + ' Uhr';
 }
-weiter(); addEventListener('pageshow', weiter);
+weiter(); addEventListener('pageshow', () => { weiter(); zaehler(); });
 </script>
 </body>
 </html>

@@ -329,6 +329,7 @@ button{font-family:inherit;color:inherit}
 
 <div id="tip" role="tooltip"></div>
 
+<script src="../gemeinsam/zaehler.js?v=1"></script>
 <script>
 /**
  * @license
@@ -784,7 +785,7 @@ const fxOn = () => GFX !== null;
 
 function clearEntities(){ S.enemies=[]; S.towers=[]; S.shots=[]; S.puddles=[]; S.spawnQ=[]; S.bossE=null; if(GFX) GFX.clear(); }
 function startMap(idx, run, diff){
-  run = run ? normRun(run) : null;
+  run = run ? normRun(run) : null; if(!run) window.zaehle && zaehle('kloetzchenburg');
   clearEntities(); buildMap(idx, run ? run.towers : null);
   S.map = idx; S.diff = run ? run.diff : (diff || 'n'); S.maxLives = MAX_LIVES + forge('life');
   S.wave = run ? run.wave : 0; S.gold = run ? run.gold : MAPS[idx].gold + forge('gold'); S.lives = run ? run.lives : S.maxLives; S.lost = run ? run.lost : 0;

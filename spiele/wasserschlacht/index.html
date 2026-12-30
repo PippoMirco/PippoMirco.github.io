@@ -232,6 +232,7 @@ details{font-size:15px;line-height:1.4}details summary{cursor:pointer;font-weigh
 </div>
 <div id="tip" role="tooltip"></div>
 
+<script src="../gemeinsam/zaehler.js?v=1"></script>
 <script>
 /**
  * @license
@@ -584,6 +585,7 @@ const keys = {l:false, r:false};
 const drohnen = () => SAVE.up.drohne >= 6 ? 2 : SAVE.up.drohne > 0 ? 1 : 0;
 let hilf = {L:0, n:0};
 function startLevel(L){
+  window.zaehle && zaehle('wasserschlacht');
   const lv = genLevel(L), rw = hilf.L === L ? Math.min(5, Math.max(0, hilf.n - 1)) : 0;
   // Rückenwind: Wer am selben Level mehrmals hängen bleibt, bekommt etwas schwächere Gegner
   if(rw){ const q = 1 - rw*.08; for(const f of lv.foes) for(const k of ['hp','max','pz','pm']) f[k] *= q; lv.boss.hp *= q; lv.boss.max *= q; }

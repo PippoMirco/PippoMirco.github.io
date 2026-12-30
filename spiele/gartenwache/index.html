@@ -242,6 +242,7 @@ button{font-family:inherit;color:inherit}
 </div>
 <div id="tip" role="tooltip"></div>
 
+<script src="../gemeinsam/zaehler.js?v=1"></script>
 <script>
 (() => {
 'use strict';
@@ -620,6 +621,7 @@ function suggest(def){
   const out = want.filter(k => can.includes(k)); for(const k of can) if(out.length < SLOTN && !out.includes(k)) out.push(k); return out.slice(0, SLOTN).sort((a,b) => ORDER.indexOf(a) - ORDER.indexOf(b)); }
 
 function startLevel(L, endless, chosen){
+  window.zaehle && zaehle('gartenwache');
   const def = G.def = endless ? Object.assign(levelDef((endless === true ? 0 : endless.g)*PER + 9), {mode:'normal', boss:-1, L:(endless === true ? 0 : endless.g)*PER + 12}) : levelDef(L), D = def.D;
   G.state = 'play'; G.paused = false; G.L = L; G.endless = !!endless; G.t = 0; G.sun = 150;
   const blank = v => Array.from({length:ROWS}, () => new Array(COLS).fill(v));

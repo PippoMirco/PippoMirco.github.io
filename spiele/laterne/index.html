@@ -210,7 +210,8 @@ button{font-family:inherit;color:inherit;touch-action:manipulation}
 <div class="ov" id="ende" hidden><div class="tafel"><h2 id="endT"></h2><p id="endX"></p><div id="bilanz"></div><div id="endA"></div><button class="btn go" id="bNoch"></button><div class="reihe"><button class="btn" id="bTief" data-tip="Spielt nach dem Sonnenaufgang weiter. Die Schatten werden immer stärker, dein Ergebnis zählt weiter.">Weiter in die Endlosnacht</button><button class="btn" id="bDorf" data-tip="Zurück ins Dorf. Dort gibst du deine Funken aus.">Ins Dorf</button></div></div></div>
 <div id="tip" role="tooltip"></div>
 <div id="ecke"></div>
-<script src="../gemeinsam/zusammen.js?v=4"></script>
+<script src="../gemeinsam/zaehler.js?v=1"></script>
+<script src="../gemeinsam/zusammen.js?v=5"></script>
 <script>
 (() => {
 'use strict';
@@ -1091,7 +1092,7 @@ const persist = () => Slots.commit(SAVE);
 
 function starte(o){
   Snd.ensure(); if(!o.snap && SAVE.run && !NW.start){ if(!starte.frage){ starte.frage = 1; toast('Es wartet noch eine angefangene Nacht. Drück noch einmal, wenn du sie aufgeben willst.', 4.5); setTimeout(() => { starte.frage = 0; }, 5000); return; } SAVE.run = null; } starte.frage = 0;
-  neueNacht(o); G.ab = {k:o.snap ? G.kills : 0, l:G.lampen, d:G.diebe, b:G.bosse.length, z:G.t}; if(!o.snap){ G.ab = {k:0, l:0, d:0, b:0, z:0}; SAVE.st.n++; } else if(o.snap.ab) G.ab = Object.assign({}, o.snap.ab); G.st0 = G.t; PT.length = ZA.length = 0; hellTag = 0; schonEnde = false; endeT = 0; autoT = 45; EV.length = 0; joy = null; $('#menu').hidden = true; $('#hud').hidden = $('#bFl').hidden = false; zeigNur(''); persist(); flIcon(); hud(true); ruf((G.tag ? 'Nacht des Tages' : REG[G.reg].n), 2.2);
+  if(!o.snap && !NW.start) window.zaehle && zaehle('laterne'); neueNacht(o); G.ab = {k:o.snap ? G.kills : 0, l:G.lampen, d:G.diebe, b:G.bosse.length, z:G.t}; if(!o.snap){ G.ab = {k:0, l:0, d:0, b:0, z:0}; SAVE.st.n++; } else if(o.snap.ab) G.ab = Object.assign({}, o.snap.ab); G.st0 = G.t; PT.length = ZA.length = 0; hellTag = 0; schonEnde = false; endeT = 0; autoT = 45; EV.length = 0; joy = null; $('#menu').hidden = true; $('#hud').hidden = $('#bFl').hidden = false; zeigNur(''); persist(); flIcon(); hud(true); ruf((G.tag ? 'Nacht des Tages' : REG[G.reg].n), 2.2);
   hints = SAVE.st.n <= 1 && !o.snap ? [[1.2, feinZeiger() ? 'Lauf mit den Pfeiltasten oder WASD. Du kannst auch die Maustaste gedrückt halten.' : 'Leg den Daumen irgendwo hin und zieh. Lumi läuft in diese Richtung.'], [7, 'Dein Licht kämpft von allein. Du musst nur laufen und ausweichen.'], [15, 'Sammle die blauen Funken ein. Damit steigst du auf und suchst dir Karten aus.'], [42, 'Der gelbe Pfeil am Rand zeigt zur nächsten alten Laterne. Zünde sie an, das füllt dein Licht auf.'], [75, 'Rechts unten stellst du die Flamme um. Groß trifft härter und bringt mehr Funken, verbraucht aber Licht und lockt Schatten an. Klein füllt es langsam auf.']] : [];
 }
 const feinZeiger = () => window.matchMedia && window.matchMedia('(pointer:fine)').matches;

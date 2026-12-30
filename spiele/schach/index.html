@@ -354,7 +354,8 @@ body.freunde{--fc:inline}
   </div>
 </div>
 <div id="tip" role="tooltip"></div>
-<script src="../gemeinsam/zusammen.js?v=4"></script>
+<script src="../gemeinsam/zaehler.js?v=1"></script>
+<script src="../gemeinsam/zusammen.js?v=5"></script>
 
 <script>
 function ChessEngine(){
@@ -1149,6 +1150,7 @@ const humanTurn = () => G.modus==='netz' ? !G.over && E.side()===humanSide() : G
 const gegnerName = () => G.modus==='netz' || (G.modus==='schau' && netz()) ? netzName() : G.gegner!=null ? GEGNER[G.gegner].n : 'Der Computer';
 function rebuild(list){ E.reset(); G.moves = []; G.sans = []; G.caps = []; G.last = null; for(const u of list){ const m = E.findUci(u); if(!m) break; G.sans.push(E.san(m)); G.caps.push(m.c); E.make(m); G.moves.push(u); G.last = {f:m.f,t:m.t}; } }
 function newGame(color, level, gegner){
+  window.zaehle && zaehle('schach');
   cancelThinking(); G.modus = 'spiel';
   G.human = color==='r' ? (Math.random()<.5 ? 'w' : 'b') : color; G.gegner = gegner==null ? null : gegner; G.level = level; G.hilfe = 0; G.flip = G.human==='b'; G.over = null; G.counted = false; G.resigned = false; G.sel = -1; G.targets = []; G.hint = null; G.bannerOff = false;
   G.spruch = G.gegner!=null ? GEGNER[G.gegner].hallo : '';
@@ -1246,7 +1248,7 @@ const norm = m => E.sqName(m.f) + E.sqName(m.t) + (m.pr ? {2:'n',3:'b',4:'r',5:'
 const findNorm = u => E.legal().find(m => norm(m)===u);
 const stand = (k, i) => +((SAVE.puz[KATEGORIEN[k].k]||'')[i]||0);
 const offen = k => { for(let i=0;i<KATEGORIEN[k].a.length;i++) if(!stand(k,i)) return i; return -1; };
-function aufgabe(kat, nr){
+function aufgabe(kat, nr){ window.zaehle && zaehle('schach', 10);
   cancelThinking(); G.modus = 'aufgabe'; const [fen, zug] = KATEGORIEN[kat].a[nr].split('|');
   Object.assign(Z, {kat, nr, a:zug.split(' '), schritt:0, fehler:0, tipp:0, fertig:false, wartet:false, text:KATEGORIEN[kat].frage});
   E.setFen(fen + ' 0 1'); G.human = E.side() ? 'b' : 'w'; G.flip = G.human==='b'; G.moves = []; G.sans = []; G.caps = []; G.last = null; G.over = null; G.sel = -1; G.targets = []; G.hint = null; G.bannerOff = true;

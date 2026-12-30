@@ -272,6 +272,7 @@ button{font-family:inherit;color:inherit}
 </div>
 <div id="tip" role="tooltip"></div>
 
+<script src="../gemeinsam/zaehler.js?v=1"></script>
 <script>
 (() => {
 'use strict';
@@ -623,6 +624,7 @@ function reset(){
   for(const id of ['#menu','#over','#intro','#help']) $(id).hidden = true; $('#tip').classList.remove('show');
 }
 function newGame(startLevel, run){
+  if(!run) window.zaehle && zaehle('farbregen');
   reset(); G.mode = 'end'; G.startLevel = startLevel; G.level = startLevel; G.sp = run ? run.s === 1 : SAVE.sp;
   let first = null, cs = 0;
   if(run){ G.board = run.board.map(s => s.split('').map(Number)); G.queue = run.queue.slice(); G.bag = (run.bag||[]).filter(x => TYPES.includes(x)); G.hold = TYPES.includes(run.hold) ? run.hold : null; G.score = +run.score||0; G.lines = run.lines|0; G.level = Math.max(1, run.level|0); G.startLevel = Math.max(1, run.startLevel|0 || 1); G.combo = Number.isFinite(+run.combo) ? run.combo|0 : -1; G.b2b = !!run.b2b; first = run.cur;
@@ -635,6 +637,7 @@ function newGame(startLevel, run){
 function garbage(R, h){ let hole = Math.floor(R()*COLS); for(let i=0;i<h;i++){ const y = ROWS+HID-h+i; if(R() < .8) hole = Math.floor(R()*COLS); for(let x=0;x<COLS;x++) G.board[y][x] = x === hole ? 0 : 1 + Math.floor(R()*7); if(i < 2 && h > 2 && !G.def.ice) for(let x=0;x<COLS;x++) if(R() < .16) G.board[y][x] = 0; } }
 function place(layer, n, R, v, y0){ const free = []; for(let y=y0;y<ROWS+HID;y++) for(let x=0;x<COLS;x++) if(G.board[y][x] && !G.gem[y][x] && !G.ice[y][x]) free.push([x,y]); for(;n>0 && free.length;n--){ const [x,y] = free.splice(Math.floor(R()*free.length), 1)[0]; layer[y][x] = v; } }
 function startDef(d, mode){
+  window.zaehle && zaehle('farbregen');
   reset(); G.mode = mode; G.def = d; G.world = d.w; G.startLevel = G.level = 1; const R = d.R; if(d.bag) G.rnd = d.bag;
   if(d.pic) d.pic.forEach((s, i) => { const y = ROWS+HID - d.pic.length + i; for(let x=0;x<COLS;x++) if(s[x] !== '.'){ G.board[y][x] = +s[x]; G.mark[y][x] = 1; } });
   else if(d.h) garbage(R, d.h); const top = ROWS+HID - (d.pic ? d.pic.length : d.h);
@@ -643,7 +646,7 @@ function startDef(d, mode){
 }
 function startLevel(L){ G.L = L; startDef(levelDef(L), 'reise'); }
 function startDay(s){ startDef(dayDef(s || today()), 'tag'); }
-function startSprint(){ reset(); G.mode = 'sprint'; G.startLevel = G.level = 1; G.world = 5; G.state = 'play'; next(); hud(); pop('40 Reihen, los!', COLS/2, 8, '#fff', .95); }
+function startSprint(){ window.zaehle && zaehle('farbregen'); reset(); G.mode = 'sprint'; G.startLevel = G.level = 1; G.world = 5; G.state = 'play'; next(); hud(); pop('40 Reihen, los!', COLS/2, 8, '#fff', .95); }
 const count = a => { let n = 0; for(const r of a) for(const v of r) if(v) n++; return n; };
 function progress(){ const d = G.def; if(G.mode === 'sprint') return [Math.min(40, G.lines), 40]; if(!d) return [0,0]; const v = d.k === 'gem' ? G.got : d.k === 'ice' ? d.n - count(G.ice) : d.k === 'pic' ? d.n - count(G.mark) : d.k === 'dbl' ? G.dbl : d.k === 'spc' ? G.trig : G.lines; return [Math.min(d.n, v), d.n]; }
 const starsNow = () => { const d = G.def; if(!d) return 0; const a = d.T || d.S, v = d.T ? G.clock : G.used; return v <= a[0] ? 3 : v <= a[1] ? 2 : 1; };

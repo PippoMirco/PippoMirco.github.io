@@ -257,7 +257,8 @@ body.netz #toast{top:62px}
   </div>
 </div>
 <div id="tip" role="tooltip"></div>
-<script src="../gemeinsam/zusammen.js?v=4"></script>
+<script src="../gemeinsam/zaehler.js?v=1"></script>
+<script src="../gemeinsam/zusammen.js?v=5"></script>
 
 <script>
 (() => {
@@ -1652,6 +1653,7 @@ function rnd(){ G.seed = (G.seed*1103515245 + 12345) & 0x7fffffff; return G.seed
 function abil(){ return {dj:SAVE.level > 12, dash:SAVE.level > 24}; }
 
 function startLevel(n, fix, ab){
+  if(!fix && !G.sim && !netz()) window.zaehle && zaehle('huepfwelt');
   G.L = buildLevel(n, fix); G.ab = ab || abil(); if(n > 12) G.ab.dj = true; if(n > 24) G.ab.dash = true; G.state = 'play'; G.paused = false; G.gems = 0; G.crys = [0,0,0]; G.hearts = 3; G.parts = []; G.pops = []; G.tries = 0; G.t = 0; G.shake = 0; G.keys = 0; G.star = 0; G.stop = 0; G.seed = n*77 + 5; G.chain = 0; G.wonT = 0; if(!fix) G.last = n; G.L.fresh = 0;
   const b = SAVE.best[n]; G.had = b && !fix ? b.k|0 : 0; for(const q of G.L.crys) q.old = !!(G.had >> q.i & 1); G.check = {x:G.L.start[0], y:G.L.start[1]}; spawn(true); G.iris = {t:0, d:1};
   document.body.classList.toggle('dash', G.ab.dash); $('#menu').hidden = true; $('#end').hidden = true; $('#shop').hidden = true; theme(); fit(); hud(); const th = G.L.th; banner(isBoss(n) ? th.boss : th.lv[idxOf(n) - 1], 2000, 'Welt ' + G.L.w + ' · Level ' + n);

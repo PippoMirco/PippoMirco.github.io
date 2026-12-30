@@ -46,10 +46,25 @@ Diese Seite ist öffentlich. Hier liegen diese Dinge:
    Skript-Eigenschaften und greift auf nichts anderes zu. Die Adresse steht in jeder Spieldatei bei `cloud:{url:...}`.
    Das Skript kennt die Spiele über die Liste `GAMES`. Ein neues Spiel muss dort eingetragen und das Skript neu bereitgestellt
    werden (gleiche Adresse, neue Version), sonst speichert das Spiel nur auf dem jeweiligen Gerät.
-   Stand 04.12.2026: Version 2 des Skripts ist bereitgestellt, in `GAMES` stehen alle neun Spiele (`kloetzchenburg`, `buggy`, `schach`,
-   `farbregen`, `gartenwache`, `wasserschlacht`, `rauswurf`, `huepfwelt`, `nachbarn`).
-   Seit 28.12.2026 gibt es dazu `laterne` (Letzte Laterne). Solange das Wort in `GAMES` fehlt, antwortet der Speicher darauf mit
-   `{"ok":false,"err":"spiel"}` und das Spiel sichert nur auf dem jeweiligen Gerät. Danach trägt es alles von selbst nach.
+   Stand 30.12.2026: Version 4 des Skripts ist bereitgestellt, in `GAMES` stehen alle zehn Spiele mit Spielständen (`kloetzchenburg`,
+   `buggy`, `schach`, `farbregen`, `gartenwache`, `wasserschlacht`, `rauswurf`, `huepfwelt`, `nachbarn`, `laterne`). Fehlt ein Spiel dort,
+   antwortet der Speicher mit `{"ok":false,"err":"spiel"}` und das Spiel sichert nur auf dem jeweiligen Gerät.
+
+   **Spielezähler** (seit 30.12.2026): `spiele/gemeinsam/zaehler.js` zählt bei jeder neu gestarteten Runde eins hoch, Fortsetzen zählt
+   nicht. Beim Zusammenspielen zählt nur der Gastgeber, Schachaufgaben zählen höchstens einmal in zehn Minuten. Das Skript kennt dafür
+   zwei Aufträge: `{a:'zahl', g:'laterne', n:1}` zählt hoch, `{a:'zaehler'}` liefert alle Zahlen. Sie liegen in der Skript-Eigenschaft
+   `zaehler`, die erlaubten Namen in `ZAEHL` (das sind `GAMES` und dazu `schiffe`). Ohne Netz sammelt das Gerät und trägt später nach.
+   Von localhost aus wird nie gezählt. Die Übersicht zeigt die Zahlen auf jeder Kachel. Ein neues Spiel braucht die Script-Zeile für
+   `zaehler.js`, einen Aufruf `zaehle('name')` beim Start und den Namen im Skript.
+
+   **Zusammen spielen** (seit 30.12.2026) geht in Rauswurf, Schach, Hüpfwelt, Nachbarn in Not und Letzte Laterne über das gemeinsame
+   Modul `spiele/gemeinsam/zusammen.js` (dazu `mqtt.js`, wird erst beim Öffnen geladen). Schiffe versenken hat seine eigene ältere Fassung.
+   Die Verbindung läuft wie dort über die zwei öffentlichen MQTT-Server mit einem fünfstelligen Code oder dem Link `?code=XXXXX`.
+   Rauswurf und Schach schicken nur Züge. Die drei Spiele in Echtzeit nutzen den `kanal`: möglichst eine direkte Verbindung von Gerät zu
+   Gerät (WebRTC), sonst läuft auch das über die Server. In Hüpfwelt und Nachbarn in Not rechnet ein Gerät die gemeinsamen Gegner, fällt
+   es aus, übernimmt das nächste. In Letzte Laterne rechnet jedes Gerät die Schatten um die eigene Figur, nur den Boss rechnet das leitende.
+   Nach dem Neuladen kommt jeder wieder ins laufende Spiel. **Wichtig:** Ändert sich etwas an `zusammen.js`, in allen fünf Spielen die Zahl
+   hinter `zusammen.js?v=` erhöhen, sonst treffen alte und neue Fassungen aufeinander.
    Ohne Verbindung spielen die Spiele mit dem lokalen Stand weiter und tragen ihn später nach.
    Buggy Bergauf und Wasserschlacht zeigen die Welt in 3D. Kann ein Gerät kein WebGL, schalten sie von selbst auf die einfache
    2D-Ansicht um; mit `?2d` hinter der Adresse lässt sich die 2D-Ansicht zum Vergleich erzwingen.

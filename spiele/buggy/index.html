@@ -276,6 +276,7 @@ h3{margin:4px 0 0;font-size:15px;font-weight:700;color:var(--ink-soft);text-tran
   <button class="btn" id="bToMenu" data-tip="Zurück zum Startbild.">Zum Startbild</button></div></div>
 <div id="tip" role="tooltip"></div>
 
+<script src="../gemeinsam/zaehler.js?v=1"></script>
 <script>
 /**
  * @license
@@ -682,6 +683,7 @@ function ladeLevel(lay, sp){
 }
 function startLevel(n){ ladeLevel(genLevel(n), null); }
 function newGame(run){
+  if(!run) window.zaehle && zaehle('buggy');
   G.demo = false; G.mode = 'endlos'; G.score = run ? run.score : 0; G.lives = run ? run.lives : 3; G.nextLife = (Math.floor(G.score/50000)+1)*50000; G.paused = false;
   startLevel(run ? run.level : 1); G.state = 'play';
   SAVE.run = {level:G.level, score:G.score, lives:G.lives}; persist();
@@ -701,6 +703,7 @@ function allesErreichbar(lay){
   return true;
 }
 function newReise(n){
+  window.zaehle && zaehle('buggy');
   G.demo = false; G.mode = 'reise'; G.score = 0; G.lives = 3; G.paused = false;
   const [lay, s] = baueReise(n); ladeLevel(lay, s); G.pw.schild = SAVE.r.up.s; G.state = 'play'; zeig(null); hud();
   pop(auftrag(s), FW/2, ppos().y - 170, '#fff', 25); if(s.art==='boss') Snd.play('boss');

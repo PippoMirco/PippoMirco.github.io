@@ -233,7 +233,8 @@ button{font-family:inherit;color:inherit}
 </div>
 <div id="tip" role="tooltip"></div>
 
-<script src="../gemeinsam/zusammen.js?v=4"></script>
+<script src="../gemeinsam/zaehler.js?v=1"></script>
+<script src="../gemeinsam/zusammen.js?v=5"></script>
 <script>
 /**
  * @license
@@ -619,7 +620,7 @@ function netzNeues(r){ if(!M || G.state === 'menu') return; const alt = N.log, n
 function netzLeiste(){ const an = netz(); $('#bEmo').hidden = !an; $('#bottom').classList.toggle('netz', an); $('#bMenu').textContent = an ? 'Verlassen' : 'Menü'; $('#bMenu').dataset.tip = an ? 'Fragt nach, ob du die gemeinsame Partie verlassen willst.' : 'Geht zum Startbild. Die laufende Partie bleibt gespeichert, du kannst später weiterspielen.'; $('#bAgain').textContent = an ? 'Revanche!' : 'Noch eine Partie'; $('#bAgain').dataset.tip = an ? 'Startet für alle Geräte eine neue Partie mit denselben Spielern.' : 'Startet sofort eine neue Partie mit denselben Spielern.'; $('#bToMenu').textContent = an ? 'Spiel verlassen' : 'Zum Startbild'; }
 function netzStop(){ M = null; A.mv = null; A.die = null; A.fly = []; netzLeiste(); toMenu(); fit(); if(!Slots.name()) Slots.show(); }
 function toMenu(){ G.state = 'menu'; $('#end').hidden = true; $('#rules').hidden = true; $('#stat').hidden = true; $('#menu').hidden = false; buildMenu(); hud(); if(R3.ok) R3.welt(SAVE.welt); say(SAVE.match ? 'Eine Partie wartet auf euch.' : 'Sucht aus, wer mitspielt.'); }
-function play(resume){ if(resume && SAVE.match){ const m = SAVE.match; M = {pos:m.pos.map(p => p.slice()), kind:m.kind.slice(), names:[0,1,2,3].map(i => m.names[i] || COL[i].n), turn:m.turn, art:m.art || 'klassisch', st:m.st || 2, kurz:!!m.kurz, z:(m.z || [0,1,2,3].map(() => [0,0,0,0])).map(q => q.slice())}; } else newMatch(SAVE.cfg, SAVE);
+function play(resume){ if(resume && SAVE.match){ const m = SAVE.match; M = {pos:m.pos.map(p => p.slice()), kind:m.kind.slice(), names:[0,1,2,3].map(i => m.names[i] || COL[i].n), turn:m.turn, art:m.art || 'klassisch', st:m.st || 2, kurz:!!m.kurz, z:(m.z || [0,1,2,3].map(() => [0,0,0,0])).map(q => q.slice())}; } else { newMatch(SAVE.cfg, SAVE); window.zaehle && zaehle('rauswurf'); }
   G.state = 'play'; A.fly = []; A.tausch = null; A.die = null; A.confetti = 0; $('#menu').hidden = true; $('#end').hidden = true; if(resume) startTurn(); if(R3.ok) R3.welt(SAVE.welt); hud(); }
 function wahl(box, werte, jetzt, setz){ const b = $(box); if(!b.childElementCount) for(const [k, lab, tip] of werte){ const q = document.createElement('button'); q.type = 'button'; q.textContent = lab; q.dataset.k = k; q.dataset.tip = tip; q.addEventListener('click', () => { setz(k); persist(); buildMenu(); }); b.appendChild(q); } for(const q of b.children) q.classList.toggle('on', q.dataset.k === String(jetzt)); }
 function buildMenu(){

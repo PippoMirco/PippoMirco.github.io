@@ -257,7 +257,8 @@ body.netz #bPause{display:none}
   </div>
 </div>
 <div id="tip" role="tooltip"></div>
-<script src="../gemeinsam/zusammen.js?v=4"></script>
+<script src="../gemeinsam/zaehler.js?v=1"></script>
+<script src="../gemeinsam/zusammen.js?v=5"></script>
 
 <script>
 (() => {
@@ -1236,6 +1237,7 @@ function resetRun(L){
   G.p = {x:L.start.x*TS + 24, y:L.start.y*TS + 28, vx:0, vy:0, dir:Math.PI/2, la:Math.PI/2, walk:0, mv:false, inv:0, cd:0, kx:0, ky:0, aimT:0, kick:0, fast:0, shield:0, slow:0, tpOn:false, step:0};
   inp.ptr = null; inp.fb = false; inp.f = false; GROUND.clear(); if(resetRun.th !== L.thi){ resetRun.th = L.thi; CACHE.clear(); wShown = -1; } setupAmbient(L); Music.setup(L.thi); camSnap(); $('#menu').hidden = true; $('#end').hidden = true; $('#cards').hidden = true; }
 function startLevel(n){
+  if(!netz()) window.zaehle && zaehle('nachbarn');
   const L = buildLevel(n); resetRun(L); G.tut = n === 1 ? 1 : 0; reflow();
   const far = flow([L.start], 400), R = rng(n*31 + 7), spots = [];
   for(let y=1; y<L.h-1; y++) for(let x=1; x<L.w-1; x++){ const d = far[y*L.w + x]; if(d >= 10 && (L.g[y][x] === '=' || L.g[y][x] === '.')) spots.push({x, y}); }
@@ -1447,7 +1449,7 @@ function updShots(dt){ const p = G.p;
 
 /* ---------- Endlos-Nacht ---------- */
 const E_POOL = 'ADFJNORSfgjkbyHIVWZ', E_W = {0:'gb', 1:'kl', 2:'mn', 3:'jo', 4:'OW', 5:'qr', 6:'st', 7:'vy'};
-function startEndless(seed){ const s = seed == null ? Math.floor(Math.random()*1e6) : seed, R = rng(s), th = Math.floor(R()*WORLDS), pool = E_POOL.split('').sort(() => R() - .5), c = []; for(let i=0; i<12; i++) c.push(i === 5 ? 'P' : i === 2 || i === 8 ? E_W[th][i === 2 ? 0 : 1] : pool.pop());
+function startEndless(seed){ if(!netz()) window.zaehle && zaehle('nachbarn'); const s = seed == null ? Math.floor(Math.random()*1e6) : seed, R = rng(s), th = Math.floor(R()*WORLDS), pool = E_POOL.split('').sort(() => R() - .5), c = []; for(let i=0; i<12; i++) c.push(i === 5 ? 'P' : i === 2 || i === 8 ? E_W[th][i === 2 ? 0 : 1] : pool.pop());
   const D = {th, cols:4, c:c.join(''), mix:'s', wx:['leaf', 'fog', 'rain', 'conf', 'fog', 'snow', 'rain', 'storm'][th], dark:.55, cap:0, every:9, init:0}, L = assemble(D, 8, 'Endlos-Nacht', s); L.seed = s; resetRun(L); G.end = {wave:0, left:0, next:0, T:2, bossDown:false, seed:s}; reflow(); hud(); banner('Endlos-Nacht', 2000); setTimeout(() => { if(G.state === 'play' && G.L === L) toast('Halte so viele Wellen durch, wie du kannst. Nach jeder zweiten Welle darfst du dir eine Verstärkung aussuchen.', 5200); }, 2100); }
 const EMIX = ['s', 'ssf', 'ssffb', 'sfbpj', 'sfbpjh', 'sfbpjhx', 'sfbpjhxm', 'sfbpjhxmg', 'sfbpjhxmgr', 'sffbbpjhxmgry'];
 function nextWave(){ const E = G.end, L = G.L; E.wave++; const w = E.wave; E.left = 5 + Math.round(w*2.2); E.next = 1; E.age = 0; E.boss = w % 5 === 0; L.D.mix = EMIX[Math.min(EMIX.length - 1, w - 1)]; if(E.boss){ E.left = Math.round(E.left*.45); E.bossDown = false; const bs = ['B1', 'B2', 'B3', 'B4', 'B', 'B6', 'B7', 'B8'], k = bs[(Math.floor(w/5) - 1 + E.seed) % 8], s = spawnSpot(6, 12); if(s){ G.boss = addZ(k, s.x*TS + 24, s.y*TS + 28, true); G.boss.wake = true; } }
