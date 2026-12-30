@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Schach gegen den Computer</title>
+<title>Schach</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -124,6 +124,8 @@ button{font-family:inherit;color:inherit}
 .sl-sug{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:14px}
 .sl-sug .sl-b{min-height:36px;padding:2px 10px;font-size:14px}
 .sl-msg{font-size:14px;font-weight:700;min-height:18px}
+.sl-netz{background:#b9f0ff;font-size:19px;min-height:54px}
+.sl-netz:hover{background:#d6f7ff}
 [hidden]{display:none!important}
 /* Hochkant und kleine Bildschirme */
 #app.compact{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;padding:8px}
@@ -797,6 +799,7 @@ function makeSlots(o){
     const sheet = mk('div','sl-sheet'); el.appendChild(sheet);
     sheet.appendChild(mk('h1', null, STORE.slots.length ? 'Wer spielt?' : 'Neuer Spielstand'));
     sheet.appendChild(mk('p', null, STORE.slots.length ? 'Wähl deinen Spielstand aus oder leg unten einen neuen an. Jeder Spielstand merkt sich seinen eigenen Fortschritt in ' + o.title + '.' : (CLOUD && net==='sync' ? 'Einen Moment, die vorhandenen Spielstände werden geladen. Du kannst auch gleich einen neuen Namen eingeben.' : 'Gib deinen Namen ein. Unter diesem Namen merkt sich ' + o.title + ' deinen Fortschritt. Weitere Spielstände für andere Mitspieler kannst du später jederzeit anlegen.')));
+    if(o.netz){ const n = mk('button','sl-b sl-netz','Zusammen spielen'); n.type = 'button'; n.dataset.tip = 'Direkt zum gemeinsamen Spiel, jeder an seinem eigenen Gerät. Dafür brauchst du keinen Spielstand.'; n.addEventListener('click', o.netz); sheet.appendChild(n); }
     if(STORE.slots.length){
       const list = mk('div','sl-list'); sheet.appendChild(list);
       for(const s of STORE.slots.slice().sort((a,b) => (b.t||0)-(a.t||0))){
@@ -1038,7 +1041,7 @@ function normSave(d){ const f = freshSave(); if(d && typeof d==='object'){
 let SAVE = null;
 const mehr = (n, eins, viele) => n + ' ' + (n===1 ? eins : viele);
 const geloest = S => KATEGORIEN.reduce((a,k) => a + (S.puz[k.k]||'').replace(/0/g,'').length, 0);
-const Slots = makeSlots({key:'schach-slots-v2', oldKey:'schach-v1', title:'Schach', cloud:{url:'https://script.google.com/macros/s/AKfycbxnlp55dTSq3yzQE8MompQr6rV1ZuyVAULZAQKZMrql6u6vzCXl47BZQo6s9XxzBVbo/exec', game:'schach'}, siblings:['kloetzchenburg-slots-v2','buggy-bergauf-slots-v2','schach-slots-v2','farbregen-slots-v2'], fresh:freshSave,
+const Slots = makeSlots({key:'schach-slots-v2', oldKey:'schach-v1', title:'Schach', cloud:{url:'https://script.google.com/macros/s/AKfycbxnlp55dTSq3yzQE8MompQr6rV1ZuyVAULZAQKZMrql6u6vzCXl47BZQo6s9XxzBVbo/exec', game:'schach'}, siblings:['kloetzchenburg-slots-v2','buggy-bergauf-slots-v2','schach-slots-v2','farbregen-slots-v2'], fresh:freshSave, netz:() => Z2 && Z2.oeffne(),
   summary: d => { const n = normSave(d), g = n.game, S = n.stats; const running = g && g.moves.length && !g.counted, tz = n.tour.filter(x => x).length, pz = geloest(n);
     return [running ? 'Partie läuft, ' + mehr(Math.ceil(g.moves.length/2), 'Zug', 'Züge') + ' gespielt, gegen ' + (GEGNER[g.gegner] ? GEGNER[g.gegner].n : 'Stufe ' + (g.level||2)) : 'Keine laufende Partie',
       'Bilanz: ' + mehr(S.w,'Sieg','Siege') + ', ' + S.d + ' Remis, ' + mehr(S.l,'Niederlage','Niederlagen') + (tz ? '. Turnier: ' + tz + ' von ' + GEGNER.length : '') + (pz ? '. Aufgaben: ' + pz : '')]; },

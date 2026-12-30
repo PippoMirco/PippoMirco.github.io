@@ -101,6 +101,8 @@ button{font-family:inherit;color:inherit}
 .sl-sug{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:14px}
 .sl-sug .sl-b{min-height:36px;padding:2px 10px;font-size:14px}
 .sl-msg{font-size:14px;font-weight:700;min-height:18px}
+.sl-netz{background:#b9f0ff;font-size:19px;min-height:54px}
+.sl-netz:hover{background:#d6f7ff}
 [hidden]{display:none!important}
 @media (max-width:480px){ .sheet{padding:14px} .sheet h1{font-size:30px} .chip b{font-size:13px} .chip span{font-size:11px} .chip i{width:14px;height:14px} #say{font-size:15px;min-height:56px} .seg button{padding:0 6px;font-size:13px} }
 /* --- Seit 28.12.2026: Brett füllt den Platz, vier Tiere, Brettwelten, Spielart Wild, Statistik --- */
@@ -384,6 +386,7 @@ function makeSlots(o){
     const sheet = mk('div','sl-sheet'); el.appendChild(sheet);
     sheet.appendChild(mk('h1', null, STORE.slots.length ? 'Wer spielt?' : 'Neuer Spielstand'));
     sheet.appendChild(mk('p', null, STORE.slots.length ? 'Wähl deinen Spielstand aus oder leg unten einen neuen an. Jeder Spielstand merkt sich seinen eigenen Fortschritt in ' + o.title + '.' : (CLOUD && net==='sync' ? 'Einen Moment, die vorhandenen Spielstände werden geladen. Du kannst auch gleich einen neuen Namen eingeben.' : 'Gib deinen Namen ein. Unter diesem Namen merkt sich ' + o.title + ' deinen Fortschritt. Weitere Spielstände für andere Mitspieler kannst du später jederzeit anlegen.')));
+    if(o.netz){ const n = mk('button','sl-b sl-netz','Zusammen spielen'); n.type = 'button'; n.dataset.tip = 'Direkt zum gemeinsamen Spiel, jeder an seinem eigenen Gerät. Dafür brauchst du keinen Spielstand.'; n.addEventListener('click', o.netz); sheet.appendChild(n); }
     if(STORE.slots.length){
       const list = mk('div','sl-list'); sheet.appendChild(list);
       for(const s of STORE.slots.slice().sort((a,b) => (b.t||0)-(a.t||0))){
@@ -469,7 +472,7 @@ function normSave(d){ const f = freshSave(); if(d && typeof d === 'object'){ f.s
     const m = d.match; if(m && Array.isArray(m.pos) && m.pos.length === 4 && m.pos.every(p => Array.isArray(p) && p.length === 4 && p.every(q => Number.isInteger(q) && q >= -1 && q <= 43)) && Array.isArray(m.kind) && m.kind.length === 4 && m.turn >= 0 && m.turn < 4 && m.kind[m.turn] !== 'off') f.match = {pos:m.pos.map(p => p.slice()), kind:m.kind.slice(), names:(m.names||[]).map(String), turn:m.turn|0, art:m.art === 'wild' ? 'wild' : 'klassisch', st:[1,2,3].includes(m.st) ? m.st : 2, kurz:!!m.kurz, z:[0,1,2,3].map(i => [0,1,2,3].map(j => Math.max(0, m.z && m.z[i] ? m.z[i][j]|0 : 0)))}; }
   return f; }
 let SAVE = freshSave();
-const Slots = makeSlots({key:'rauswurf-slots-v2', oldKey:'rauswurf-v1', title:'Rauswurf', cloud:{url:'https://script.google.com/macros/s/AKfycbxnlp55dTSq3yzQE8MompQr6rV1ZuyVAULZAQKZMrql6u6vzCXl47BZQo6s9XxzBVbo/exec', game:'rauswurf'}, siblings:['kloetzchenburg-slots-v2','buggy-bergauf-slots-v2','schach-slots-v2','farbregen-slots-v2','gartenwache-slots-v2','wasserschlacht-slots-v2','huepfwelt-slots-v2','rauswurf-slots-v2'], fresh:freshSave,
+const Slots = makeSlots({key:'rauswurf-slots-v2', oldKey:'rauswurf-v1', title:'Rauswurf', cloud:{url:'https://script.google.com/macros/s/AKfycbxnlp55dTSq3yzQE8MompQr6rV1ZuyVAULZAQKZMrql6u6vzCXl47BZQo6s9XxzBVbo/exec', game:'rauswurf'}, siblings:['kloetzchenburg-slots-v2','buggy-bergauf-slots-v2','schach-slots-v2','farbregen-slots-v2','gartenwache-slots-v2','wasserschlacht-slots-v2','huepfwelt-slots-v2','rauswurf-slots-v2'], fresh:freshSave, netz:() => Z && Z.oeffne(),
   summary: d => { const n = normSave(d), w = Object.entries(n.wins).sort((a,b) => b[1]-a[1]).slice(0, 3).map(([k,v]) => k + ' ' + v).join(', '); return [n.match ? 'Eine Partie läuft noch' : 'Keine laufende Partie', n.games ? n.games + (n.games===1 ? ' Partie' : ' Partien') + ' gespielt' + (w ? ', Siege: ' + w : '') : 'Noch keine Partie beendet']; },
   enter: d => { SAVE = normSave(d); toMenu(); }, idle: () => G.state !== 'play' && !netz(), info: () => buildMenu() });
 const persist = () => Slots.commit(SAVE);
