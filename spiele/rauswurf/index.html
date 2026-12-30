@@ -144,6 +144,16 @@ button{font-family:inherit;color:inherit}
 #banner.show{animation:plopp .32s cubic-bezier(.2,1.7,.4,1)}
 @keyframes plopp{from{transform:scale(.3) rotate(-6deg)}to{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){ #banner.show{animation:none} }
+/* Zusammen spielen */
+.btn.netz{background:#b9f0ff;font-size:20px;font-weight:700;min-height:58px}
+.btn.netz:hover{background:#d6f7ff}
+.btn.netz small{display:block;font-size:13px;font-weight:500;color:var(--ink-soft)}
+.chip.weg i{filter:grayscale(1)} .chip.weg b{text-decoration:line-through}
+.chip.ich b::after{content:" (du)";font-weight:500}
+#bottom.netz{grid-template-columns:minmax(0,1fr) auto auto auto}
+#bEmo{font-size:22px;padding:2px 10px}
+@media (max-width:480px){ .chip.ich b::after{content:none} #bottom.netz{grid-template-columns:1fr 1fr auto} #bottom.netz #say{grid-column:1/-1;min-height:46px} }
+@media (min-aspect-ratio:11/10){ #bottom.netz{grid-template-columns:1fr 1fr 1fr} }
 </style>
 </head>
 <body>
@@ -154,6 +164,7 @@ button{font-family:inherit;color:inherit}
     <div id="say">Spielstand wird geladen …</div>
     <button class="btn" id="bSound" data-tip="Schaltet den Ton an oder aus.">Ton an</button>
     <button class="btn" id="bMenu" data-tip="Geht zum Startbild. Die laufende Partie bleibt gespeichert, du kannst später weiterspielen.">Menü</button>
+    <button class="btn" id="bEmo" hidden data-tip="Schickt den anderen einen Smiley oder stupst sie an.">😀</button>
     <button id="bRoll" data-tip="Würfelt für den Spieler, der gerade dran ist. Du kannst auch aufs Brett tippen oder die Leertaste drücken.">Würfeln</button>
   </div>
 </div>
@@ -163,6 +174,7 @@ button{font-family:inherit;color:inherit}
     <h1>Raus<span>wurf</span></h1>
     <p>Das bekannte Würfelspiel für zwei bis vier: Mit einer Sechs kommst du raus, dann einmal rund ums Brett und alle vier Figuren nach Hause. Wer auf einem besetzten Feld landet, wirft die andere Figur raus.</p>
     <div class="col">
+      <button class="btn netz" id="bNetz" data-tip="Jeder spielt an seinem eigenen Handy, Tablet oder PC. Einer macht das Spiel auf, die anderen geben den Code ein.">Zusammen spielen<small>Jeder an seinem eigenen Gerät</small></button>
       <button class="btn go" id="bContinue" hidden data-tip="Macht mit der gespeicherten Partie genau dort weiter, wo ihr aufgehört habt.">Weiterspielen</button>
       <h3>Wer spielt mit?</h3>
       <div id="setup"></div>
@@ -219,6 +231,7 @@ button{font-family:inherit;color:inherit}
 </div>
 <div id="tip" role="tooltip"></div>
 
+<script src="../gemeinsam/zusammen.js?v=1"></script>
 <script>
 /**
  * @license
@@ -424,7 +437,7 @@ function makeSlots(o){
       if(o.info) o.info();
     });
   }
-  return { boot, show, sync,
+  return { boot, show, sync, zu:hide,
     commit(data){ const c = cur(); if(!c) return; c.data = data; c.t = Date.now(); c.dirty = true; c.rev = (c.rev||0)+1; write(); schedulePush(); },
     name:() => cur() ? cur().name : '', where:() => CLOUD ? 'cloud' : saver.where, net:() => net, isOpen:() => open, store:() => STORE,
     say(konto, browser){ if(CLOUD) return net==='off' ? 'Gerade keine Verbindung zum Online-Speicher. Der Spielstand wird auf diesem Gerät gespeichert und später abgeglichen.' : 'Der Spielstand wird online gesichert und ist auf jedem Gerät unter derselben Adresse verfügbar.'; return saver.where==='konto' ? konto : browser; } };
@@ -458,7 +471,7 @@ function normSave(d){ const f = freshSave(); if(d && typeof d === 'object'){ f.s
 let SAVE = freshSave();
 const Slots = makeSlots({key:'rauswurf-slots-v2', oldKey:'rauswurf-v1', title:'Rauswurf', cloud:{url:'https://script.google.com/macros/s/AKfycbxnlp55dTSq3yzQE8MompQr6rV1ZuyVAULZAQKZMrql6u6vzCXl47BZQo6s9XxzBVbo/exec', game:'rauswurf'}, siblings:['kloetzchenburg-slots-v2','buggy-bergauf-slots-v2','schach-slots-v2','farbregen-slots-v2','gartenwache-slots-v2','wasserschlacht-slots-v2','huepfwelt-slots-v2','rauswurf-slots-v2'], fresh:freshSave,
   summary: d => { const n = normSave(d), w = Object.entries(n.wins).sort((a,b) => b[1]-a[1]).slice(0, 3).map(([k,v]) => k + ' ' + v).join(', '); return [n.match ? 'Eine Partie läuft noch' : 'Keine laufende Partie', n.games ? n.games + (n.games===1 ? ' Partie' : ' Partien') + ' gespielt' + (w ? ', Siege: ' + w : '') : 'Noch keine Partie beendet']; },
-  enter: d => { SAVE = normSave(d); toMenu(); }, idle: () => G.state !== 'play', info: () => buildMenu() });
+  enter: d => { SAVE = normSave(d); toMenu(); }, idle: () => G.state !== 'play' && !netz(), info: () => buildMenu() });
 const persist = () => Slots.commit(SAVE);
 
 /* ---------- Ton ---------- */
@@ -485,6 +498,12 @@ const RUHIG = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce
 let M = null;                       // die laufende Partie: Positionen, wer dran ist, Wurf
 const A = {wait:0, die:null, mv:null, fly:[], tausch:null, wackel:0, spin:[0,0,0]};   // nur für die Bewegung auf dem Bildschirm
 const isAI = () => M.kind[M.turn] === 'c';
+/* Zusammen spielen: Alle Geräte rechnen dieselbe Partie. Übertragen wird nur eine Liste mit Würfen (1 bis 6) und gewählten Figuren (10 bis 13),
+   jedes Gerät spielt sie der Reihe nach ab. N.k zählt, wie viele Einträge hier schon abgespielt sind. */
+const N = {k:0, log:[], runde:0}; let Z = null;
+const netz = () => !!(Z && Z.spielt());
+const rechner = () => isAI() || (netz() && !!(Z.raum().pl[M.turn] || {}).ki);          // für diesen Platz zieht der Computer
+const dran = () => !rechner() && (!netz() || M.turn === Z.ich());                      // hier an diesem Gerät ist ein Mensch dran
 const nameOf = pl => M.names[pl] || COL[pl].n;
 function occupant(abs){ for(let pl=0; pl<4; pl++) for(let i=0; i<4; i++){ const q = M.pos[pl][i]; if(q >= 0 && q < 40 && absOf(pl, q) === abs) return [pl, i]; } return null; }
 // Wohin käme Figur i mit dem Wurf r? null heißt: dieser Zug geht nicht.
@@ -529,11 +548,12 @@ function rateSchwer(pl, m){ const p = M.pos[pl], rel = p[m.i], vor = Math.max(0,
 function say(txt){ if(G.quiet) return; const el = $('#say'); if(el.textContent !== txt) el.textContent = txt; }
 let bannerT = 0; function banner(txt, ms){ if(G.quiet) return; const b = $('#banner'); b.textContent = txt; b.classList.add('show'); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('show'), ms || 1300); }
 function prompt(){ const n = nameOf(M.turn);
+  if(netz() && !rechner()){ const ich = dran(); if(M.phase === 'roll') say((ich ? 'Du bist dran: würfeln!' : n + ' ist dran und würfelt gleich.') + (M.tries0 === 3 ? ' Versuch ' + (4 - M.tries) + ' von 3 für eine Sechs.' : '')); else if(M.phase === 'pick') say(ich ? 'Du hast eine ' + M.roll + '. Tipp die Figur an, die laufen soll.' : n + ' hat eine ' + M.roll + ' und sucht eine Figur aus.'); hud(); return; }
   if(M.phase === 'roll') say(isAI() ? n + ' würfelt …' : n + ' ist dran: würfeln!' + (M.tries0 === 3 ? ' Versuch ' + (4 - M.tries) + ' von 3 für eine Sechs.' : ''));
   else if(M.phase === 'pick') say(isAI() ? n + ' hat eine ' + M.roll + ' und überlegt …' : n + ' hat eine ' + M.roll + '. Tipp die Figur an, die laufen soll.'); hud(); }
 function newMatch(cfg, opt){ opt = opt || {}; M = {pos:[0,1,2,3].map(() => opt.kurz ? [0,-1,42,43] : [-1,-1,-1,-1]), kind:cfg.map(c => c.k), names:cfg.map((c, i) => (c.k === 'h' && c.name.trim()) ? c.name.trim() : COL[i].n + (c.k === 'c' ? ' (Computer)' : '')), turn:cfg.findIndex(c => c.k !== 'off'), art:opt.art === 'wild' ? 'wild' : 'klassisch', st:opt.st || 2, kurz:!!opt.kurz, z:[0,1,2,3].map(() => [0,0,0,0])}; startTurn(); }
-function startTurn(){ A.want = false; M.phase = 'roll'; M.tries = M.tries0 = triesFor(M.turn); M.roll = 0; M.moves = []; A.wait = isAI() ? .55 : 0; A.mv = null; if(!G.quiet){ SAVE.match = {pos:M.pos.map(p => p.slice()), kind:M.kind.slice(), names:M.names.slice(), turn:M.turn, art:M.art, st:M.st, kurz:!!M.kurz, z:M.z.map(q => q.slice())}; persist(); } prompt(); }
-function roll(){ if(!M || M.phase !== 'roll') return; A.want = false; M.roll = 1 + Math.floor(Math.random()*6); M.phase = 'rolling'; A.wait = 1.12; M.z[M.turn][3]++; if(M.roll === 6) M.z[M.turn][2]++; A.die = G.quiet || !R3.ok ? null : R3.wurf(M.roll); Snd.play('roll', A.die && A.die.knall); hud(); }
+function startTurn(){ A.want = false; M.phase = 'roll'; M.tries = M.tries0 = triesFor(M.turn); M.roll = 0; M.moves = []; A.wait = isAI() ? .55 : 0; A.mv = null; if(!G.quiet && !netz()){ SAVE.match = {pos:M.pos.map(p => p.slice()), kind:M.kind.slice(), names:M.names.slice(), turn:M.turn, art:M.art, st:M.st, kurz:!!M.kurz, z:M.z.map(q => q.slice())}; persist(); } if(netz() && !G.quiet && M.tries0 && dran() && N.dran !== M.turn) Z.ton('dran'); N.dran = M.turn; prompt(); }
+function roll(w){ if(!M || M.phase !== 'roll') return; A.want = false; M.roll = w || 1 + Math.floor(Math.random()*6); if(!w) sende(M.roll); M.phase = 'rolling'; A.wait = 1.12; M.z[M.turn][3]++; if(M.roll === 6) M.z[M.turn][2]++; A.die = G.quiet || !R3.ok ? null : R3.wurf(M.roll); Snd.play('roll', A.die && A.die.knall); hud(); }
 function afterRoll(){ const n = nameOf(M.turn), mv = legal(M.turn, M.roll); M.moves = mv; if(M.roll === 6) Snd.play('six');
   if(!mv.length){ M.tries--; Snd.play('no');
     if(M.roll === 6){ M.phase = 'roll'; A.wait = .8; say(n + ' hat eine 6, kann aber nicht ziehen und würfelt noch einmal.'); }
@@ -541,6 +561,9 @@ function afterRoll(){ const n = nameOf(M.turn), mv = legal(M.turn, M.roll); M.mo
     else { M.phase = 'next'; A.wait = .9; say(n + ' hat eine ' + M.roll + ' und kann nicht ziehen.'); }
     hud(); return; }
   M.phase = 'pick'; A.wait = isAI() ? .5 : mv.length === 1 && G.auto ? .4 : 0; prompt(); }
+// Eigene Entscheidung: an die anderen schicken und gleich als abgespielt zählen
+function sende(e){ if(netz()){ N.k++; N.log.push(e); Z.schreib(e); } }
+function waehle(m){ if(!M.moves.length) return; if(M.moves.length > 1) sende(10 + m.i); move(m); }
 const feind = (pl, to) => { if(to >= 40) return null; const o = occupant(absOf(pl, to)); return o && o[0] !== pl ? o : null; };
 function move(m){ const pl = M.turn, rel = M.pos[pl][m.i], cells = [cellOf(pl, m.i, rel)]; if(rel < 0) cells.push(cellOf(pl, m.i, 0)); else for(let q=rel + 1; q<=m.to; q++) cells.push(cellOf(pl, m.i, q));
   M.phase = 'moving'; A.mv = {pl, i:m.i, to:m.to, cells, k:0, t:0, wumms:!!feind(pl, m.to), raus:rel < 0}; A.wait = 0; if(rel < 0) Snd.play('out'); hud(); }
@@ -556,10 +579,11 @@ function land(){ const {pl, i, to, sprung} = A.mv, n = nameOf(pl); A.mv = null; 
   if(nochmal){ startTurn(); if(isAI()) A.wait = Math.max(A.wait, warte + .1); else { say(warum); A.wait = warte; } } else { M.phase = 'next'; A.wait = warte; } hud(); }
 function merke(pl){ // Statistik je Name, nur für Menschen
   for(let q=0; q<4; q++){ if(M.kind[q] !== 'h') continue; const n = nameOf(q).slice(0, 12); if(!SAVE.stat[n]){ if(Object.keys(SAVE.stat).length >= 12) continue; SAVE.stat[n] = [0,0,0,0,0,0]; } const s = SAVE.stat[n], z = M.z[q]; s[0]++; if(q === pl) s[1]++; s[2] += z[0]; s[3] += z[1]; s[4] += z[2]; if(q === pl && !M.kurz && (!s[5] || z[3] < s[5])) s[5] = z[3]; } }
-function win(pl){ M.phase = 'over'; G.state = 'over'; if(G.quiet) return; const n = nameOf(pl); SAVE.match = null; SAVE.games++; SAVE.wins[n.slice(0, 12)] = (SAVE.wins[n.slice(0, 12)] || 0) + 1; merke(pl); persist(); Snd.play('win'); A.confetti = 4;
-  $('#endTitle').textContent = n + ' gewinnt!'; $('#endBild').src = TIERBILD[pl] || ''; const rest = [0,1,2,3].filter(q => q !== pl && M.kind[q] !== 'off').map(q => nameOf(q) + ': ' + M.pos[q].filter(v => v >= 40).length + ' von 4 im Ziel').join(', '), z = M.z[pl];
-  $('#endText').textContent = 'Alle vier Figuren sind zu Hause, nach ' + z[3] + ' Würfen und mit ' + z[0] + (z[0] === 1 ? ' Rauswurf. ' : ' Rauswürfen. ') + 'Die anderen: ' + rest + '. ' + n + ' hat damit in diesem Spielstand ' + SAVE.wins[n.slice(0, 12)] + (SAVE.wins[n.slice(0, 12)] === 1 ? ' Sieg.' : ' Siege.'); say(n + ' hat gewonnen!'); hud();
-  setTimeout(() => { if(G.state === 'over') $('#end').hidden = false; }, 2400); }
+function win(pl){ M.phase = 'over'; G.state = 'over'; if(G.quiet) return; const n = nameOf(pl); if(!netz()) SAVE.match = null; SAVE.games++; SAVE.wins[n.slice(0, 12)] = (SAVE.wins[n.slice(0, 12)] || 0) + 1; merke(pl); persist(); Snd.play('win'); A.confetti = 4;
+  zeigEnde(pl); setTimeout(() => { if(G.state === 'over') $('#end').hidden = false; }, 2400); }
+function zeigEnde(pl){ const n = nameOf(pl), wer = n.slice(0, 12), siege = SAVE.wins[wer] || 0; if(G.state === 'over' && !A.confetti) $('#end').hidden = false;
+  $('#endTitle').textContent = netz() && pl === Z.ich() ? 'Du gewinnst!' : n + ' gewinnt!'; $('#endBild').src = TIERBILD[pl] || ''; const rest = [0,1,2,3].filter(q => q !== pl && M.kind[q] !== 'off').map(q => nameOf(q) + ': ' + M.pos[q].filter(v => v >= 40).length + ' von 4 im Ziel').join(', '), z = M.z[pl];
+  $('#endText').textContent = 'Alle vier Figuren sind zu Hause, nach ' + z[3] + ' Würfen und mit ' + z[0] + (z[0] === 1 ? ' Rauswurf. ' : ' Rauswürfen. ') + 'Die anderen: ' + rest + '.' + (siege ? ' ' + n + ' hat damit in diesem Spielstand ' + siege + (siege === 1 ? ' Sieg.' : ' Siege.') : ''); say(n + ' hat gewonnen!'); hud(); }
 function update(dt){
   G.time += dt; if(A.confetti > 0) A.confetti -= dt; if(A.wackel > 0) A.wackel -= dt;
   for(let k=A.fly.length - 1; k>=0; k--){ A.fly[k].t += dt/.85; if(A.fly[k].t >= 1) A.fly.splice(k, 1); }
@@ -568,13 +592,29 @@ function update(dt){
   if(G.state !== 'play' || !M) return;
   if(M.phase === 'moving'){ const mv = A.mv, letzt = mv.k >= mv.cells.length - 2; mv.t += dt/(mv.sprung ? .55 : letzt && mv.wumms ? .4 : mv.raus ? .34 : .2); while(mv.t >= 1){ mv.t -= 1; mv.k++; if(!mv.wumms || mv.k < mv.cells.length - 1) Snd.play('step', mv.k); if(mv.k >= mv.cells.length - 1){ land(); return; } } return; }
   if(A.wait > 0){ A.wait -= dt; if(A.wait > 0) return; }
-  if(M.phase === 'roll'){ if(isAI() || A.want) roll(); }
+  if(netz() && (M.phase === 'roll' || M.phase === 'pick') && N.k < N.log.length){ const e = N.log[N.k]; // was die anderen schon entschieden haben, abspielen
+    if(M.phase === 'roll'){ if(e >= 1 && e <= 6){ N.k++; roll(e); } else N.k++; return; }
+    if(M.moves.length > 1){ N.k++; const m = M.moves.find(q => q.i === e - 10); if(m) move(m); return; } }
+  if(M.phase === 'roll'){ if(rechner() ? !netz() || (Z.bin() && !G.quiet) : A.want && dran()) roll(); }
   else if(M.phase === 'rolling') afterRoll();
-  else if(M.phase === 'pick'){ if(isAI()){ let best = M.moves[0], bs = -1e9; for(const m of M.moves){ const s = rate(M.turn, m); if(s > bs){ bs = s; best = m; } } move(best); } else if(M.moves.length === 1 && G.auto) move(M.moves[0]); }
+  else if(M.phase === 'pick'){ if(netz() && M.moves.length === 1) move(M.moves[0]); else if(rechner()){ if(netz() && (!Z.bin() || G.quiet)) return; let best = M.moves[0], bs = -1e9; for(const m of M.moves){ const s = rate(M.turn, m); if(s > bs){ bs = s; best = m; } } waehle(best); } else if(M.moves.length === 1 && G.auto) move(M.moves[0]); }
   else if(M.phase === 'next'){ do { M.turn = (M.turn + 1) % 4; } while(M.kind[M.turn] === 'off'); startTurn(); }
 }
 // Würfeln für Menschen. Läuft gerade noch eine kurze Pause (damit man den letzten Wurf sieht), wird der Tipp vorgemerkt und geht nicht verloren.
-function humanRoll(){ Snd.ensure(); if(G.state === 'play' && M && M.phase === 'roll' && !isAI()){ if(A.wait <= 0) roll(); else A.want = true; } }
+function humanRoll(){ Snd.ensure(); if(G.state === 'play' && M && M.phase === 'roll' && dran()){ if(A.wait <= 0 && !(netz() && N.k < N.log.length)) roll(); else A.want = true; } }
+/* ---------- Zusammen spielen ---------- */
+// opt.cpu sagt, wie viele Computergegner mitspielen. Sie setzen sich der Reihe nach auf die freien Plätze.
+function netzCfg(r){ let c = r.opt.cpu|0; return r.pl.map(p => p ? {k:'h', name:p.n} : {k:c-- > 0 ? 'c' : 'off', name:''}); }
+// Baut die Partie aus der Liste neu auf, ohne Ton und Bewegung. So kommt man nach einem Neuladen oder Funkloch wieder auf den Stand.
+function netzNeu(r){ const cfg = netzCfg(r), an = [0,1,2,3].filter(i => cfg[i].k !== 'off'), erst = an[(r.runde - 1) % an.length];
+  N.runde = r.runde; N.log = r.log.slice(); N.k = 0; N.dran = -1; G.quiet = true; G.state = 'play'; A.die = null; A.mv = null; A.fly = []; A.tausch = null; A.confetti = 0; newMatch(cfg, {art:r.opt.art, kurz:r.opt.kurz}); M.turn = erst; startTurn();
+  for(let i=0; i<60000 && N.k < N.log.length && G.state === 'play'; i++) update(1);
+  G.quiet = false; if(G.state === 'over'){ zeigEnde(M.turn); } else { N.dran = M.phase === 'roll' ? -1 : M.turn; prompt(); } }
+function netzStart(r){ Slots.zu(); for(const q of ['#menu','#rules','#stat','#end']) $(q).hidden = true; netzNeu(r); if(R3.ok) R3.welt(SAVE.welt); netzLeiste(); hud(); fit(); if(G.state === 'play'){ if(!r.log.length) banner(M.turn === Z.ich() ? 'Du fängst an!' : nameOf(M.turn) + ' fängt an!', 1700); prompt(); } }
+function netzNeues(r){ if(!M || G.state === 'menu') return; const alt = N.log, neu = r.log; let gleich = r.runde === N.runde && neu.length >= N.k; for(let i=0; gleich && i<N.k; i++) if(alt[i] !== neu[i]) gleich = false;
+  if(!gleich || neu.length - N.k > 14) netzNeu(r); else N.log = neu.slice(); hud(); }
+function netzLeiste(){ const an = netz(); $('#bEmo').hidden = !an; $('#bottom').classList.toggle('netz', an); $('#bMenu').textContent = an ? 'Verlassen' : 'Menü'; $('#bMenu').dataset.tip = an ? 'Fragt nach, ob du die gemeinsame Partie verlassen willst.' : 'Geht zum Startbild. Die laufende Partie bleibt gespeichert, du kannst später weiterspielen.'; $('#bAgain').textContent = an ? 'Revanche!' : 'Noch eine Partie'; $('#bAgain').dataset.tip = an ? 'Startet für alle Geräte eine neue Partie mit denselben Spielern.' : 'Startet sofort eine neue Partie mit denselben Spielern.'; $('#bToMenu').textContent = an ? 'Spiel verlassen' : 'Zum Startbild'; }
+function netzStop(){ M = null; A.mv = null; A.die = null; A.fly = []; netzLeiste(); toMenu(); fit(); if(!Slots.name()) Slots.show(); }
 function toMenu(){ G.state = 'menu'; $('#end').hidden = true; $('#rules').hidden = true; $('#stat').hidden = true; $('#menu').hidden = false; buildMenu(); hud(); if(R3.ok) R3.welt(SAVE.welt); say(SAVE.match ? 'Eine Partie wartet auf euch.' : 'Sucht aus, wer mitspielt.'); }
 function play(resume){ if(resume && SAVE.match){ const m = SAVE.match; M = {pos:m.pos.map(p => p.slice()), kind:m.kind.slice(), names:[0,1,2,3].map(i => m.names[i] || COL[i].n), turn:m.turn, art:m.art || 'klassisch', st:m.st || 2, kurz:!!m.kurz, z:(m.z || [0,1,2,3].map(() => [0,0,0,0])).map(q => q.slice())}; } else newMatch(SAVE.cfg, SAVE);
   G.state = 'play'; A.fly = []; A.tausch = null; A.die = null; A.confetti = 0; $('#menu').hidden = true; $('#end').hidden = true; if(resume) startTurn(); if(R3.ok) R3.welt(SAVE.welt); hud(); }
@@ -601,8 +641,8 @@ function zeigeStat(){ const t = $('#statTab'); t.textContent = ''; const z = Obj
   const w = Object.entries(SAVE.wins).sort((a, b) => b[1] - a[1]).map(([k, v]) => k.replace(/ \(Comp.*$/, ' (Computer)') + ' ' + v).join(', ');
   $('#statText').textContent = (z.length ? '„Raus“ sind geworfene Figuren, „Opfer“ die eigenen, die es erwischt hat. „Bestes“ ist der Sieg mit den wenigsten Würfen. ' : 'Noch keine Partie mit einem Menschen zu Ende gespielt. ') + (w ? 'Alle Siege bisher: ' + w + '.' : ''); $('#stat').hidden = false; }
 function hud(){ if(G.quiet) return; const box = $('#hud'); if(!box.childElementCount) COL.forEach((c, i) => { const d = document.createElement('div'); d.className = 'chip'; d.style.setProperty('--f', c.c); const dot = document.createElement('i'); dot.style.backgroundColor = c.l; if(TIERBILD[i]) dot.style.backgroundImage = 'url(' + TIERBILD[i] + ')'; d.append(dot, document.createElement('b'), document.createElement('span')); box.appendChild(d); });
-  [...box.children].forEach((d, i) => { const off = M ? M.kind[i] === 'off' : SAVE.cfg[i].k === 'off', z = M ? M.pos[i].filter(q => q >= 40).length : 0; d.classList.toggle('off', off); d.classList.toggle('on', !!M && G.state !== 'menu' && M.turn === i && !off); d.children[1].textContent = M ? (M.names[i] || COL[i].n).replace(' (Computer)', '') : COL[i].n; d.children[2].textContent = M ? '★'.repeat(z) + '☆'.repeat(4 - z) : ''; d.dataset.tip = M ? nameOf(i) + ': ' + z + ' Figuren im Ziel, ' + M.pos[i].filter(q => q < 0).length + ' im Häuschen.' : COL[i].n; });
-  const rb = $('#bRoll'), can = G.state === 'play' && M && M.phase === 'roll' && !isAI(); rb.disabled = !can; rb.textContent = can ? 'Würfeln' : M && M.roll && G.state === 'play' && M.phase !== 'rolling' ? 'Wurf: ' + M.roll : 'Würfeln'; $('#bSound').textContent = SAVE.sound ? 'Ton an' : 'Ton aus'; }
+  [...box.children].forEach((d, i) => { const off = M ? M.kind[i] === 'off' : SAVE.cfg[i].k === 'off', z = M ? M.pos[i].filter(q => q >= 40).length : 0; d.classList.toggle('off', off); d.classList.toggle('ich', netz() && Z.ich() === i); d.classList.toggle('weg', netz() && !!Z.raum().pl[i] && Z.ich() !== i && !Z.da(i)); d.classList.toggle('on', !!M && G.state !== 'menu' && M.turn === i && !off); d.children[1].textContent = M ? (M.names[i] || COL[i].n).replace(' (Computer)', '') : COL[i].n; d.children[2].textContent = M ? '★'.repeat(z) + '☆'.repeat(4 - z) : ''; d.dataset.tip = M ? nameOf(i) + ': ' + z + ' Figuren im Ziel, ' + M.pos[i].filter(q => q < 0).length + ' im Häuschen.' : COL[i].n; });
+  const rb = $('#bRoll'), can = G.state === 'play' && M && M.phase === 'roll' && dran(); rb.disabled = !can; rb.textContent = can ? 'Würfeln' : M && M.roll && G.state === 'play' && M.phase !== 'rolling' ? 'Wurf: ' + M.roll : 'Würfeln'; $('#bSound').textContent = SAVE.sound ? 'Ton an' : 'Ton aus'; }
 
 /* ---------- Brettwelten: jede hat ein gemaltes Brett, einen Untergrund und kleine Aufbauten ---------- */
 const WELT = {
@@ -736,7 +776,7 @@ function init3D(){
   function wuerfel(live){ const s = schale.g, d = A.die && A.die.ziel ? A.die : null; let v = live && M.roll ? M.roll : ruhe.v || 1, x = ruhe.x, z = ruhe.z, hoch = 0; endQ(v, ruhe.y); die.quaternion.copy(ruheQ);
     if(d && d.t < d.T){ const u = d.t/d.T, rest = Math.pow(1 - u, 1.7); x += d.dx*rest; z += d.dz*rest; const kn = [0, .28, .54, .73, .87, 1], hh = [0, 1.5, .62, .2, 0]; if(u < kn[1]){ const q = u/kn[1]; hoch = 3.4*(1 - q*q); } else for(let i=1; i<5; i++) if(u >= kn[i] && u < kn[i + 1]){ const q = (u - kn[i])/(kn[i + 1] - kn[i]); hoch = hh[i]*4*q*(1 - q); }
       let a = d.dreh*rest*1.6; const r90 = Math.PI/2; if(a < r90){ const f = a/r90; a = r90*(f > .5 ? f : 2*f*f); } achse.set(d.dz, 0, -d.dx).normalize(); die.quaternion.premultiply(q2.setFromAxisAngle(YA, d.gier*rest)).premultiply(q2.setFromAxisAngle(achse, a)); }
-    else if(live && M.phase === 'roll' && !isAI() && !RUHIG){ hoch = Math.abs(Math.sin(G.time*3.2))*.22; die.quaternion.premultiply(q2.setFromAxisAngle(YA, Math.sin(G.time*2)*.25)); }
+    else if(live && M.phase === 'roll' && dran() && !RUHIG){ hoch = Math.abs(Math.sin(G.time*3.2))*.22; die.quaternion.premultiply(q2.setFromAxisAngle(YA, Math.sin(G.time*2)*.25)); }
     // So hoch muss die Mitte liegen, damit gerade die tiefste Ecke den Boden berührt
     Mx.makeRotationFromQuaternion(die.quaternion); const e = Mx.elements, stuetze = .34*(Math.abs(e[1]) + Math.abs(e[5]) + Math.abs(e[9])) + .16; die.scale.setScalar(s); die.position.set(schale.x + x, schale.y + .13 + (stuetze + hoch)*s, schale.z + z); }
 
@@ -764,7 +804,7 @@ function init3D(){
   R3.at = (pl, i) => { const cl = cellOf(pl, i, M.pos[pl][i]); return scr(wx(cl), .5, wz(cl)); };
   const blick = [0,1,2,3].map(() => [0,0,0,0]); let vorT = 0, ruhigSeit = 0;
   R3.draw = () => { const t = G.time, dt = Math.min(.05, Math.max(0, t - vorT)); vorT = t; let rn2 = 0;
-    const live = M && G.state !== 'menu', pick = live && M.phase === 'pick' && !isAI() ? M.moves : [], sieger = live && G.state === 'over' ? M.turn : -1;
+    const live = M && G.state !== 'menu', pick = live && M.phase === 'pick' && dran() ? M.moves : [], sieger = live && G.state === 'over' ? M.turn : -1;
     for(let pl=0; pl<4; pl++) for(let i=0; i<4; i++){ const m = pawns[pl][i]; if(!M || M.kind[pl] === 'off'){ m.visible = false; continue; } m.visible = true;
       const cl = cellOf(pl, i, M.pos[pl][i]); let x = wx(cl), z = wz(cl), y = .13, sq = 1, soll = 0, rz = 0, rx = 0, gr = 1; const mv = A.mv && A.mv.pl === pl && A.mv.i === i ? A.mv : null, fl = A.fly.find(f => f.pl === pl && f.i === i), ta = A.tausch && (A.tausch.a.pl === pl && A.tausch.a.i === i ? A.tausch.a : A.tausch.b.pl === pl && A.tausch.b.i === i ? A.tausch.b : null);
       if(mv){ const a = mv.cells[mv.k], b = mv.cells[Math.min(mv.cells.length - 1, mv.k + 1)], letzt = mv.k >= mv.cells.length - 2, q = Math.max(0, mv.t), e = letzt && mv.wumms ? q*q*(3 - 2*q) : q; x = wx(a) + (wx(b) - wx(a))*e; z = wz(a) + (wz(b) - wz(a))*e; const h = mv.sprung ? 2.6 : letzt && mv.wumms ? 2.1 : mv.raus ? 1.6 : .62; y += Math.sin(q*Math.PI)*h; soll = Math.atan2(wx(b) - wx(a), wz(b) - wz(a)); sq = mv.t < 0 ? 1 - Math.sin(-mv.t/.25*Math.PI)*.35 : q < .16 ? .8 + q*2 : q > .86 ? 1.1 - (q - .86)*2 : 1.12; if(mv.sprung && q > 0 && !RUHIG) rx = q*Math.PI*2; }
@@ -793,15 +833,16 @@ function init3D(){
 /* ---------- Eingaben ---------- */
 function bind(){
   const pad = $('#frame');
-  pad.addEventListener('pointerdown', e => { Snd.ensure(); if(G.state !== 'play' || !M || isAI()) return; const r = pad.getBoundingClientRect(), x = (e.clientX - r.left - 4)*W/Math.max(1, r.width - 8), y = (e.clientY - r.top - 4)*H/Math.max(1, r.height - 8);
-    if(M.phase === 'roll') humanRoll(); else if(M.phase === 'pick' && R3.ok){ const m = R3.pick(x, y); if(m) move(m); else say('Tipp eine Figur mit gelbem Ring an.'); } });
-  window.addEventListener('keydown', e => { if(Slots.isOpen() || (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName))) return; if(e.code === 'Space' || e.code === 'Enter'){ if(G.state === 'play'){ e.preventDefault(); humanRoll(); } } else if(/^Digit[1-4]$/.test(e.code) && G.state === 'play' && M && M.phase === 'pick' && !isAI()){ const m = M.moves[+e.code.slice(-1) - 1]; if(m) move(m); } });
+  pad.addEventListener('pointerdown', e => { Snd.ensure(); if(G.state !== 'play' || !M || !dran()) return; const r = pad.getBoundingClientRect(), x = (e.clientX - r.left - 4)*W/Math.max(1, r.width - 8), y = (e.clientY - r.top - 4)*H/Math.max(1, r.height - 8);
+    if(M.phase === 'roll') humanRoll(); else if(M.phase === 'pick' && R3.ok){ const m = R3.pick(x, y); if(m) waehle(m); else say('Tipp eine Figur mit gelbem Ring an.'); } });
+  window.addEventListener('keydown', e => { if(Slots.isOpen() || (Z && Z.offen()) || (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName))) return; if(e.code === 'Space' || e.code === 'Enter'){ if(G.state === 'play'){ e.preventDefault(); humanRoll(); } } else if(/^Digit[1-4]$/.test(e.code) && G.state === 'play' && M && M.phase === 'pick' && dran()){ const m = M.moves[+e.code.slice(-1) - 1]; if(m) waehle(m); } });
   $('#bRoll').addEventListener('click', humanRoll);
   $('#bNew').addEventListener('click', () => { Snd.ensure(); play(false); });
   $('#bContinue').addEventListener('click', () => { Snd.ensure(); play(true); });
-  $('#bAgain').addEventListener('click', () => { Snd.ensure(); play(false); });
-  $('#bToMenu').addEventListener('click', toMenu);
-  $('#bMenu').addEventListener('click', () => { if(G.state !== 'menu') toMenu(); });
+  $('#bAgain').addEventListener('click', () => { Snd.ensure(); if(netz()) Z.revanche(); else play(false); });
+  $('#bNetz').addEventListener('click', () => { Snd.ensure(); Z.oeffne(); }); $('#bEmo').addEventListener('click', () => { Snd.ensure(); Z.smileys(); });
+  $('#bToMenu').addEventListener('click', () => { if(netz()) Z.verlassen(); else toMenu(); });
+  $('#bMenu').addEventListener('click', () => { if(netz()) Z.fragVerlassen(); else if(G.state !== 'menu') toMenu(); });
   $('#bRules').addEventListener('click', () => { $('#rules').hidden = false; });
   $('#bRulesClose').addEventListener('click', () => { $('#rules').hidden = true; });
   $('#bStat').addEventListener('click', zeigeStat); $('#bStatClose').addEventListener('click', () => { $('#stat').hidden = true; });
@@ -820,10 +861,18 @@ function fit(){ const frame = $('#frame'); frame.style.width = frame.style.heigh
 let last = 0;
 function frame(now){ requestAnimationFrame(frame); const dt = Math.min(.05, (now - last)/1000 || 0); last = now; update(dt); if(R3.ok) R3.draw(); }
 init3D(); if(!R3.ok) $('#noGl').hidden = false;
+Z = window.Zusammen ? Zusammen({spiel:'rauswurf', titel:'Rauswurf', min:2, max:4, ersatz:true, folge:[0, 2, 1, 3], erklaer:'Jeder spielt an seinem eigenen Gerät. Zwei bis vier können mitmachen.',
+  plaetze:COL.map((c, i) => ({n:c.n + ', ' + TIER[i], c:c.c, l:c.l, bild:() => TIERBILD[i]})), name:() => Slots.name(), tonAn:() => SAVE.sound,
+  vorgabe:() => ({art:SAVE.art, kurz:SAVE.kurz, cpu:0}),
+  regeln:[{k:'art', titel:'Spielart', werte:[['klassisch','Klassisch','Die Regeln, die alle kennen.'], ['wild','Wild','Mit Sonderfeldern: Sprung, Schutz, Tauschen und Noch mal würfeln.']]},
+    {k:'kurz', titel:'Länge', werte:[[false,'Ganze Partie','Alle vier Figuren starten im Häuschen.'], [true,'Kurze Partie','Zwei Figuren sind schon im Ziel und eine steht am Start. Dauert nur etwa halb so lang.']]},
+    {k:'cpu', titel:'Computergegner dazu', wenn:r => r.pl.includes(null), werte:r => [[0,'Keine','Nur die echten Spieler, kein Computer.'], [1,'1 Computer','Ein Computergegner spielt mit.'], [2,'2 Computer','Zwei Computergegner spielen mit.']].slice(0, r.pl.filter(p => !p).length + 1)}],
+  start:netzStart, neues:netzNeues, stop:netzStop, fertig:r => N.runde === r.runde && !!M && M.phase === 'over', verloren:() => {}}) : null;
+if(!Z) $('#bNetz').hidden = true;
 bind(); fit(); if(R3.ok) R3.welt(SAVE.welt); buildMenu(); hud();
-Slots.boot();
+Slots.boot(); if(Z) Z.boot();
 requestAnimationFrame(frame);
-window.__rw = {G, A, COL, M:() => M, setM:m => { M = m; }, SAVE:() => SAVE, Slots, legal, target, triesFor, normSave, freshSave, rate, sonder, update, roll, move, play, newMatch, toMenu, R3, cellOf};
+window.__rw = {N, Z, waehle, G, A, COL, M:() => M, setM:m => { M = m; }, SAVE:() => SAVE, Slots, legal, target, triesFor, normSave, freshSave, rate, sonder, update, roll, move, play, newMatch, toMenu, R3, cellOf};
 })();
 </script>
 </body>
