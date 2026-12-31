@@ -50,14 +50,14 @@ Diese Seite ist öffentlich. Hier liegen diese Dinge:
    Skript-Eigenschaften und greift auf nichts anderes zu. Die Adresse steht in jeder Spieldatei bei `cloud:{url:...}`.
    Das Skript kennt die Spiele über die Liste `GAMES`. Ein neues Spiel muss dort eingetragen und das Skript neu bereitgestellt
    werden (gleiche Adresse, neue Version), sonst speichert das Spiel nur auf dem jeweiligen Gerät.
-   Stand 30.12.2026: Version 4 des Skripts ist bereitgestellt, in `GAMES` stehen alle zehn Spiele mit Spielständen (`kloetzchenburg`,
+   Stand 31.12.2026: Version 5 des Skripts ist bereitgestellt, in `GAMES` stehen alle zehn Spiele mit Spielständen (`kloetzchenburg`,
    `buggy`, `schach`, `farbregen`, `gartenwache`, `wasserschlacht`, `rauswurf`, `huepfwelt`, `nachbarn`, `laterne`). Fehlt ein Spiel dort,
    antwortet der Speicher mit `{"ok":false,"err":"spiel"}` und das Spiel sichert nur auf dem jeweiligen Gerät.
 
    **Spielezähler** (seit 30.12.2026): `spiele/gemeinsam/zaehler.js` zählt bei jeder neu gestarteten Runde eins hoch, Fortsetzen zählt
    nicht. Beim Zusammenspielen zählt nur der Gastgeber, Schachaufgaben zählen höchstens einmal in zehn Minuten. Das Skript kennt dafür
    zwei Aufträge: `{a:'zahl', g:'laterne', n:1}` zählt hoch, `{a:'zaehler'}` liefert alle Zahlen. Sie liegen in der Skript-Eigenschaft
-   `zaehler`, die erlaubten Namen in `ZAEHL` (das sind `GAMES` und dazu `schiffe`). Ohne Netz sammelt das Gerät und trägt später nach.
+   `zaehler`, die erlaubten Namen in `ZAEHL` (das sind `GAMES` und dazu `schiffe` und `bernsteinfront`). Ohne Netz sammelt das Gerät und trägt später nach.
    Von localhost aus wird nie gezählt. Die Übersicht zeigt die Zahlen auf jeder Kachel. Ein neues Spiel braucht die Script-Zeile für
    `zaehler.js`, einen Aufruf `zaehle('name')` beim Start und den Namen im Skript.
 
@@ -86,8 +86,8 @@ Diese Seite ist öffentlich. Hier liegen diese Dinge:
      mit `?direkt=0` läuft es zum Vergleich ohne direkte Leitung. `gemeinsam/zusammen.js` benutzt das Spiel nicht.
    - Spielstand: Die angefangene Partie gegen den Computer und die Einstellungen liegen nur im Browser dieses Rechners. Eine Partie ist bis zu 110 KB
      groß, der Online-Speicher nimmt 8 KB.
-   - Spielezähler: Der Aufruf `zaehle('bernsteinfront')` ist drin. Gezählt wird erst, wenn der Name auch im Skript bei `ZAEHL` steht (Stand 31.12.2026
-     noch nicht), bis dahin verfällt die Zahl still.
+   - Spielezähler: Jede neu gestartete Runde zählt, beim Zusammenspielen nur beim Gastgeber. Im Skript steht der Name nur bei `ZAEHL`, nicht bei
+     `GAMES`, weil das Spiel keinen Online-Spielstand hat.
    - Gleichgewicht: Nach Änderungen an `regeln.js` `node pruefen/turnier.mjs` laufen lassen, da spielen Computer auf allen Karten gegeneinander.
      Tempo: Nach Änderungen an der Grafik misst `node pruefen/tempo.mjs` die Bilder je Sekunde mitten in einer großen Partie.
      Das Kachelbild macht `node pruefen/kachel.mjs 2`.
