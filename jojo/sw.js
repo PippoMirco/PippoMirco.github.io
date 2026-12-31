@@ -3,14 +3,14 @@
    damit die App ohne Netz in Millisekunden da ist. Gleichzeitig holt er die aktuelle Fassung für den nächsten Start
    („stale while revalidate“). Anfragen an Google (Briefkasten) fasst er nie an. STAND setzt pruefung/web/verteilen.js. */
 'use strict';
-var STAND = 'f1d74fa16e93';
+var STAND = '13f16f552fd7';
 var SPEICHER = 'jojo-' + STAND;
 var BASIS = new URL('./', self.location).pathname;
 var SEITE = new URL('./', self.location).href;
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(SPEICHER)
-    .then(function (c) { return c.addAll([SEITE, SEITE + 'manifest.webmanifest', SEITE + 'icon-192.png', SEITE + 'apple-touch-icon.png']); })
+    .then(function (c) { return c.addAll([SEITE, SEITE + 'manifest.webmanifest', SEITE + 'einmaleins.html', SEITE + 'icon-192.png', SEITE + 'apple-touch-icon.png']); })
     .catch(function () {})
     .then(function () { return self.skipWaiting(); }));
 });
@@ -25,9 +25,11 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(anfrage.url);
   if (url.origin !== self.location.origin || url.pathname.indexOf(BASIS) !== 0 || /\/sw\.js$/.test(url.pathname)) return;
   var istSeite = anfrage.mode === 'navigate';
-  if (istSeite && !/\/(index\.html)?$/.test(url.pathname)) return;
+  // Seit v1088: das 1x1 ist eine eigene Seite in einem Rahmen und muss auch ohne Netz da sein.
+  var einmaleins = /\/einmaleins\.html$/.test(url.pathname);
+  if (istSeite && !einmaleins && !/\/(index\.html)?$/.test(url.pathname)) return;
   if (!istSeite && !/\.(webmanifest|png)$/.test(url.pathname)) return;
-  var schluessel = istSeite ? SEITE : url.origin + url.pathname;
+  var schluessel = istSeite && !einmaleins ? SEITE : url.origin + url.pathname;
   var holen = function () {
     return fetch(anfrage.url, { cache: 'no-cache', credentials: 'same-origin' })
       .then(function (antwort) { return antwort && antwort.redirected ? fetch(anfrage) : antwort; });

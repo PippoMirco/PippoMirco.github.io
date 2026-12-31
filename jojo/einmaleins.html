@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Das 1x1 für Jette und Jojo, seit v1088 (31.12.2026). EINE Seite für beide Apps, damit alles überall gleich aussieht (Mircos Wunsch):
+     Die Kinder-App (Android) zeigt sie aus ihren eigenen Dateien (Einmaleins.kt), Jojos Web-App in einem Rahmen (web/jojo/index.html,
+     verteilen.js legt sie dort als einmaleins.html daneben). Sie redet nie selbst mit dem Dashboard, das macht die App drumherum:
+       App an Seite:  emDaten({ kind, dunkel, stand, wartend })   Stand vom Dashboard und Eingaben, die noch im Ausgang liegen
+                      emZurueck()   true, wenn die Seite selbst einen Schritt zurückgegangen ist
+       Seite an App:  melde({ art: 'bereit' }) und melde({ art: 'ergebnis', daten })
+     Keine Adresse, kein Geheimnis, keine fremden Dateien. Gerechnet wird ein Ergebnis in emAnwenden, genauso wie im Dashboard
+     (emAnwenden_ in Code.gs), pruefung/einmaleins/pruefen.js vergleicht beide. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="referrer" content="no-referrer">
+<title>1x1</title>
+<style>
+:root {
+  --grund: #f3f5f9; --blatt: #ffffff; --karte: #e6ebf3; --schrift: #1b1f24; --gedimmt: #56606c; --linie: #d5dce7;
+  --blau: #0072b2; --auf-blau: #ffffff; --blau-hell: #e3f0fa; --orange: #b35f00; --balken: #e69f00; --orange-hell: #fff1dc;
+  --gold1: #ffe58a; --gold2: #f5c542; --gold-schrift: #2b1d00; --schatten: 0 1px 3px rgba(20,30,50,.10), 0 4px 14px rgba(20,30,50,.06);
+}
+:root[data-dunkel="1"] {
+  --grund: #14171c; --blatt: #1d2128; --karte: #2b313b; --schrift: #e9edf2; --gedimmt: #a9b2be; --linie: #39414d;
+  --blau: #56b4e9; --auf-blau: #0b1a24; --blau-hell: #1f3443; --orange: #f0b14a; --orange-hell: #3b2c14; --schatten: none;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--grund); color: var(--schrift); }
+body { font: 17px/1.4 system-ui, -apple-system, Roboto, "Segoe UI", Arial, sans-serif; -webkit-user-select: none; user-select: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overscroll-behavior: none; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+#seite { min-height: 100%; max-width: 560px; margin: 0 auto; padding: 8px 14px 16px; display: flex; flex-direction: column; }
+#seite.fest { height: 100%; padding-bottom: 8px; overflow: hidden; }
+h1 { font-size: 24px; line-height: 1.2; margin: 6px 2px 4px; font-weight: 800; }
+p { margin: 6px 2px; }
+.leise { color: var(--gedimmt); font-size: 15px; }
+.mitte { text-align: center; }
+
+.raster { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0 10px; }
+.reihe { background: var(--blatt); border-radius: 20px; box-shadow: var(--schatten); min-height: 108px; padding: 10px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.reihe b { font-size: 34px; line-height: 1; font-weight: 800; }
+.reihe small { font-size: 13px; color: var(--gedimmt); min-height: 18px; }
+.gold { background: linear-gradient(135deg, var(--gold1), var(--gold2)); color: var(--gold-schrift); }
+.gold small, .gold .leise { color: var(--gold-schrift); }
+.breit { width: 100%; flex-direction: row; min-height: 72px; gap: 14px; padding: 10px 16px; justify-content: flex-start; text-align: left; }
+.breit span { flex: 1; }
+.breit span small { display: block; }
+.punkte { display: flex; gap: 4px; }
+.punkte i { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--blau); }
+.punkte i.an { background: var(--blau); }
+
+.knopf { display: block; width: 100%; min-height: 54px; padding: 12px 16px; border-radius: 18px; background: var(--karte); font-weight: 700; font-size: 18px; margin: 5px 0; }
+.haupt { background: var(--blau); color: var(--auf-blau); }
+.schritte { background: var(--blatt); border-radius: 20px; box-shadow: var(--schatten); overflow: hidden; margin: 10px 0; }
+.schritt { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 14px; min-height: 62px; border-top: 1px solid var(--linie); }
+.schritt:first-child { border-top: 0; }
+.schritt.dran { background: var(--blau-hell); }
+.schritt .nr { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--blau); display: flex; align-items: center; justify-content: center; font-weight: 800; }
+.schritt.fertig .nr { background: var(--blau); color: var(--auf-blau); }
+.schritt span b, .schritt span small { display: block; }
+.schritt span small { color: var(--gedimmt); font-size: 14px; }
+
+.fortschritt { height: 8px; border-radius: 4px; background: var(--karte); overflow: hidden; margin: 4px 2px 6px; flex: none; }
+.fortschritt i { display: block; height: 100%; background: var(--blau); border-radius: 4px; }
+.buehne { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; }
+.frage { font-size: clamp(38px, 13vw, 64px); font-weight: 800; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.frage .feld { display: inline-block; min-width: 1.9em; border-bottom: 5px solid var(--blau); text-align: center; }
+.frage .feld.gut { color: var(--blau); }
+.frage .feld.schlecht { color: var(--orange); border-color: var(--balken); }
+.sage { min-height: 28px; font-size: 18px; font-weight: 700; }
+.sage.schlecht { color: var(--orange); }
+.sage.gut { color: var(--blau); }
+.trick { font-size: 19px; background: var(--blau-hell); border-radius: 16px; padding: 10px 16px; }
+.feldbild { flex: 0 1 230px; min-height: 90px; width: 100%; }
+.feldbild svg { width: 100%; height: 100%; display: block; }
+.tasten { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tasten button { height: clamp(46px, 8.6vh, 66px); border-radius: 16px; background: var(--blatt); box-shadow: var(--schatten); font-size: 28px; font-weight: 700; }
+.tasten button:active { background: var(--blau-hell); }
+.tasten button.klein { font-size: 16px; background: var(--karte); box-shadow: none; }
+.uhr { flex: none; margin-top: 10px; height: 20px; border-radius: 10px; background: var(--karte); overflow: hidden; }
+.uhr i { display: block; height: 100%; width: 100%; background: var(--blau); border-radius: 10px; transform-origin: left; }
+.uhr i.knapp { background: var(--balken); }
+.liste { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 10px 0; }
+.liste div { background: var(--blatt); border-radius: 12px; padding: 8px 10px; text-align: center; font-size: 19px; font-variant-numeric: tabular-nums; }
+.liste div.anker { font-weight: 800; background: var(--blau-hell); }
+.urkunde { border-radius: 26px; padding: 26px 18px; text-align: center; margin: 14px 0; }
+.urkunde .gross { font-size: 64px; line-height: 1.1; }
+.urkunde h1 { font-size: 28px; }
+</style>
+</head>
+<body>
+<div id="seite"></div>
+<script>
+'use strict';
+/* ---------- Festlegungen ----------
+   Woher das kommt (nachgelesen am 31.12.2026): Abrufen schlägt Nachsprechen und Anschauen (Studie mit Zweitklässlern, Applied Cognitive
+   Psychology 2023), neue Aufgaben einzeln zwischen gekonnte mischen („Incremental Rehearsal“, School Psychology 2019), Kernaufgaben 1, 2,
+   5 und 10 zuerst und den Rest daraus ableiten (PIKAS, TU Dortmund), Zeitdruck erst, wenn die Antworten stimmen (PSPI-Bericht 2025). */
+var SCHRITTE = [
+  ['Anschauen', 'Die Reihe sehen und die Tricks entdecken'],
+  ['Die vier Anker', '1 mal, 2 mal, 5 mal und 10 mal'],
+  ['Neue Aufgaben', '3 mal, 4 mal und 9 mal dazu'],
+  ['Die letzten drei', '6 mal, 7 mal und 8 mal dazu'],
+  ['Schnell werden', 'Alles gemischt, mit etwas Zeit']
+];
+var ANKER = [1, 10, 2, 5];
+var NEU = { 3: [3, 4, 9], 4: [6, 8, 7] };
+var TEST_SEKUNDEN = 5;        // je Aufgabe im Test, samt Tippen: reicht zum Wissen, nicht zum Abzählen oder für den Taschenrechner
+var UEB_SEKUNDEN = 8;         // im Schritt „Schnell werden“
+var TEST_ZAHL = 15;           // Aufgaben je Reihe: alle zehn plus fünf umgedreht (3 · 8 statt 8 · 3)
+var MISCH_ZAHL = 30;          // Aufgaben im großen Test über alle Reihen
+var AUFFRISCHEN_TAGE = 14;    // so lange nach dem letzten geschafften Test schlägt die Seite eine Auffrischung vor
+
+var S = { kind: '', stand: null, wartend: [], ansicht: 'start', reihe: 0, lauf: null };
+
+/* ---------- Verbindung zur App drumherum ---------- */
+function melde(o) {
+  var t = JSON.stringify(o);
+  if (window.EinmaleinsApp && window.EinmaleinsApp.melde) window.EinmaleinsApp.melde(t);
+  else if (window.parent !== window) window.parent.postMessage({ einmaleins: t }, window.location.origin);
+}
+window.emDaten = function (d) {
+  S.kind = d.kind || S.kind; S.stand = d.stand || null; S.wartend = d.wartend || [];
+  document.documentElement.setAttribute('data-dunkel', d.dunkel ? '1' : '0');
+  // Mitten in einer Übung oder einem Test zeichnet ein neuer Stand nichts neu, sonst wäre die getippte Ziffer weg.
+  if (S.ansicht === 'start') zeigeStart(); else if (S.ansicht === 'reihe') zeigeReihe(S.reihe);
+};
+window.emZurueck = function () {
+  if (S.ansicht === 'start') return false;
+  var r = S.reihe, warReihe = S.ansicht === 'reihe';
+  laufEnde();
+  if (warReihe || !r) zeigeStart(); else zeigeReihe(r);
+  return true;
+};
+
+/* ---------- Rechnen mit dem Stand (gleich wie emAnwenden_ in Code.gs) ---------- */
+function emLeer() { return { stufe: 0, erst: '', zuletzt: '', tests: 0, beste: 0, schwer: [] }; }
+function emBestanden(d) { var falsch = d.von - d.richtig; return falsch === 0 || (d.nachgeholt === true && falsch <= (d.reihe === 0 ? 2 : 1)); }
+function emAnwenden(alt, d) {
+  var x = { stufe: alt.stufe, erst: alt.erst, zuletzt: alt.zuletzt, tests: alt.tests, beste: alt.beste, schwer: alt.schwer };
+  if (d.sorte === 'stufe') { x.stufe = Math.max(x.stufe, d.stufe); return x; }
+  x.tests++; x.beste = Math.max(x.beste, d.richtig); x.schwer = d.schwer;
+  if (emBestanden(d)) { if (!x.erst) x.erst = d.datum; if (d.datum > x.zuletzt) x.zuletzt = d.datum; }
+  return x;
+}
+function lage(reihe) {
+  var k = S.stand && S.stand[S.kind], x = (k && k[String(reihe)]) || emLeer();
+  S.wartend.forEach(function (d) { if (d.kind === S.kind && d.reihe === reihe) x = emAnwenden(x, d); });
+  return x;
+}
+function heute() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function tageSeit(iso) { return Math.round((Date.parse(heute() + 'T12:00:00Z') - Date.parse(iso + 'T12:00:00Z')) / 86400000); }
+function sende(d) {
+  d.kind = S.kind; d.datum = heute();
+  S.wartend = S.wartend.concat([d]);
+  melde({ art: 'ergebnis', daten: d });
+}
+
+/* ---------- Bausteine ---------- */
+function el(tag, attr, kinder) {
+  var e = document.createElement(tag);
+  Object.keys(attr || {}).forEach(function (k) {
+    var v = attr[k];
+    if (v === null || v === undefined || v === false) return;
+    if (k === 'text') e.textContent = v; else if (k === 'klasse') e.className = v;
+    else if (k === 'onclick') e.addEventListener('click', v); else e.setAttribute(k, v);
+  });
+  (kinder || []).forEach(function (c) { if (c) e.appendChild(c); });
+  return e;
+}
+function knopf(text, hilfe, klick, klasse) { return el('button', { type: 'button', klasse: klasse || 'knopf', text: text, title: hilfe, onclick: klick }); }
+function leeren(fest) { var s = document.getElementById('seite'); s.textContent = ''; s.className = fest ? 'fest' : ''; if (!fest) scrollTo(0, 0); return s; }
+function mische(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function text(f) { return f[0] + ' · ' + f[1]; }
+function schluessel(f) { return f[0] + 'x' + f[1]; }
+function gleich(f, g) { return Math.min(f[0], f[1]) === Math.min(g[0], g[1]) && Math.max(f[0], f[1]) === Math.max(g[0], g[1]); }
+/** Mischt so, dass dieselbe Aufgabe (auch umgedreht) möglichst nicht zweimal direkt hintereinander kommt. */
+function mischeWeit(liste) {
+  var beste = null, wenig = 99;
+  for (var v = 0; v < 40 && wenig > 0; v++) {
+    var a = mische(liste), n = 0;
+    for (var i = 1; i < a.length; i++) if (gleich(a[i], a[i - 1])) n++;
+    if (n < wenig) { wenig = n; beste = a; }
+  }
+  return beste || liste;
+}
+
+/** Der Trick zu a · n: aus welchen leichten Aufgaben man ihn baut. teil: so viele Reihen Punkte sind blau, minus: so viele werden weggenommen. */
+function trick(a, n) {
+  switch (a) {
+    case 1: return { t: 'Einmal die ' + n + ', das ist einfach ' + n + '.', teil: 1 };
+    case 2: return { t: 'Verdoppeln: ' + n + ' + ' + n, teil: 1 };
+    case 3: return { t: 'Erst 2 · ' + n + ', dann noch einmal ' + n + ': ' + 2 * n + ' + ' + n, teil: 2 };
+    case 4: return { t: '2 · ' + n + ' verdoppeln: ' + 2 * n + ' + ' + 2 * n, teil: 2 };
+    case 5: return { t: 'Die Hälfte von 10 · ' + n + ': die Hälfte von ' + 10 * n, teil: 5 };
+    case 6: return { t: 'Erst 5 · ' + n + ', dann noch einmal ' + n + ': ' + 5 * n + ' + ' + n, teil: 5 };
+    case 7: return { t: '5 · ' + n + ' und 2 · ' + n + ' zusammen: ' + 5 * n + ' + ' + 2 * n, teil: 5 };
+    case 8: return { t: '10 · ' + n + ' weniger 2 · ' + n + ': ' + 10 * n + ' − ' + 2 * n, teil: 8, minus: 2 };
+    case 9: return { t: '10 · ' + n + ' weniger ' + n + ': ' + 10 * n + ' − ' + n, teil: 9, minus: 1 };
+    default: return { t: 'Mal 10: einfach eine Null anhängen.', teil: 10 };
+  }
+}
+/** Punktefeld: a Reihen mit je n Punkten. Der zweite Teil ist orange und eckig, Weggenommenes nur ein leerer Ring (nie nur über die Farbe). */
+function punktefeld(a, n) {
+  var NS = 'http://www.w3.org/2000/svg', tr = trick(a, n), zeilen = a + (tr.minus || 0);
+  var svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 ' + n * 10 + ' ' + zeilen * 10); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', a + ' Reihen mit je ' + n + ' Punkten');
+  for (var y = 0; y < zeilen; y++) for (var x = 0; x < n; x++) {
+    var weg = y >= a, zweit = !weg && y >= tr.teil, p = document.createElementNS(NS, zweit ? 'rect' : 'circle');
+    if (zweit) { p.setAttribute('x', x * 10 + 1.8); p.setAttribute('y', y * 10 + 1.8); p.setAttribute('width', 6.4); p.setAttribute('height', 6.4); p.setAttribute('rx', 1.4); p.setAttribute('fill', 'var(--balken)'); }
+    else { p.setAttribute('cx', x * 10 + 5); p.setAttribute('cy', y * 10 + 5); p.setAttribute('r', weg ? 3 : 3.6);
+      if (weg) { p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'var(--gedimmt)'); p.setAttribute('stroke-width', .8); p.setAttribute('stroke-dasharray', '1.6 1.2'); } else p.setAttribute('fill', 'var(--blau)'); }
+    svg.appendChild(p);
+  }
+  return el('div', { klasse: 'feldbild' }, [svg]);
+}
+
+/* ---------- Übersicht ---------- */
+function zeigeStart() {
+  S.ansicht = 'start'; S.reihe = 0;
+  var s = leeren(), gold = 0, dran = 0;
+  for (var r = 2; r <= 10; r++) { if (lage(r).erst) gold++; else if (!dran) dran = r; }
+  s.appendChild(el('h1', { text: gold === 9 ? 'Alle Reihen sind Gold! 🏆' : 'Welche Reihe übst du?' }));
+  s.appendChild(el('p', { klasse: 'leise', text: gold ? gold + ' von 9 Reihen ' + (gold === 1 ? 'ist' : 'sind') + ' schon Gold.' : 'Schaffst du den Test, wird die Reihe Gold.' }));
+  var raster = el('div', { klasse: 'raster' });
+  for (var n = 2; n <= 10; n++) raster.appendChild(kachel(n));
+  s.appendChild(raster);
+  var m = lage(0), offen = gold === 9;
+  s.appendChild(el('button', { type: 'button', klasse: 'reihe breit' + (m.erst ? ' gold' : ''), title: 'Öffnet den großen Test mit allen Reihen durcheinander. Er geht erst, wenn alle neun Reihen Gold sind.', onclick: zeigeMisch }, [
+    el('b', { text: m.erst ? '🏆' : offen ? '🎯' : '🔒' }),
+    el('span', {}, [el('strong', { text: 'Der große 1x1-Test' }), el('small', { text: m.erst ? '✓ Geschafft! Du kannst das 1x1.' : offen ? 'Alle Reihen durcheinander. Trau dich!' : 'Geht auf, wenn alle Reihen Gold sind.' })])]));
+  if (dran) s.appendChild(knopf('Weiter mit der ' + dran + 'er-Reihe', 'Öffnet die ' + dran + 'er-Reihe mit den Übungen und dem Test.', function () { zeigeReihe(dran); }, 'knopf haupt'));
+}
+function kachel(n) {
+  var x = lage(n), alt = x.erst && tageSeit(x.zuletzt) >= AUFFRISCHEN_TAGE, unten;
+  if (x.erst) unten = el('small', { text: alt ? '🔁 Auffrischen' : '✓ Geschafft' });
+  else if (x.stufe) { unten = el('div', { klasse: 'punkte', role: 'img', 'aria-label': x.stufe + ' von 5 Schritten' }); for (var i = 1; i <= 5; i++) unten.appendChild(el('i', { klasse: i <= x.stufe ? 'an' : '' })); }
+  else unten = el('small', { text: x.tests ? 'Test probiert' : 'Neu' });
+  return el('button', { type: 'button', klasse: 'reihe' + (x.erst ? ' gold' : ''), title: 'Öffnet die ' + n + 'er-Reihe mit den Übungen und dem Test.', onclick: function () { zeigeReihe(n); } }, [el('b', { text: String(n) }), unten]);
+}
+
+/* ---------- Eine Reihe ---------- */
+function zeigeReihe(n) {
+  S.ansicht = 'reihe'; S.reihe = n;
+  var x = lage(n), s = leeren(), naechster = Math.min(x.stufe + 1, 6);
+  s.appendChild(el('h1', { text: 'Die ' + n + 'er-Reihe' + (x.erst ? ' ⭐' : '') }));
+  s.appendChild(el('p', { klasse: 'leise', text: x.erst ? (tageSeit(x.zuletzt) >= AUFFRISCHEN_TAGE ? 'Schon länger her. Weißt du noch alles? Mach den Test noch einmal, Gold bleibt auf jeden Fall.' : 'Geschafft! Du kannst jederzeit weiter üben.')
+    : naechster === 6 ? 'Alles geübt. Jetzt bist du bereit für den Test!' : 'Mach am besten einen oder zwei Schritte am Tag. Morgen weißt du es dann noch besser.' }));
+  var liste = el('div', { klasse: 'schritte' });
+  SCHRITTE.forEach(function (p, i) {
+    var nr = i + 1, fertig = nr <= x.stufe;
+    liste.appendChild(el('button', { type: 'button', klasse: 'schritt' + (fertig ? ' fertig' : '') + (nr === naechster && !x.erst ? ' dran' : ''), title: 'Startet den Schritt „' + p[0] + '“ der ' + n + 'er-Reihe. Du kannst jeden Schritt so oft machen, wie du willst.', onclick: function () { starteSchritt(n, nr); } },
+      [el('div', { klasse: 'nr', text: fertig ? '✓' : String(nr) }), el('span', {}, [el('b', { text: p[0] }), el('small', { text: p[1] })])]));
+  });
+  s.appendChild(liste);
+  if (x.schwer.length) s.appendChild(knopf('💪 Schwere üben: ' + x.schwer.slice(0, 3).map(function (t) { return t.replace('x', ' · '); }).join(', ') + (x.schwer.length > 3 ? ' …' : ''), 'Übt ohne Zeit die Aufgaben, die beim letzten Test nicht geklappt haben.', function () { uebeSchwere(n, x.schwer); }));
+  s.appendChild(knopf('⏱ Test machen', 'Öffnet den Test der ' + n + 'er-Reihe. Du kannst ihn so oft machen, wie du willst.', function () { testVorher(n); }, 'knopf' + (naechster === 6 || x.erst ? ' haupt' : '')));
+  if (x.tests && !x.erst) s.appendChild(el('p', { klasse: 'leise mitte', text: 'Dein bester Test: ' + x.beste + ' von ' + TEST_ZAHL + ' richtig' }));
+}
+function zeigeMisch() {
+  for (var r = 2; r <= 10; r++) if (!lage(r).erst) return;
+  testVorher(0);
+}
+
+/* ---------- Schritte ---------- */
+function starteSchritt(n, nr) {
+  if (nr === 1) return anschauen(n);
+  var bekannt = [], neu = [];
+  if (nr === 2) neu = ANKER;
+  if (nr === 3) { bekannt = ANKER; neu = NEU[3]; }
+  if (nr === 4) { bekannt = ANKER.concat(NEU[3]); neu = NEU[4]; }
+  var paar = function (a) { return [a, n]; };
+  if (nr === 5) {
+    var alle = []; for (var a = 1; a <= 10; a++) alle.push([a, n]);
+    [3, 6, 7, 8].forEach(function (b) { if (b !== n) alle.push([n, b]); });
+    return uebung({ reihe: n, stufe: 5, karten: [], schlange: mischeWeit(alle), sekunden: UEB_SEKUNDEN });
+  }
+  uebung({ reihe: n, stufe: nr, schlange: folge(neu.map(paar), bekannt.map(paar)) });
+}
+/** Neue Aufgaben einzeln einführen: Karte mit Trick, dann mehrmals abfragen, mit wachsendem Abstand und dazwischen Bekanntem. */
+function folge(neu, bekannt) {
+  var aus = [], kann = mische(bekannt), z = 0;
+  var fuell = function (nicht) {
+    for (var v = 0; v < kann.length; v++) { var f = kann[z++ % kann.length]; if (!gleich(f, nicht) && !(aus.length && aus[aus.length - 1].length === 2 && gleich(aus[aus.length - 1], f))) { aus.push(f); return; } }
+  };
+  neu.forEach(function (f) {
+    aus.push({ karte: f }); aus.push(f); fuell(f);
+    aus.push(f); fuell(f); fuell(f);
+    aus.push(f);
+    kann.push(f);
+  });
+  // Zum Schluss alles Neue noch einmal durcheinander.
+  var rest = mischeWeit(neu);
+  if (rest.length > 1 && gleich(rest[0], aus[aus.length - 1])) rest.push(rest.shift());
+  return aus.concat(rest);
+}
+/** Stellt eine falsch beantwortete Aufgabe zwei Plätze weiter wieder an, aber nie direkt neben dieselbe. */
+function wiederAnstellen(schlange, f) {
+  var selbe = function (g) { return !!g && g.length === 2 && gleich(g, f); };
+  for (var i = Math.min(2, schlange.length); i < schlange.length; i++) if (!selbe(schlange[i]) && !selbe(schlange[i - 1])) { schlange.splice(i, 0, f); return; }
+  schlange.push(f);
+}
+function uebeSchwere(n, schwer) {
+  var f = schwer.slice(0, 5).map(function (t) { return t.split('x').map(Number); });
+  uebung({ reihe: n, stufe: 0, schlange: folge(f, n ? ANKER.map(function (a) { return [a, n]; }) : [[2, 5], [10, 4], [5, 5]]) });
+}
+
+/** Schritt 1: die ganze Reihe sehen, dann jede Aufgabe mit Punktefeld und Trick. Das Ergebnis deckt man selbst auf. */
+function anschauen(n) {
+  S.ansicht = 'lauf'; S.reihe = n;
+  var s = leeren(), l = el('div', { klasse: 'liste' });
+  s.appendChild(el('h1', { text: 'So geht die ' + n + 'er-Reihe' }));
+  s.appendChild(el('p', { klasse: 'leise', text: 'Lies sie einmal laut vor. Die vier dicken sind deine Anker, daraus kannst du alle anderen bauen.' }));
+  // Links 1 bis 5, rechts 6 bis 10, deshalb in dieser Reihenfolge ins Raster.
+  for (var i = 1; i <= 5; i++) [i, i + 5].forEach(function (a) { l.appendChild(el('div', { klasse: ANKER.indexOf(a) !== -1 ? 'anker' : '', text: a + ' · ' + n + ' = ' + a * n })); });
+  s.appendChild(l);
+  s.appendChild(knopf('Weiter zu den Tricks', 'Zeigt dir jede Aufgabe einzeln, mit Punkten und einem Trick.', function () { karte(0); }, 'knopf haupt'));
+  var reihenfolge = [1, 2, 10, 5, 3, 4, 9, 8, 6, 7];
+  function karte(i) {
+    if (i >= reihenfolge.length) { sende({ reihe: n, sorte: 'stufe', stufe: 1 }); return geschafftSchritt(n, 1); }
+    var a = reihenfolge[i], s2 = leeren(true);
+    s2.appendChild(balken(i, reihenfolge.length));
+    var feld = el('span', { klasse: 'feld', text: '?' }), b = el('div', { klasse: 'buehne' }, [
+      punktefeld(a, n), el('div', { klasse: 'frage' }, [document.createTextNode(text([a, n]) + ' = '), feld]), el('div', { klasse: 'trick', text: trick(a, n).t })]);
+    s2.appendChild(b);
+    var offen = false, k = knopf('Aufdecken', 'Zeigt dir das Ergebnis. Überleg vorher kurz selbst.', function () {
+      if (offen) return karte(i + 1);
+      offen = true; feld.textContent = a * n; feld.className = 'feld gut'; k.textContent = 'Weiter'; k.title = 'Zeigt die nächste Aufgabe.';
+    }, 'knopf haupt');
+    s2.appendChild(el('p', { klasse: 'leise mitte', text: 'Was kommt heraus? Überleg kurz, dann deck auf.' }));
+    s2.appendChild(k);
+  }
+}
+function balken(i, von) { return el('div', { klasse: 'fortschritt', role: 'img', 'aria-label': i + ' von ' + von }, [el('i', { style: 'width:' + Math.round(100 * i / von) + '%' })]); }
+
+/* ---------- Frage mit Zifferntasten, für Übung und Test ---------- */
+function laufEnde() { if (S.lauf) { S.lauf.aus = true; cancelAnimationFrame(S.lauf.bild); clearTimeout(S.lauf.uhr); S.lauf = null; } }
+/** Zeigt eine Frage. fertig(richtig, zuLangsam, feld, sage) kommt genau einmal: nach der letzten Ziffer oder wenn die Zeit um ist. */
+function stelleFrage(L, f, i, von, sekunden, fertig) {
+  var s = leeren(true), soll = String(f[0] * f[1]), wert = '', zu = false;
+  s.appendChild(balken(i, von));
+  var feld = el('span', { klasse: 'feld', text: '\u00a0' }), sage = el('div', { klasse: 'sage', 'aria-live': 'polite' }), buehne = el('div', { klasse: 'buehne' }, [
+    el('div', { klasse: 'frage' }, [document.createTextNode(text(f) + ' = '), feld]), sage]);
+  s.appendChild(buehne);
+  var ende = function (ok, langsam) { if (zu || L.aus) return; zu = true; cancelAnimationFrame(L.bild); feld.className = 'feld ' + (ok ? 'gut' : 'schlecht'); fertig(ok, langsam, feld, sage, buehne); };
+  var tippe = function (z) {
+    if (zu || L.aus) return;
+    if (z === 'weg') wert = wert.slice(0, -1); else if (wert || z !== '0') wert += z;
+    feld.textContent = wert || '\u00a0';
+    if (wert.length >= soll.length) ende(wert === soll, false);
+  };
+  L.tippe = tippe;
+  var tasten = el('div', { klasse: 'tasten' });
+  ['1', '2', '3', '4', '5', '6', '7', '8', '9'].forEach(function (z) { tasten.appendChild(taste(z, z, 'Tippt die ' + z + ' ein.', tippe)); });
+  tasten.appendChild(taste('⌫', 'weg', 'Löscht die letzte Ziffer.', tippe));
+  tasten.appendChild(taste('0', '0', 'Tippt die 0 ein.', tippe));
+  tasten.appendChild(knopf('Aufhören', 'Hört hier auf und geht zurück zur Reihe. Ein angefangener Test zählt nicht.', function () { window.emZurueck(); }, 'klein'));
+  s.appendChild(tasten);
+  var streifen = el('i', {}), uhr = el('div', { klasse: 'uhr', role: 'img', 'aria-label': 'Restzeit' }, [streifen]);
+  // Ohne Zeit bleibt der Platz leer, damit die Tasten immer an derselben Stelle liegen.
+  if (!sekunden) uhr.style.visibility = 'hidden';
+  s.appendChild(uhr);
+  if (sekunden) {
+    var start = performance.now(), dauer = sekunden * 1000;
+    var tick = function () {
+      if (zu || L.aus) return;
+      var rest = 1 - (performance.now() - start) / dauer;
+      if (rest <= 0) { streifen.style.transform = 'scaleX(0)'; return ende(false, true); }
+      streifen.style.transform = 'scaleX(' + rest + ')'; streifen.className = rest < .35 ? 'knapp' : '';
+      L.bild = requestAnimationFrame(tick);
+    };
+    L.bild = requestAnimationFrame(tick);
+  }
+}
+function taste(zeichen, wert, hilfe, tippe) {
+  var b = el('button', { type: 'button', text: zeichen, title: hilfe, 'aria-label': wert === 'weg' ? 'Löschen' : zeichen });
+  // pointerdown statt click: Beim schnellen Tippen zählt schon das Aufsetzen des Fingers.
+  b.addEventListener('pointerdown', function (e) { e.preventDefault(); tippe(wert); });
+  // Vorleseprogramme lösen nur click aus (detail 0), ein Finger beides.
+  b.addEventListener('click', function (e) { if (e.detail === 0) tippe(wert); });
+  return b;
+}
+document.addEventListener('keydown', function (e) {
+  if (!S.lauf || !S.lauf.tippe) return;
+  if (/^[0-9]$/.test(e.key)) S.lauf.tippe(e.key); else if (e.key === 'Backspace') { e.preventDefault(); S.lauf.tippe('weg'); }
+});
+
+/* ---------- Übung: keine Noten. Falsches wird erklärt und kommt gleich noch einmal. ---------- */
+function uebung(o) {
+  laufEnde();
+  S.ansicht = 'lauf'; S.reihe = o.reihe;
+  var L = S.lauf = { aus: false }, schlange = o.schlange.slice(), erledigt = 0;
+  var naechste = function () {
+    if (L.aus) return;
+    if (!schlange.length) {
+      laufEnde();
+      if (o.stufe) { sende({ reihe: o.reihe, sorte: 'stufe', stufe: o.stufe }); return geschafftSchritt(o.reihe, o.stufe); }
+      return geschafftSchritt(o.reihe, 0);
+    }
+    var f = schlange.shift(), von = erledigt + schlange.length + 1;
+    if (f.karte) return zeigeKarte(f.karte, 'Neu: Schau dir den Trick an.', von);
+    stelleFrage(L, f, erledigt, von, o.sekunden || 0, function (ok, langsam, feld, sage, buehne) {
+      if (ok) { erledigt++; sage.className = 'sage gut'; sage.textContent = mische(['Richtig!', 'Super!', 'Genau!', 'Stark!'])[0]; L.uhr = setTimeout(naechste, 650); return; }
+      // Nach zwei anderen Aufgaben kommt dieselbe noch einmal, so lange, bis sie sitzt.
+      wiederAnstellen(schlange, f);
+      sage.className = 'sage schlecht'; sage.textContent = langsam ? 'Die Zeit ist um. Schau mal:' : 'Fast! Schau mal:';
+      L.uhr = setTimeout(function () { zeigeKarte(f, 'Gleich kommt sie noch einmal.', von); }, 900);
+    });
+  };
+  var zeigeKarte = function (f, satz, von) {
+    if (L.aus) return;
+    L.tippe = null;
+    var s = leeren(true);
+    s.appendChild(balken(erledigt, von));
+    s.appendChild(el('div', { klasse: 'buehne' }, [punktefeld(f[0], f[1]), el('div', { klasse: 'frage' }, [document.createTextNode(text(f) + ' = '), el('span', { klasse: 'feld gut', text: f[0] * f[1] })]),
+      el('div', { klasse: 'trick', text: trick(f[0], f[1]).t })]));
+    s.appendChild(el('p', { klasse: 'leise mitte', text: satz }));
+    s.appendChild(knopf('Hab ich mir gemerkt', 'Geht weiter mit der nächsten Aufgabe.', naechste, 'knopf haupt'));
+  };
+  naechste();
+}
+function geschafftSchritt(n, stufe) {
+  S.ansicht = 'ergebnis'; S.reihe = n;
+  var s = leeren();
+  s.appendChild(el('div', { klasse: 'mitte', style: 'margin-top:36px' }, [el('div', { style: 'font-size:64px', text: '👏' }), el('h1', { text: stufe ? 'Schritt ' + stufe + ' geschafft!' : 'Gut geübt!' }),
+    el('p', { klasse: 'leise', text: stufe === 5 ? 'Jetzt bist du bereit für den Test.' : stufe ? 'Mach jetzt weiter oder morgen. Eine Nacht schlafen hilft beim Merken.' : 'Probier den Test gleich noch einmal, oder morgen.' })]));
+  if (stufe && stufe < 5) s.appendChild(knopf('Weiter mit Schritt ' + (stufe + 1), 'Startet gleich den nächsten Schritt „' + SCHRITTE[stufe][0] + '“.', function () { starteSchritt(n, stufe + 1); }, 'knopf haupt'));
+  else s.appendChild(knopf('⏱ Test machen', 'Öffnet den Test.', function () { testVorher(n); }, 'knopf haupt'));
+  s.appendChild(knopf('Für heute reicht es', 'Geht zurück zur Übersicht mit allen Reihen. Was du geschafft hast, ist gemerkt.', zeigeStart));
+}
+
+/* ---------- Test ---------- */
+function testAufgaben(n) {
+  var a = [], i, j;
+  if (n) {
+    for (i = 1; i <= 10; i++) a.push([i, n]);
+    return mischeWeit(a.concat(mische([3, 4, 6, 7, 8, 9].filter(function (b) { return b !== n; })).slice(0, TEST_ZAHL - 10).map(function (b) { return [n, b]; })));
+  }
+  // Großer Test: die schweren Paare (3, 4, 6, 7, 8, 9) alle, der Rest aus den leichten.
+  var schwer = [], leicht = [];
+  for (i = 2; i <= 10; i++) for (j = i; j <= 10; j++) ([2, 5, 10].indexOf(i) === -1 && [2, 5, 10].indexOf(j) === -1 ? schwer : leicht).push(Math.random() < .5 ? [i, j] : [j, i]);
+  return mischeWeit(schwer.concat(mische(leicht).slice(0, MISCH_ZAHL - schwer.length)));
+}
+function testVorher(n) {
+  S.ansicht = 'ergebnis'; S.reihe = n;
+  var s = leeren(), zahl = n ? TEST_ZAHL : MISCH_ZAHL, x = lage(n);
+  s.appendChild(el('div', { klasse: 'mitte' }, [el('div', { style: 'font-size:56px', text: '⏱' }), el('h1', { text: n ? 'Test: die ' + n + 'er-Reihe' : 'Der große 1x1-Test' })]));
+  s.appendChild(el('p', { text: zahl + ' Aufgaben, für jede hast du ' + TEST_SEKUNDEN + ' Sekunden. Unten siehst du, wie die Zeit abläuft.' }));
+  s.appendChild(el('p', { text: n ? 'Ein Ausrutscher ist erlaubt. Die Aufgabe kommt am Ende noch einmal, dann muss sie stimmen.' : 'Zwei Ausrutscher sind erlaubt. Die Aufgaben kommen am Ende noch einmal, dann müssen sie stimmen.' }));
+  s.appendChild(el('p', { text: 'Bleib in der App, bis du fertig bist. Gehst du raus, zählt der Test nicht.' }));
+  if (n && x.stufe < 5 && !x.erst) s.appendChild(el('p', { klasse: 'leise', text: 'Du hast noch nicht alle Schritte geübt. Probieren darfst du trotzdem, so oft du willst.' }));
+  s.appendChild(knopf('Los geht’s!', 'Zählt von drei herunter und startet dann den Test.', function () { testStart(n); }, 'knopf haupt'));
+  s.appendChild(knopf('Lieber noch üben', 'Geht zurück, ohne den Test zu starten.', function () { if (n) zeigeReihe(n); else zeigeStart(); }));
+}
+function testStart(n) {
+  laufEnde();
+  S.ansicht = 'test'; S.reihe = n;
+  var L = S.lauf = { aus: false }, aufgaben = testAufgaben(n), von = aufgaben.length, i = 0, falsch = [], darf = n ? 1 : 2;
+  var zaehle = function (z) {
+    if (L.aus) return;
+    if (!z) return frage();
+    leeren(true).appendChild(el('div', { klasse: 'buehne' }, [el('div', { style: 'font-size:120px;font-weight:800;color:var(--blau)', text: z })]));
+    L.uhr = setTimeout(function () { zaehle(z - 1); }, 750);
+  };
+  var frage = function () {
+    if (L.aus) return;
+    if (i >= von) return falsch.length && falsch.length <= darf ? nachholen(0) : schluss(false);
+    var f = aufgaben[i];
+    stelleFrage(L, f, i, von, TEST_SEKUNDEN, function (ok, langsam, feld, sage) {
+      i++;
+      if (!ok) falsch.push(f);
+      sage.className = 'sage ' + (ok ? 'gut' : 'schlecht'); sage.textContent = ok ? '✓' : langsam ? 'Zeit um' : '✗';
+      L.uhr = setTimeout(frage, ok ? 300 : 700);
+    });
+  };
+  var nachholen = function (k) {
+    if (L.aus) return;
+    if (k >= falsch.length) return schluss(true);
+    if (!k) {
+      leeren(true).appendChild(el('div', { klasse: 'buehne' }, [el('h1', { text: 'Fast geschafft!' }), el('p', { text: 'Jetzt noch einmal, was eben nicht geklappt hat.' })]));
+      L.tippe = null; L.uhr = setTimeout(function () { eine(0); }, 1800); return;
+    }
+    eine(k);
+  };
+  var eine = function (k) {
+    if (L.aus) return;
+    stelleFrage(L, falsch[k], von, von, TEST_SEKUNDEN, function (ok, langsam, feld, sage) {
+      sage.className = 'sage ' + (ok ? 'gut' : 'schlecht'); sage.textContent = ok ? '✓' : langsam ? 'Zeit um' : '✗';
+      L.uhr = setTimeout(function () { if (ok) nachholen(k + 1); else schluss(false); }, 600);
+    });
+  };
+  var schluss = function (nachgeholt) {
+    laufEnde();
+    var schwer = []; falsch.forEach(function (f) { var t = schluessel(f); if (schwer.indexOf(t) === -1) schwer.push(t); });
+    var d = { reihe: n, sorte: 'test', richtig: von - falsch.length, von: von, nachgeholt: nachgeholt, schwer: schwer }, warGold = !!lage(n).erst;
+    sende(d);
+    testErgebnis(d, warGold);
+  };
+  zaehle(3);
+}
+function testErgebnis(d, warGold) {
+  var n = d.reihe, ok = emBestanden(d), s = leeren();
+  S.ansicht = 'ergebnis'; S.reihe = n;
+  if (ok) {
+    s.appendChild(el('div', { klasse: 'urkunde gold' }, [el('div', { klasse: 'gross', text: n ? '⭐' : '🏆' }), el('h1', { text: 'Geschafft, ' + S.kind + '!' }),
+      el('p', { text: n ? 'Die ' + n + 'er-Reihe ist ' + (warGold ? 'immer noch' : 'jetzt') + ' Gold.' : 'Du kannst das ganze kleine 1x1!' }), el('p', { klasse: 'leise', text: d.richtig + ' von ' + d.von + ' beim ersten Mal richtig' })]));
+    if (d.schwer.length) s.appendChild(richtigListe(d.schwer, 'Die merkst du dir noch einmal:'));
+    s.appendChild(knopf('Zu allen Reihen', 'Geht zurück zur Übersicht mit allen Reihen.', zeigeStart, 'knopf haupt'));
+    return;
+  }
+  s.appendChild(el('div', { klasse: 'mitte', style: 'margin-top:14px' }, [el('div', { style: 'font-size:56px', text: '💪' }), el('h1', { text: d.richtig + ' von ' + d.von + ' richtig' }),
+    el('p', { klasse: 'leise', text: d.richtig >= d.von - 4 ? 'Ganz knapp! Üb die hier kurz, dann klappt es.' : 'Das wird. Üb erst in Ruhe weiter, dann probierst du es noch einmal.' })]));
+  s.appendChild(richtigListe(d.schwer, 'So ist es richtig:'));
+  s.appendChild(knopf('💪 Diese üben', 'Übt die Aufgaben, die nicht geklappt haben, ohne Zeit.', function () { uebeSchwere(n, d.schwer); }, 'knopf haupt'));
+  s.appendChild(knopf('Test noch einmal', 'Öffnet den Test noch einmal. Du kannst ihn so oft machen, wie du willst.', function () { testVorher(n); }));
+}
+function richtigListe(schwer, titel) {
+  var l = el('div', { klasse: 'liste' });
+  schwer.forEach(function (t) { var f = t.split('x').map(Number); l.appendChild(el('div', { text: text(f) + ' = ' + f[0] * f[1] })); });
+  return el('div', {}, [el('p', { text: titel }), l]);
+}
+// Wer im Test die App verlässt (etwa zum Taschenrechner), fängt neu an. Gezählt wird der Versuch nicht. In der Übung geht es einfach weiter.
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'visible' || S.ansicht !== 'test') return;
+  var n = S.reihe; laufEnde();
+  S.ansicht = 'ergebnis'; S.reihe = n;
+  var s = leeren();
+  s.appendChild(el('div', { klasse: 'mitte', style: 'margin-top:40px' }, [el('div', { style: 'font-size:56px', text: '⏸' }), el('h1', { text: 'Test abgebrochen' }), el('p', { text: 'Du warst kurz nicht in der App, deshalb zählt dieser Test nicht. Fang einfach neu an.' })]));
+  s.appendChild(knopf('Neu anfangen', 'Öffnet den Test noch einmal von vorn.', function () { testVorher(n); }, 'knopf haupt'));
+});
+
+zeigeStart();
+melde({ art: 'bereit' });
+</script>
+</body>
+</html>

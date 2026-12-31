@@ -13,7 +13,7 @@ Diese Seite ist öffentlich. Hier liegen diese Dinge:
    mit `node pruefung/web/verteilen.js <Ordner dieses Repos>` hierher kopiert, nie hier allein ändern.
 
 3. `jojo/`: Jojos Web-App (seit 17.12.2026), die Kinder-App fürs iPhone, fest für Jojo: Mutmacher, Hörspiele, Aufgaben,
-   Trinken, Goldene Tickets und das englische Wort des Tages, erreichbar unter `https://pippomirco.github.io/jojo/`. Auch hier
+   Trinken, Goldene Tickets, das 1x1 und das englische Wort des Tages, erreichbar unter `https://pippomirco.github.io/jojo/`. Auch hier
    nur die leere Hülle ohne Daten, ohne Geheimnisse und ohne Adresse des Dashboards. Quelle im privaten Repo google-dashboard
    unter `web/jojo/`, hierher kopiert mit `node pruefung/web/verteilen.js <Ordner dieses Repos> jojo`, nie hier allein ändern.
 

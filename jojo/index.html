@@ -5,7 +5,7 @@
 <!-- Jojos Web-App, seit 17.12.2026 (Mircos Wunsch: die Kinder-App, die Jette als Android-App hat, auch für Jojo, der ein iPhone hat).
      Quelle im privaten Repo google-dashboard unter web/jojo/, veröffentlicht im öffentlichen Repo PippoMirco.github.io unter jojo/
      (node pruefung/web/verteilen.js <Ordner> jojo). Alles ist fest für Jojo: Mutmacher, Hörspiele, Meine Aufgaben, Trinken,
-     Meine Tickets und das englische Wort des Tages. Sie spricht über die Wege der Kinder-App (KI_WEGE in Code.gs) und koppelt
+     Meine Tickets, das 1x1 und das englische Wort des Tages. Sie spricht über die Wege der Kinder-App (KI_WEGE in Code.gs) und koppelt
      wie die Kinder-App („kinder 1234“ im Bot), an Konten, Rechnungen oder Mircos Aufgaben kommt sie also nie.
      Diese Seite enthält keine Daten, keine Geheimnisse und keine Adresse des Dashboards oder Briefkastens. Die Adresse des
      Briefkastens kommt mit dem Einrichtungslink (hinter dem #) und bleibt verschlüsselt auf dem Gerät. -->
@@ -28,14 +28,14 @@
   --gold: #f5c542; --gold-schrift: #2b1d00;
   --schatten: 0 1px 3px rgba(20, 30, 50, .08), 0 4px 14px rgba(20, 30, 50, .06);
   --oben: env(safe-area-inset-top, 0px); --unten: env(safe-area-inset-bottom, 0px);
-  --k1: #fff3c4; --k2: #e2f0ff; --k3: #e4f7ea; --k4: #dff4fb; --k5: #fde9c8;
+  --k1: #fff3c4; --k2: #e2f0ff; --k3: #e4f7ea; --k4: #dff4fb; --k5: #fde9c8; --k6: #f6e6f1;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --grund: #14171c; --blatt: #1d2128; --karte: #262b33; --schrift: #e9edf2; --gedimmt: #a3acb8; --linie: #333a44;
     --blau: #56b4e9; --blau-hell: #1f3443; --orange: #f0b14a; --orange-hell: #3b2c14;
     --schatten: 0 1px 3px rgba(0, 0, 0, .4);
-    --k1: #3a3214; --k2: #1c2c40; --k3: #1d3324; --k4: #173540; --k5: #3d2c12;
+    --k1: #3a3214; --k2: #1c2c40; --k3: #1d3324; --k4: #173540; --k5: #3d2c12; --k6: #3a2434;
   }
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -132,6 +132,9 @@ main { padding: 0 12px calc(var(--unten) + 40px); max-width: 640px; margin: 0 au
 .woche .saeule i { display: block; width: 100%; background: var(--blau); }
 .woche .tag.heute { color: var(--schrift); font-weight: 700; }
 
+/* 1x1: füllt den Bildschirm unter der Kopfzeile, der negative Rand hebt die Ränder von main auf */
+.einmaleins { display: block; border: 0; width: calc(100% + 24px); margin: 0 -12px calc(-1 * (var(--unten) + 40px)); height: calc(100vh - var(--oben) - var(--unten) - 60px); height: calc(100dvh - var(--oben) - var(--unten) - 60px); }
+
 /* Tickets */
 .tickets { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 4px; }
 .gt { flex: none; border-radius: 12px; padding: 8px 12px; background: linear-gradient(135deg, #ffe58a, var(--gold), #b8860b); color: var(--gold-schrift); text-align: center; font-weight: 700; font-size: 14px; }
@@ -187,6 +190,7 @@ main { padding: 0 12px calc(var(--unten) + 40px); max-width: 640px; margin: 0 au
     <section id="seite-hoerspiele" class="versteckt"></section>
     <section id="seite-aufgaben" class="versteckt"></section>
     <section id="seite-trinken" class="versteckt"></section>
+    <section id="seite-einmaleins" class="versteckt"></section>
     <section id="seite-tickets" class="versteckt"></section>
     <section id="seite-wort" class="versteckt"></section>
   </main>
@@ -202,7 +206,7 @@ main { padding: 0 12px calc(var(--unten) + 40px); max-width: 640px; margin: 0 au
    Direkt (nur mit Netz) gehen: Ticket einlösen, „Kann ich schon“, Stimme wählen, Mutmacher-Ton holen, Album suchen.
    Gültig ist immer, was im Dashboard steht. Gemeldet wird nur, was nicht geht.
    ====================================================================== */
-var FASSUNG = 'f1d74fa16e93';
+var FASSUNG = '13f16f552fd7';
 var KIND = 'Jojo';          // So heißt er bei Aufgaben, Trinken, Mutmacher und Wort (kiKind_ im Dashboard)
 var HP = 'johann';          // So heißt er bei Hörspielen und Goldenen Tickets
 
@@ -297,10 +301,10 @@ var TAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 /* ---------- Zustand ---------- */
 var SEITEN = {
   start: 'Hallo Jojo', mutmacher: 'Mutmacher', hoerspiele: 'Hörspiele', aufgaben: 'Meine Aufgaben',
-  trinken: 'Trinken', tickets: 'Meine Tickets', wort: 'Wort des Tages'
+  trinken: 'Trinken', tickets: 'Meine Tickets', wort: 'Wort des Tages', einmaleins: '1x1 üben'
 };
 // Welcher Weg den Stand welcher Seite holt.
-var HOLWEG = { aufgaben: 'kinder_aufgaben', trinken: 'trinken', tickets: 'tickets', wort: 'kinder_wort', mutmacher: 'mutmacher', hoerspiele: 'hoerspiele' };
+var HOLWEG = { aufgaben: 'kinder_aufgaben', trinken: 'trinken', tickets: 'tickets', wort: 'kinder_wort', mutmacher: 'mutmacher', hoerspiele: 'hoerspiele', einmaleins: 'einmaleins' };
 var Z = {
   briefkasten: '', geheim: '', gekoppelt: false, code: '',
   stand: {}, ausgang: [], fehler: [], meldung: '',
@@ -327,7 +331,7 @@ function nichtGekoppelt(antwort) {
 function standUebernehmen(seite, antwort) {
   if (!antwort || antwort.ok !== true) return;
   var s = kopie(antwort);
-  var passt = { aufgaben: s.kinder, trinken: s.trinken, tickets: s.tickets, wort: s.kwortSeite || s.wort !== undefined, mutmacher: s.saetze, hoerspiele: s.folgen }[seite];
+  var passt = { aufgaben: s.kinder, trinken: s.trinken, tickets: s.tickets, wort: s.kwortSeite || s.wort !== undefined, mutmacher: s.saetze, hoerspiele: s.folgen, einmaleins: s.einmaleins }[seite];
   if (!passt) return;
   delete s.hinweis;
   s._um = Date.now();
@@ -349,7 +353,7 @@ function holen(seite) {
 /** Holt, was alt ist. Die Startseite braucht Wort, Aufgaben, Trinken und Tickets, die Hörspiele erst beim Öffnen (sie sind groß). */
 function auffrischen(sofort) {
   var alt = function (s, ms) { var x = Z.stand[s]; return sofort || !x || Date.now() - (x._um || 0) > ms; };
-  var liste = Z.seite === 'start' ? ['wort', 'aufgaben', 'trinken', 'tickets'] : [Z.seite];
+  var liste = Z.seite === 'start' ? ['wort', 'aufgaben', 'trinken', 'tickets', 'einmaleins'] : [Z.seite];
   if (Z.seite === 'start' && Z.stand.mutmacher === undefined) liste.push('mutmacher');
   // Das Wort von gestern gilt nicht als heutiges.
   if (Z.stand.wort && Z.stand.wort.heute !== isoHeute() && liste.indexOf('wort') === -1) liste.push('wort');
@@ -361,7 +365,7 @@ function auffrischen(sofort) {
 }
 
 /* ---------- Ausgang und Vorgriff ---------- */
-function seiteVon(was) { return was.indexOf('kinder_') === 0 ? 'aufgaben' : was.indexOf('trinken') === 0 ? 'trinken' : 'hoerspiele'; }
+function seiteVon(was) { return was.indexOf('kinder_') === 0 ? 'aufgaben' : was.indexOf('trinken') === 0 ? 'trinken' : was.indexOf('einmaleins') === 0 ? 'einmaleins' : 'hoerspiele'; }
 function dazu(was, daten, text) {
   Z.ausgang.push({ kennung: hex(16), was: was, daten: daten, text: text, um: Date.now(), versuche: 0, naechster: 0 });
   Speicher.schreib('ausgang', Z.ausgang);
@@ -480,6 +484,7 @@ function geheZu(seite, ohneVerlauf) {
   if (Z.seite !== seite && !ohneVerlauf) { try { history.pushState({ s: seite }, ''); } catch (e) {} }
   Z.seite = seite;
   if (seite !== 'hoerspiele') hs.suche = null;
+  if (seite !== 'einmaleins') $('seite-einmaleins').textContent = '';   // hält auch eine laufende Testuhr an
   zeichne();
   scrollTo(0, 0);
   auffrischen(false);
@@ -497,7 +502,7 @@ function zeichne() {
   var feldStand = Z.gezeichnet === Z.seite ? felderMerken($('seite-' + Z.seite)) : null;
   Z.gezeichnet = Z.seite;
   ({ start: zeichneStart, mutmacher: zeichneMutmacher, hoerspiele: zeichneHoerspiele, aufgaben: zeichneAufgaben,
-     trinken: zeichneTrinken, tickets: zeichneTickets, wort: zeichneWort })[Z.seite]($('seite-' + Z.seite));
+     trinken: zeichneTrinken, tickets: zeichneTickets, wort: zeichneWort, einmaleins: zeichneEinmaleins })[Z.seite]($('seite-' + Z.seite));
   if (feldStand) felderZurueck($('seite-' + Z.seite), feldStand);
 }
 /* Seit v1007: Angefangener Text überlebt das Neuzeichnen. Vorher war er weg, sobald beim Tippen der neue Stand vom Dashboard kam oder
@@ -549,10 +554,12 @@ function zeichneStart(z) {
   var offen = au ? au.kinder[KIND].offen.length : null;
   var heuteMl = tr ? tr.trinken[KIND].tage[tr.trinken[KIND].tage.length - 1].ml : null;
   var ich = ti && (ti.tickets || []).filter(function (p) { return p.id === HP; })[0];
+  var em = emGold();
   var kacheln = [
     ['mutmacher', '🌟', 'Mutmacher', 'Zum Anhören', '--k1', 'Öffnet deine Mutmacher: schöne Sätze für dich zum Anhören. Es wird nichts geändert.'],
     ['hoerspiele', '🎧', 'Hörspiele', 'Abhaken und starten', '--k2', 'Öffnet die Hörspiele: abhaken, was du gehört hast, Herzen setzen und Folgen in Apple Music starten.'],
     ['aufgaben', '✅', 'Meine Aufgaben', offen === null ? '' : offen === 0 ? 'Alles geschafft 🎉' : offen + ' offen', '--k3', 'Öffnet deine Aufgaben. Dort kannst du abhaken und neue eintragen.'],
+    ['einmaleins', '✖️', '1x1 üben', em === null ? '' : em === 9 ? 'Alle Reihen Gold 🏆' : em + ' von 9 Gold', '--k6', 'Öffnet das 1x1: jede Reihe üben und dann den Test machen.'],
     ['trinken', '💧', 'Trinken', heuteMl === null ? '' : literText(heuteMl) + ' von ' + literText((tr && tr.ziel) || 2000), '--k4', 'Öffnet dein Wasserglas: Was du trinkst, tippst du dort ein.'],
     ['tickets', '🎫', 'Meine Tickets', ich ? (ich.frei === 1 ? '1 Ticket frei' : ich.frei + ' Tickets frei') : '', '--k5', 'Öffnet deine Goldenen Tickets. Einlösen geht dort nur mit deinem Passwort.']
   ];
@@ -614,6 +621,37 @@ function loeschenFrage(o) {
     knopf('Abbrechen', 'Schließt das Fenster. Es wird nichts gelöscht.', schliessen),
     knopf('Löschen', 'Löscht die Aufgabe, auch im Dashboard. Das lässt sich nicht zurücknehmen.', function () { schliessen(); dazu('kinder_weg', { id: o.id, bestaetigt: true }, '„' + o.titel + '“ löschen'); }, 'knopf haupt')]);
 }
+
+/* ---------- Das 1x1, seit v1088 ----------
+   Die Seite einmaleins.html ist dieselbe Datei wie in Jettes Kinder-App (Quelle handy/app/src/kinder/assets/, verteilen.js legt sie hier
+   daneben). Hier ist nur der Rahmen: Stand und wartende Eingaben hinein, fertige Ergebnisse in den Ausgang. */
+function emWartend() {
+  return Z.ausgang.filter(function (a) { return a.was === 'einmaleins_ergebnis'; }).map(function (a) { return kopie(a.daten); });
+}
+function emGold() {
+  var s = Z.stand.einmaleins; if (!s) return null;
+  var k = s.einmaleins[KIND] || {}, n = 0;
+  for (var r = 2; r <= 10; r++) if (k[r] && k[r].erst) n++;
+  return n;
+}
+function emRahmen() { var f = document.querySelector('#seite-einmaleins iframe'); return f && f.contentWindow && f.contentWindow.emDaten ? f.contentWindow : null; }
+function emGeben() {
+  var f = emRahmen(); if (!f) return;
+  var s = Z.stand.einmaleins;
+  f.emDaten({ kind: KIND, dunkel: !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches), stand: s ? kopie(s.einmaleins) : null, wartend: emWartend() });
+}
+function zeichneEinmaleins(z) {
+  if (!z.firstChild) z.appendChild(el('iframe', { src: 'einmaleins.html', title: '1x1 üben', klasse: 'einmaleins' }));
+  else emGeben();
+}
+window.addEventListener('message', function (e) {
+  if (e.origin !== location.origin || !e.data || !e.data.einmaleins || !emRahmen() || e.source !== emRahmen()) return;
+  var m = JSON.parse(e.data.einmaleins);
+  if (m.art === 'bereit') return emGeben();
+  if (m.art !== 'ergebnis') return;
+  var d = m.daten;
+  dazu('einmaleins_ergebnis', d, d.sorte === 'test' ? 'Ergebnis vom 1x1-Test' : 'Geübter Schritt beim 1x1');
+});
 
 /* ---------- Trinken ---------- */
 var TRINK_MENGEN = [50, 100, 200, 250, 300, 500];
@@ -1117,7 +1155,7 @@ function zeigeApp() {
 }
 
 /* ---------- Bedienung ---------- */
-$('zurueck').addEventListener('click', function () { if (history.state && history.state.s && history.state.s !== 'start') history.back(); else geheZu('start', true); });
+$('zurueck').addEventListener('click', function () { if (Z.seite === 'einmaleins' && emRahmen() && emRahmen().emZurueck()) return; if (history.state && history.state.s && history.state.s !== 'start') history.back(); else geheZu('start', true); });
 $('neuLaden').addEventListener('click', function () { auffrischen(true); });
 $('suchen').addEventListener('click', function () { hs.suche = hs.suche === null ? '' : null; zeichne(); });
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && Z.gekoppelt) { zeichne(); auffrischen(false); } });
@@ -1147,7 +1185,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape') schl
     var hatteAlte = !!navigator.serviceWorker.controller, neuGeladen = false;
     navigator.serviceWorker.addEventListener('controllerchange', function () {
       if (!hatteAlte || neuGeladen) return;
-      var los = function () { if (document.querySelector('.decke') || mutLage.spielt || document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) { setTimeout(los, 3000); return; } neuGeladen = true; location.reload(); };
+      var los = function () { if (document.querySelector('.decke') || mutLage.spielt || Z.seite === 'einmaleins' || document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) { setTimeout(los, 3000); return; } neuGeladen = true; location.reload(); };
       los();
     });
     setTimeout(function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }, 1500);
