@@ -80,7 +80,12 @@ Diese Seite ist öffentlich. Hier liegen diese Dinge:
      haargenau gleich rechnen. Deshalb sind in `regeln.js`, `karten.js`, `sim.js` und `ki.js` Dinge wie `Math.sin`, `Math.random` oder die Uhrzeit verboten,
      `node pruefen/gleichlauf.mjs` passt darauf auf. Läuft doch einmal etwas auseinander, merken es die Rechner an Prüfsummen und gleichen sich ab.
    - Die Fassung hängt an sechs Dateien (Liste `GLEICH` in `bauen.mjs`). Nach einer Änderung daran können nur Leute zusammen spielen, die beide die neue
-     Seite geladen haben, das Spiel sagt es ihnen. Gemerkte Partien der alten Fassung verschwinden.
+     Seite geladen haben, das Spiel sagt es ihnen. Gemerkte Partien der alten Fassung verschwinden, außer die Fassung steht in `LADBAR` (`haupt.js`).
+     Dorthin gehört sie nur, wenn sich an Truppen, Gebäuden, Karten und am Aufbau des Spielstands nichts geändert hat.
+   - Stopp und Wache: Wer nichts zu tun hat, hält Wache, greift also von selbst an, was in die Nähe kommt, auch Gebäude, und fährt dafür ein Stück.
+     Stopp (Taste E) ist deshalb ein eigener Zustand (`e.o` = 9 in `sim.js`): stehen bleiben, niemandem nachlaufen, nur auf Gefährliches in Reichweite
+     schießen. Ist zehn Sekunden lang nichts vom Gegner in der Nähe, wird daraus wieder Wache. In der ersten Fassung machte Stopp nur eine Wache aus der
+     Truppe, und die schoss gleich weiter. `node pruefen/stopp.mjs` prüft das für jede Einheit. Neue Zustände auch in `endlos`, `ruht` und `brett.js` nachtragen.
    - Verbindung: ein Raum mit fünfstelligem Code über dieselben zwei öffentlichen MQTT-Server wie bei Schiffe versenken, danach möglichst eine direkte
      Leitung von PC zu PC (WebRTC). Klappt die nicht, läuft alles über die Server. Plan B wie dort: `BROKER` oben in `netz.js`, zum Testen `?broker=wss://...`,
      mit `?direkt=0` läuft es zum Vergleich ohne direkte Leitung. `gemeinsam/zusammen.js` benutzt das Spiel nicht.

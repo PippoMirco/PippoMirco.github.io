@@ -135,7 +135,12 @@ export class Bedienung {
     } if (da) e.preventDefault();
   }
   haltTaste(e) { this.shift = e.shiftKey; this.strg = e.ctrlKey || e.metaKey; if (e.code === 'AltLeft') { this.b.alleBalken = 0; e.preventDefault(); } }
-  kurz(k) { const l = this.truppe(); if (!l.length || !this.frei) return; this.p.befehl([k, l.map(e => e.id)]); this.p.ton.spiel('befehl'); if (k === 'h') this.p.brett.sag('Truppen halten die Stellung und laufen nicht hinterher.', 'info', null, 2.5); }
+  /* Stopp (s) und Stellung halten (h). Wer vorher Q gedrückt hat, meint den Angriffsmarsch damit nicht mehr */
+  kurz(k) {
+    const l = this.truppe(), P = this.p; if (!l.length || !this.frei) return; if (this.modus && (this.modus.art === 'marsch' || this.modus.art === 'boden')) this.setzeModus(null);
+    P.befehl([k, l.map(e => e.id)]); P.ton.spiel('befehl'); for (const e of l.slice(0, 60)) { const r = this.b.R.get(e.id); this.b.befehlsmarke(k === 's' ? 'stopp' : 'halten', r && r.x !== undefined ? r.x : e.x, r && r.y !== undefined ? r.y : e.y, LISTE[e.t].r + .35); }
+    if (l.some(e => LISTE[e.t].W)) P.brett.sag(k === 's' ? 'Truppen bleiben stehen und wehren sich nur noch.' : 'Truppen halten die Stellung und laufen nicht hinterher.', 'info', null, 2.5);
+  }
   aufstellen() { const l = this.truppe().filter(e => LISTE[e.t].wird); if (!l.length) return; nimm(this.p.sp); const e = l[0], Z = TYP.hq, x = Math.floor(e.x - Z.gr[0] / 2 + .5), y = Math.floor(e.y - Z.gr[1] / 2 + .5), w = platzFrei(this.ich, Z, x, y, 1); if (w > 0 && w !== 5) { this.p.ton.spiel('nein'); this.p.brett.sag('Hier ist zu wenig Platz zum Aufstellen.', 'warn', null, 3.5); return; } this.p.befehl(['d', [e.id]]); this.p.ton.spiel('befehl'); }
 
   /* ---------- je Bild ---------- */
@@ -155,6 +160,6 @@ export class Bedienung {
   wege() {
     if (!this.wahl.size) return; const B = this.b, E = B.eff, l = this.gewaehlt(); const h = (x, y) => Math.max(0, B.welt.hoehe(x, y)) + .14, lin = (a, b, c, d, f, w = .05) => { const n = Math.max(1, Math.ceil(Math.hypot(c - a, d - b) / 2.5)); for (let i = 0; i < n; i++) { const x0 = a + (c - a) * i / n, y0 = b + (d - b) * i / n, x1 = a + (c - a) * (i + 1) / n, y1 = b + (d - b) * (i + 1) / n; E.strichJetzt(E.glanz, x0, h(x0, y0), y0, x1, h(x1, y1), y1, w, w, ...f, .7); } };
     if (l.length === 1) { const e = l[0], T = LISTE[e.t], w = waffeVon(e); if (w && (e.p === this.ich || e.p < 0 || !feind(this.ich, e.p)) && (T.art || w.rw > 9)) { const r = B.R.get(e.id), x = r && r.x !== undefined ? r.x : e.x, y = r && r.y !== undefined ? r.y : e.y; B.kreis(x, y, w.boden ? w.rw : w.rwLuft, [.6, 1.1, 1.8], .55, 1); if (w.min) B.kreis(x, y, w.min, [2, 1, .3], .5, 1); } }
-    let n = 0; for (const e of l) { if (e.p !== this.ich) continue; const T = LISTE[e.t]; if (T.art || !this.shift || n++ > 30 || !e.o || e.o === 4 || e.o === 5) continue; const r = B.R.get(e.id); let x = r ? r.x : e.x, y = r ? r.y : e.y; if (x === undefined) continue; for (const [o, a, b] of [[e.o, e.ox, e.oy], ...e.q]) { lin(x, y, a, b, o === 2 || o === 3 || o === 8 ? [2, 1, .25] : [.5, 1.1, 2], .035); x = a; y = b; } }
+    let n = 0; for (const e of l) { if (e.p !== this.ich) continue; const T = LISTE[e.t]; if (T.art || !this.shift || n++ > 30 || !e.o || e.o === 4 || e.o === 5 || e.o === 9) continue; const r = B.R.get(e.id); let x = r ? r.x : e.x, y = r ? r.y : e.y; if (x === undefined) continue; for (const [o, a, b] of [[e.o, e.ox, e.oy], ...e.q]) { lin(x, y, a, b, o === 2 || o === 3 || o === 8 ? [2, 1, .25] : [.5, 1.1, 2], .035); x = a; y = b; } }
   }
 }

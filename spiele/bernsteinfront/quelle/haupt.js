@@ -16,6 +16,9 @@ import { TIPPS } from './texte.js';
 import { farbZeichen, sym } from './symbole.js';
 import { $, el, esc, lies, merke, tippStart, tippWeg, adresse } from './helfer.js';
 
+/* Ältere Fassungen, deren gemerkte Partien sich noch laden lassen. Eine Fassung gehört nur hierher, wenn sich seitdem an der Reihenfolge der
+   Truppen, Gebäude und Verbesserungen, an den Karten und am Aufbau des Spielstands nichts geändert hat. Im Zweifel weglassen, dann ist die Partie eben weg */
+const LADBAR = ['1.0-e37854'];
 const VORGABE = { laut: { alles: .8, effekte: .8, musik: .5, stimme: .9 }, leise: 0, ansagen: 1, sprueche: 1, stufe: -1, auto: 1, groesse: 1, klassisch: 0, rand: 1, tempoKam: 1, name: '' };
 /* Warten. In verdeckten Fenstern lässt der Browser Uhren nur noch selten schlagen, zuletzt einmal je Minute. Deshalb weckt zusätzlich der Helfer aus start() */
 const WECKER = [], warte = ms => new Promise(ok => { setTimeout(ok, ms); WECKER.push([performance.now() + ms, ok]); }), wecke = () => { const j = performance.now(); for (let i = WECKER.length; i--;) if (WECKER[i][0] <= j) WECKER.splice(i, 1)[0][1](); };
@@ -65,6 +68,8 @@ class App {
   async gefecht(cfg, o = {}) { const p = await this.los({ cfg, ich: 0, ...o }); if (p) zaehle(); }
   ersteSchritte() { this.gefecht({ karte: 'sandbank', saat: 1 + wuerfel(2e9), geld: 10000, super: false, kisten: true, tempo: 1, spieler: [{ n: this.opt.name || 'Du', frak: 0, farbe: 0, team: 0, ki: -1, platz: 0 }, { n: 'Hein Hering', frak: 1, farbe: 1, team: 1, ki: 0, platz: 1 }] }, { hilfe: true }); }
   nochmal(p) { this.gefecht({ ...p.cfg, saat: 1 + wuerfel(2e9) }); }
+  /* Darf eine gemerkte Partie dieser Fassung noch geladen werden? */
+  ladbar(v) { return v === this.version || LADBAR.includes(v); }
   async weiterspielen() { const g = lies('partie', null); try { const d = JSON.parse(await packeAus(g.x)); await this.los({ cfg: JSON.parse(d.text).cfg, ich: g.ich, stand: d }); } catch (e) { console.error(e); merke('partie', null); this.menue.start(); this.menue.meldung('Das ging nicht', 'Die gemerkte Partie lässt sich nicht mehr laden.'); } }
   async verlasse() { const p = this.partie; if (p && p.netz) { if (p.S.ende) merke('netzpartie', null); this.netz.schluss(); this.menue.plaudern = []; history.replaceState(null, '', adresse()); } else if (p && !p.S.ende) await p.speichern(true); this.menue.start(); this.hintergrund(); }
 

@@ -188,12 +188,18 @@ export function platzFrei(p, T, cx, cy, ohneNaehe) {
 /* ---------- Befehle ---------- */
 const eigene = (p, ids) => { const a = []; if (Array.isArray(ids)) for (const i of ids) { const e = L.id[i]; if (e && e.hp > 0 && e.p === p && !LISTE[e.t].art) a.push(e); } return a; };
 const zahl = v => typeof v === 'number' && v === v && AB(v) < 1e6;
+/* Halten, Beschuss und Stopp hören nie von selbst auf. Was man mit Umschalt anhängt, käme danach nie dran, also gilt es gleich */
+const endlos = e => e.o === 4 || e.o === 8 || e.o === 9;
 function auftrag(e, o, x, y, z, fz, an) {
-  if (an && e.o && e.q.length < 12) { e.q.push([o, x, y, z, fz]); return; } if (!an) e.q.length = 0;
+  if (an && e.o && !endlos(e)) { if (e.q.length < 12) e.q.push([o, x, y, z, fz]); return; } e.q.length = 0;
   e.o = o; e.ox = x; e.oy = y; e.oz = z; e.fz = fz; e.wl = 0; e.fs = 0; e.z = o === 3 ? z : 0; e.zw = 0; e.hx = e.x; e.hy = e.y; if (o !== 5 && o !== 6) loese(e); if (o === 5) { e.hs = 0; e.hc = fz; }
 }
 function loese(e) { if (e.rf) { const b = L.id[e.rf]; if (b && b.dk === e.id) b.dk = 0; e.rf = 0; } e.rs = 0; e.hs = 0; }
-function naechster(e) { const n = e.q.shift(); if (n) { const q = e.q; e.q = []; auftrag(e, n[0], n[1], n[2], n[3], n[4]); e.q = q; } else { e.o = 0; e.v = 0; e.hx = e.x; e.hy = e.y; e.z = 0; e.zw = 0; } }
+function naechster(e) { const n = e.q.shift(); if (n) { const q = e.q; e.q = []; auftrag(e, n[0], n[1], n[2], n[3], n[4]); e.q = q; } else wache(e); }
+function wache(e) { e.o = 0; e.v = 0; e.hx = e.x; e.hy = e.y; e.z = 0; e.zw = 0; }
+/* Stopp: alles vergessen und stehen bleiben. Wer Wache hält, sucht sich selbst Arbeit und fährt auch hin. Deshalb kommen alle,
+   die schießen oder flicken können, in einen eigenen Zustand (9), sonst ginge es nach einem Wimpernschlag weiter wie vorher */
+function stopp(e) { const T = LISTE[e.t]; e.q.length = 0; loese(e); wache(e); e.ra = 0; e.fs = 0; if (T.W || T.technik) { e.o = 9; e.zw = S.t; } }
 /* Gruppe ordentlich aufstellen: Fahrzeuge vorn, Fußtruppen dahinter, jeder bekommt einen eigenen Platz */
 function verteile(l, x, y) {
   const n = l.length, aus = []; if (!n) return aus; let mx = 0, my = 0; for (const e of l) { mx += e.x; my += e.y; } mx /= n; my /= n; let dx = x - mx, dy = y - my, d = SQ(dx * dx + dy * dy); if (d < 1.5) { dx = 0; dy = -1; } else { dx /= d; dy /= d; }
@@ -210,7 +216,7 @@ export function befehl(p, c) {
       if (!zahl(c[2]) || !zahl(c[3])) return; const l = eigene(p, c[1]); for (const [e, x, y] of verteile(l, c[2], c[3])) auftrag(e, c[4] ? (LISTE[e.t].W ? 2 : 1) : 1, x, y, 0, sammelZiel(e, c[2], c[3]), c[5]); break; }
     case 'a': { const z = L.id[c[2]]; if (!z || z.hp <= 0) return; for (const e of eigene(p, c[1])) if (LISTE[e.t].W && trifft(e, z)) auftrag(e, 3, z.x, z.y, z.id, -1, c[3]); break; }
     case 'g': { if (!zahl(c[2]) || !zahl(c[3])) return; for (const e of eigene(p, c[1])) { const W = waffe(e); if (W && W.boden) auftrag(e, 8, klemm(c[2], 1, N - 1), klemm(c[3], 1, N - 1), 0, sammelZiel(e, c[2], c[3]), 0); } break; }
-    case 's': for (const e of eigene(p, c[1])) { e.q.length = 0; loese(e); e.o = 0; e.z = 0; e.v = 0; e.hx = e.x; e.hy = e.y; } break;
+    case 's': for (const e of eigene(p, c[1])) stopp(e); break;
     case 'h': for (const e of eigene(p, c[1])) { e.q.length = 0; loese(e); e.o = 4; e.z = 0; e.v = 0; } break;
     case 'e': for (const e of eigene(p, c[1])) if (LISTE[e.t].last) auftrag(e, 5, 0, 0, 0, zahl(c[2]) ? c[2] | 0 : -1, 0); break;
     case 'r': { const b = L.id[c[2]]; if (!b || b.p !== p || LISTE[b.t].id !== 'schmelze') return; for (const e of eigene(p, c[1])) if (LISTE[e.t].last) { auftrag(e, 5, 0, 0, 0, -1, 0); if (e.la > 0) { e.hs = 2; e.rf = b.id; e.rs = rampe(e, b); } } break; }
@@ -229,7 +235,7 @@ export function befehl(p, c) {
     case 'kr': kraftBefehl(p, P, c); break;
     case 'su': superBefehl(p, P, c); break;
     case 'auf': besiegt(p); break;
-    case 'ki': P.ki = c[1] | 0; P.g = null; if (P.ki >= 0) melde(['kida', p]); break; // Computer übernimmt (Stufe) oder gibt zurück (-1)
+    case 'ki': P.ki = c[1] | 0; P.g = null; if (P.ki >= 0) { for (const e of S.e) if (e.p === p && e.o === 9) wache(e); melde(['kida', p]); } break; // Computer übernimmt (Stufe) oder gibt zurück (-1)
   }
 }
 export const kraftFrei = (P, k) => P.kr[k.id] !== undefined && S.t >= P.kr[k.id];
@@ -256,10 +262,11 @@ const waffe = e => { const T = LISTE[e.t]; return T.W ? T.W[e.p >= 0 ? PL[e.p].f
 export const waffeVon = waffe;
 function trifft(e, z) { const W = waffe(e); if (!W) return false; return LISTE[z.t].kl === 2 ? !!W.luft : !!W.boden; }
 const weite = (W, z) => LISTE[z.t].kl === 2 ? W.rwLuft : W.rw;
-function suche(e, T, W, R) {
+const umkreis = (T, W) => MA(W.rw, MI(T.s, W.rw + 2.5)); // so weit sieht sich um, wer Wache hält
+function suche(e, T, W, R, nur) { // nur: bloß Gegner, die gefährlich sind (schießen oder Gebäude übernehmen)
   const team = PL[e.p].team, n = nah(e.x, e.y, R + 2, NB2), m = W.mat; let best = 0, bw = 1e9;
   for (let i = 0; i < n; i++) {
-    const z = S.e[NB2[i]]; if (z.p < 0 || z.hp <= 0 || PL[z.p].team === team) continue; const Z = LISTE[z.t]; if (Z.kl === 2 ? !W.luft : !W.boden) continue;
+    const z = S.e[NB2[i]]; if (z.p < 0 || z.hp <= 0 || PL[z.p].team === team) continue; const Z = LISTE[z.t]; if (Z.kl === 2 ? !W.luft : !W.boden) continue; if (nur && !Z.W && !Z.technik) continue;
     const d = abstand(e, z); if (d > (Z.kl === 2 ? MA(R, W.rwLuft) : R) || d < W.min) continue; if (!sichtbar(team, z)) continue;
     let w = d - m[Z.pzi] * 4; if (Z.art) w += Z.W ? 0 : 7; else if (!Z.W) w += 1.5; if (z.id === e.z) w -= 1.2; if (z.hp < Z.hp * .35) w -= .8; if (w < bw) { bw = w; best = z.id; }
   } return best;
@@ -350,7 +357,7 @@ function fahre(e, T, zx, zy, key, genug) {
   if ((S.t + e.id) % 10 === 0) { const mx = e.x - e.px, my = e.y - e.py; if (mx * mx + my * my < vm * vm * 9) e.fs++; else if (e.fs > 0) e.fs -= MI(e.fs, 2); e.px = e.x; e.py = e.y; if (e.fs > 3 && kl !== 2) { const q = zelle(e.x, e.y), r = R8[FL(zufall() * 8)], k = q + r[0] * 1 + r[1] * N; if (F[k] && e.fs % 3 === 0) { e.wx = k % N + .5; e.wy = FL(k / N) + .5; e.wl = S.t + 9; } } }
   return false;
 }
-const fest = e => e.o === 4 || (e.o === 5 && (e.hs === 1 || e.hs === 4));
+const fest = e => e.o === 4 || (e.o === 5 && (e.hs === 1 || e.hs === 4)), ruht = e => !e.o || e.o === 9;
 function stossen() { // niemand steht im anderen
   const E = S.e, n = E.length; for (let i = 0; i < n; i++) {
     const e = E[i]; if (e.hp <= 0) continue; const T = LISTE[e.t]; if (T.art || T.kl === 2) continue; const m = nah(e.x, e.y, T.r + 1, NB1);
@@ -358,7 +365,7 @@ function stossen() { // niemand steht im anderen
       const k = NB1[j]; if (k <= i) continue; const o = E[k]; if (o.hp <= 0) continue; const O = LISTE[o.t]; if (O.art || O.kl === 2) continue; let dx = o.x - e.x, dy = o.y - e.y; const r = T.r + O.r, q = dx * dx + dy * dy; if (q >= r * r) continue;
       if (e.p !== o.p && feind(e.p, o.p)) { if (T.ueber && O.kat === 'inf') { if (e.v > .015 && q < T.r * T.r) { o.hp = 0; melde(['platt', o.id]); stirb(o, e, e.p); } continue; } if (O.ueber && T.kat === 'inf') { if (o.v > .015 && q < O.r * O.r) { e.hp = 0; melde(['platt', e.id]); stirb(e, o, o.p); break; } continue; } }
       let d = SQ(q); if (d < 1e-3) { const a = e.id * 2.399; dx = cs(a); dy = sn(a); d = 1; } const ov = (r - (d === 1 && q < 1e-6 ? 0 : d)) * .5; dx /= d; dy /= d;
-      let we = fest(e) ? 0 : 1, wo = fest(o) ? 0 : 1; if (!we && !wo) continue; const se = T.r * T.r, so = O.r * O.r; if (we && wo) { const s = se + so; we = 2 * so / s; wo = 2 * se / s; if (e.o && !o.o) { we *= .5; wo *= 1.4; } else if (o.o && !e.o) { wo *= .5; we *= 1.4; } }
+      let we = fest(e) ? 0 : 1, wo = fest(o) ? 0 : 1; if (!we && !wo) continue; const se = T.r * T.r, so = O.r * O.r; if (we && wo) { const s = se + so; we = 2 * so / s; wo = 2 * se / s; if (!ruht(e) && ruht(o)) { we *= .5; wo *= 1.4; } else if (!ruht(o) && ruht(e)) { wo *= .5; we *= 1.4; } }
       const be = MI(.09, ov * we * .7), bo = MI(.09, ov * wo * .7); if (be) ruecke(e, e.x - dx * be, e.y - dy * be, L.frei[T.kl], .2); if (bo) ruecke(o, o.x + dx * bo, o.y + dy * bo, L.frei[O.kl], .2);
     }
   }
@@ -402,20 +409,24 @@ function technik(e, T) {
   const alt = b.p; b.p = e.p; b.o = 0; b.z = 0; b.rep = 0; b.sw = 0; b.dk = 0; b.hp = MA(b.hp, B.hp * .3); e.hp = 0; e.tot = 2; for (const P of PL) for (const k in P.haupt) if (P.haupt[k] === b.id) P.haupt[k] = 0; melde(['uebernommen', b.id, e.p, alt, b.x, b.y]); zaehle();
 }
 const heile = (z, Z, m) => { z.hp = MI(Z.hp, z.hp + m); };
+function kaputtes(e) { // das Eigene in der Nähe, das am meisten gelitten hat
+  let best = null, bw = 0; const n = nah(e.x, e.y, 6, NB2); for (let i = 0; i < n; i++) { const z = S.e[NB2[i]]; if (z === e || z.hp <= 0 || z.p < 0 || feind(e.p, z.p)) continue; const Z = LISTE[z.t]; if (Z.kat === 'inf' || (Z.art && z.bau < 1) || Z.kl === 2) continue; const f = 1 - z.hp / Z.hp; if (f > .03 && abstand(e, z) < 4.5 && f > bw) { bw = f; best = z; } } return best;
+}
+const ausrollen = (e, T) => { e.v *= .5; if (T.td) { const u = norm(e.a - e.ta); e.ta = norm(e.ta + klemm(u, -T.tdt * .4, T.tdt * .4)); } }; // stehen bleiben, Turm nach vorn
 
 /* ---------- Was jede Einheit tut ---------- */
 function einheit(e, T) {
   if (e.cd > 0) e.cd--; if (e.r >= 2 && S.t % 20 === 0 && S.t - e.tt > 100) heile(e, T, T.hp * .012); const W = T.W ? T.W[PL[e.p].frak] : null;
   switch (e.o) {
     case 0: { // Wache halten
-      if (T.last) { return; } if (T.technik) { if ((S.t + e.id) % 20 === 0 && e.q.length === 0) { let best = null, bw = 0; const n = nah(e.x, e.y, 6, NB2); for (let i = 0; i < n; i++) { const z = S.e[NB2[i]]; if (z === e || z.hp <= 0 || z.p < 0 || feind(e.p, z.p)) continue; const Z = LISTE[z.t]; if (Z.kat === 'inf' || (Z.art && z.bau < 1) || Z.kl === 2) continue; const f = 1 - z.hp / Z.hp; if (f > .03 && abstand(e, z) < 4.5 && f > bw) { bw = f; best = z; } } if (best) { e.o = 7; e.oz = best.id; e.ht = 0; e.fz = LISTE[best.t].art ? N * N + best.id : -1; e.wl = 0; } } return; }
+      if (T.last) { return; } if (T.technik) { if ((S.t + e.id) % 20 === 0 && e.q.length === 0) { const best = kaputtes(e); if (best) { e.o = 7; e.oz = best.id; e.ht = 0; e.fz = LISTE[best.t].art ? N * N + best.id : -1; e.wl = 0; } } return; }
       if (!W) return; let z = zielOk(e, 0); const zu = z ? SQ((z.x - e.hx) * (z.x - e.hx) + (z.y - e.hy) * (z.y - e.hy)) : 0; if (z && zu > W.rw + 6) { z = null; e.z = 0; }
-      if ((S.t + e.id) % 8 === 0) { const n = suche(e, T, W, MA(W.rw, MI(T.s, W.rw + 2.5))); if (n && (!z || S.t >= e.zw)) { e.z = n; z = L.id[n]; } else if (!n && !z) e.z = 0; }
-      if (z) { if (!kaempfe(e, T, W, z, true)) e.z = 0; } else { const dx = e.x - e.hx, dy = e.y - e.hy; if (dx * dx + dy * dy > 4 && e.fs < 12) { if (e.fz < 0 || e.fz >= N * N) e.fz = sammelZiel(e, e.hx, e.hy); fahre(e, T, e.hx, e.hy, e.fz, 1.2); } else { e.v *= .5; if (T.td) { const u = norm(e.a - e.ta); e.ta = norm(e.ta + klemm(u, -T.tdt * .4, T.tdt * .4)); } } } return; }
+      if ((S.t + e.id) % 8 === 0) { const n = suche(e, T, W, umkreis(T, W)); if (n && (!z || S.t >= e.zw)) { e.z = n; z = L.id[n]; } else if (!n && !z) e.z = 0; }
+      if (z) { if (!kaempfe(e, T, W, z, true)) e.z = 0; } else { const dx = e.x - e.hx, dy = e.y - e.hy; if (dx * dx + dy * dy > 4 && e.fs < 12) { e.fz = sammelZiel(e, e.hx, e.hy); /* nicht mehr der Weg zum Gegner von eben */ fahre(e, T, e.hx, e.hy, e.fz, 1.2); } else ausrollen(e, T); } return; }
     case 1: { // gehen
       if (W && T.td) nebenbei(e, T, W); if (fahre(e, T, e.ox, e.oy, e.fz, T.kat === 'inf' ? .14 : .2) || amZiel(e, T)) naechster(e); return; }
     case 2: { // Angriffsmarsch
-      let z = zielOk(e, W.rw + 5); if ((S.t + e.id) % 8 === 0) { const n = suche(e, T, W, MA(W.rw, MI(T.s, W.rw + 2.5))); if (n) { e.z = n; z = L.id[n]; } else if (!z) e.z = 0; }
+      let z = zielOk(e, W.rw + 5); if ((S.t + e.id) % 8 === 0) { const n = suche(e, T, W, umkreis(T, W)); if (n) { e.z = n; z = L.id[n]; } else if (!z) e.z = 0; }
       if (z) { const f = e.fz; if (kaempfe(e, T, W, z, true)) { e.fz = f; if (e.hc !== -7) { e.hc = -7; } return; } e.fz = f; e.z = 0; } if (e.hc === -7) { e.hc = -1; e.wl = 0; e.fs = 0; } if (fahre(e, T, e.ox, e.oy, e.fz, T.kat === 'inf' ? .14 : .2) || amZiel(e, T)) naechster(e); return; }
     case 3: { // bestimmtes Ziel angreifen
       const z = L.id[e.oz]; if (!z || z.hp <= 0 || (z.p >= 0 && !feind(e.p, z.p))) { e.z = 0; naechster(e); return; } if (sichtbar(PL[e.p].team, z)) { e.ox = z.x; e.oy = z.y; e.z = z.id; kaempfe(e, T, W, z, true); } else { if (e.fz < 0 || e.fz >= N * N) e.fz = sammelZiel(e, e.ox, e.oy); if (fahre(e, T, e.ox, e.oy, e.fz, 1.5) || e.fs > 20) naechster(e); } return; }
@@ -423,6 +434,9 @@ function einheit(e, T) {
     case 5: sammle(e, T); return;
     case 7: technik(e, T); return;
     case 8: { if (!W) { naechster(e); return; } const dx = e.ox - e.x, dy = e.oy - e.y, d = SQ(dx * dx + dy * dy); if (d > W.rw) { fahre(e, T, e.ox, e.oy, e.fz, .2); return; } if (d < W.min) { naechster(e); return; } e.v = 0; if (richte(e, T, e.ox, e.oy) && e.cd <= 0) schuss(e, T, W, null, e.ox, e.oy); return; }
+    case 9: { // gestoppt: fährt nirgends hin und schießt nur auf das, was gefährlich ist. Hält erst wieder Wache, wenn es zehn Sekunden lang nichts zu tun gäbe
+      if ((S.t + e.id) % 8 === 0) { e.z = W ? suche(e, T, W, W.rw, 1) : 0; if (e.z || (W ? suche(e, T, W, umkreis(T, W)) : kaputtes(e))) e.zw = S.t; else if (S.t - MA(e.zw, e.tt) >= 10 * TPS) { wache(e); return; } }
+      const z = zielOk(e, 0); if (!z || !kaempfe(e, T, W, z, false)) { e.z = 0; ausrollen(e, T); } return; }
     default: e.o = 0;
   }
 }
