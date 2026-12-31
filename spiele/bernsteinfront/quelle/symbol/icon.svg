@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#10263f"/><stop offset=".55" stop-color="#2c5f8a"/><stop offset="1" stop-color="#f0a34a"/></linearGradient>
+    <radialGradient id="g" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe7a6" stop-opacity=".95"/><stop offset=".45" stop-color="#ffc04d" stop-opacity=".55"/><stop offset="1" stop-color="#ffb02e" stop-opacity="0"/></radialGradient>
+    <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6bd7c"/><stop offset="1" stop-color="#b98645"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#h)"/>
+  <circle cx="256" cy="214" r="230" fill="url(#g)"/>
+  <g stroke="#fff3cf" stroke-opacity=".5" stroke-width="7" stroke-linecap="round"><path d="M256 26v-14M150 50l-10-18M362 50l10-18M78 120l-18-10M434 120l18-10"/></g>
+  <path d="M0 372Q130 330 256 340T512 366V512H0Z" fill="url(#s)"/>
+  <path d="M0 372Q130 330 256 340T512 366" fill="none" stroke="#17233a" stroke-width="10"/>
+  <g fill="none" stroke="#a87638" stroke-width="7" stroke-linecap="round"><path d="M56 470q34-14 68 0t68 0M300 486q34-14 68 0t68 0M196 442q24-10 48 0t48 0"/></g>
+  <!-- Bernstein -->
+  <g stroke="#17233a" stroke-width="11" stroke-linejoin="round">
+    <path d="M180 372l-34-60 22-52 36-14 24 40 4 86z" fill="#ef9a1c"/><path d="M168 260l24 44-12 68M192 304l36-18" fill="none" stroke-width="7"/>
+    <path d="M334 372l34-54-16-50-34-18-26 38-6 84z" fill="#ef9a1c"/><path d="M352 268l-28 40 10 64M324 308l-32-20" fill="none" stroke-width="7"/>
+    <path d="M256 72l62 78-14 170-48 62-48-62-14-170z" fill="#ffb52e"/>
+    <path d="M256 72l-62 78 62 34z" fill="#ffd873" stroke-width="7"/><path d="M256 72l62 78-62 34z" fill="#ffc64f" stroke-width="7"/><path d="M194 150l62 34v198l-48-62z" fill="#ffb52e" stroke-width="7"/><path d="M318 150l-62 34v198l48-62z" fill="#e98a12" stroke-width="7"/>
+    <path d="M256 72l62 78-14 170-48 62-48-62-14-170z" fill="none"/>
+  </g>
+  <path d="M212 172l24 14v70l-16-20z" fill="#fff2c4" opacity=".75"/>
+  <!-- links Lotsenbund auf Luftkissen, rechts Eisenwerft auf Ketten -->
+  <g stroke="#17233a" stroke-width="11" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M124 322l70-34" stroke-width="30"/><path d="M124 322l70-34" stroke="#cfdbe6" stroke-width="12"/>
+    <path d="M22 412q-6-34 34-38h104q36 6 32 38-6 22-34 22H56q-28 0-34-22z" fill="#22344c"/>
+    <path d="M42 380l22-40h84l26 40z" fill="#f4f7fa"/><path d="M76 340q4-34 38-34t36 34z" fill="#2f7dff"/><path d="M50 376h118" stroke="#2f7dff" stroke-width="9"/>
+    <path d="M388 322l-70-34" stroke-width="30"/><path d="M388 322l-70-34" stroke="#9a7a62" stroke-width="12"/>
+    <rect x="322" y="376" width="166" height="60" rx="30" fill="#2a2320"/><g fill="#8d7462" stroke-width="7"><circle cx="354" cy="406" r="14"/><circle cx="405" cy="406" r="14"/><circle cx="456" cy="406" r="14"/></g>
+    <path d="M334 378l22-40h96l24 40z" fill="#b5492a"/><path d="M362 338v-32h76v32z" fill="#f8890f"/><path d="M438 306v-26h20v58" fill="#6a4a3a"/>
+  </g>
+</svg>

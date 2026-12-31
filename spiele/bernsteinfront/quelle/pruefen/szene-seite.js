@@ -1,0 +1,14 @@
+/* Prüfseite: lässt zwei Computer spielen und zeichnet das Spiel wie im echten Betrieb */
+import { neuesSpiel, schritt, nimm, neueEinheit } from '../sim.js'; import '../ki.js'; import { Bild } from '../bild.js'; import { TYP, LISTE } from '../regeln.js';
+const q = new URLSearchParams(location.search), cv = document.getElementById('c'), B = window.B = new Bild(cv);
+window.lade = (karte, stufe, ich, schritte, frak = [0, 1], farben = [0, 1], ki = 2) => { const sp = window.sp = neuesSpiel({ karte, saat: 7, geld: 10000, super: true, kisten: true, spieler: [{ n: 'A', frak: frak[0], farbe: farben[0], team: 0, ki, platz: 0 }, { n: 'B', frak: frak[1], farbe: farben[1], team: 1, ki, platz: karte === 'sandbank' || karte === 'krabbenwatt' || karte === 'graben' ? 1 : 2 }] }); for (let i = 0; i < schritte; i++) { schritt(sp, null); sp.L.ev.length = 0; } const t = performance.now(); B.start(sp, ich, stufe); console.log('Aufbau ms', Math.round(performance.now() - t)); };
+window.lauf = (n, dt = 1 / 30) => { const sp = window.sp; let rest = 0; for (let i = 0; i < n; i++) { rest += dt * 20; while (rest >= 1) { rest--; schritt(sp, null); const ev = sp.L.ev.splice(0); B.nachSchritt(); for (const e of ev) B.ereignis(e); } B.zeichne(dt, rest); } const g = B.re.info.render; return { t: sp.S.t, dreiecke: g.triangles, aufrufe: g.calls, teilchen: B.eff.np }; };
+window.zeit = (n) => new Promise(r => { const t0 = performance.now(); let i = 0; const f = () => { window.lauf(1, 1 / 60); if (++i < n) requestAnimationFrame(f); else r((performance.now() - t0) / n); }; requestAnimationFrame(f); });
+window.hin = (x, y, z) => { B.k.x = B.k.zx = x; B.k.y = B.k.zy = y; if (z !== undefined) B.k.z = B.k.zz = z; };
+window.schlacht = (min = 12) => { const S = window.sp.S; let best = null, m = -1; for (const e of S.e) { if (LISTE[e.t].art || S.t - e.bt > 40) continue; let n = 0; const p = new Set(); for (const o of S.e) if (Math.hypot(o.x - e.x, o.y - e.y) < 8 && o.p >= 0) { p.add(o.p); if (!LISTE[o.t].art) n += S.t - o.bt < 60 ? 2 : 1; } if (p.size > 1 && n > m) { m = n; best = e; } } return best && m >= min ? [best.x, best.y, m] : null; };
+/* ohne Zeichnen vorspulen, bis irgendwo ordentlich was los ist */
+window.suche = (min, max) => { const sp = window.sp; for (let i = 0; i < max; i++) { schritt(sp, null); sp.L.ev.length = 0; if (i % 20 === 0) { const s = window.schlacht(min); if (s) { B.nachSchritt(); B.nachSchritt(); return [...s, sp.S.t]; } } if (sp.S.ende) break; } B.nachSchritt(); B.nachSchritt(); return null; };
+window.befehl = l => { schritt(window.sp, l); const ev = window.sp.L.ev.splice(0); B.nachSchritt(); for (const e of ev) B.ereignis(e); };
+/* einzelne Truppen irgendwo hinstellen */
+window.setz = (id, p, x, y, a = 0) => { nimm(window.sp); return neueEinheit(TYP[id].i, p, x, y, a).id; };
+window.TYP = TYP; window.fertig = 1;

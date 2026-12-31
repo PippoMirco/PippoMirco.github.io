@@ -61,13 +61,13 @@ a:focus-visible,button:focus-visible{outline:5px solid var(--sun);outline-offset
 <main>
   <header>
     <h1>Mircos <span>Spiele</span></h1>
-    <p class="lead">Elf Spiele für PC, Chromebook und Handy. Einfach antippen und losspielen, ohne Anmeldung. Sechs davon könnt ihr auch zusammen spielen, jeder an seinem eigenen Gerät.</p>
+    <p class="lead">Zwölf Spiele für PC, Chromebook und Handy. Einfach antippen und losspielen, ohne Anmeldung. Sieben davon könnt ihr auch zusammen spielen, jeder an seinem eigenen Gerät. Nur Bernsteinfront braucht einen PC mit Maus.</p>
     <p class="lead" id="summe" hidden></p>
   </header>
   <a id="weiter" hidden><img class="pic" alt=""><div><span>Zuletzt gespielt</span><b></b><span id="wer"></span></div></a>
   <nav class="filter" aria-label="Spiele filtern"></nav>
   <div class="grid"></div>
-  <p class="note"><b>Spielstände:</b> Beim ersten Start gibst du deinen Namen ein. Der Fortschritt wird online gesichert und ist auf jedem Gerät wieder da. Nur bei Schiffe versenken bleibt die Kapitänsreise auf dem Gerät, auf dem du sie spielst.</p>
+  <p class="note"><b>Spielstände:</b> Beim ersten Start gibst du deinen Namen ein. Der Fortschritt wird online gesichert und ist auf jedem Gerät wieder da. Nur bei Schiffe versenken und Bernsteinfront bleibt der Stand auf dem Gerät, auf dem du spielst.</p>
   <p class="note"><b>Zusammen spielen:</b> Einer tippt im Spiel auf „Zusammen spielen“ und macht ein Spiel auf. Die anderen geben den Code ein oder öffnen den Link, den er schickt.</p>
   <p class="note"><b>Als App:</b> Öffne ein Spiel am Handy und wähl im Browser-Menü „Zum Startbildschirm hinzufügen“.</p>
 </main>
@@ -81,6 +81,7 @@ const SPIELE = [
   {o:'laterne', n:'Letzte Laterne', art:'action zusammen', netz:4, gross:1, u:'5 Gegenden, 19 Waffen, jeden Tag eine neue Nacht', slot:'laterne', t:'Trag dein Licht durch die Nacht. Du läufst, deine Laterne kämpft. Halte zehn Minuten durch, bis die Sonne aufgeht, und bau dein Dorf wieder auf.'},
   {o:'huepfwelt', n:'Hüpfwelt', art:'action zusammen', netz:4, u:'48 Level, 8 Welten', slot:'huepfwelt', t:'Fuchs Finn rennt, hüpft und stöbert Geheimnisse auf.'},
   {o:'nachbarn-in-not', n:'Nachbarn in Not', id:'nachbarn', art:'action zusammen', netz:4, u:'32 Level, Endlos-Nacht', slot:'nachbarn', t:'Lauf mit Mika los und rette die Nachbarschaft vor den Zombies.'},
+  {o:'bernsteinfront', n:'Bernsteinfront', art:'action bauen zusammen', netz:4, u:'7 Karten, 2 Seiten, nur am PC', t:'Echtzeit-Strategie auf dem trockenen Meeresgrund. Bau deine Basis, sammle Bernstein und führ deine Truppen an.'},
   {o:'tower-defense', n:'Klötzchenburg', id:'kloetzchenburg', art:'bauen', u:'15 Karten, 8 Türme', slot:'kloetzchenburg', t:'Tower Defense in 3D. Bau Türme an den Weg und halte die Burg.'},
   {o:'gartenwache', n:'Gartenwache', art:'bauen', u:'60 Level, 5 Gärten', slot:'gartenwache', t:'Zombies wollen ans Haus. Deine Pflanzen haben etwas dagegen.'},
   {o:'wasserschlacht', n:'Wasserschlacht', art:'action', u:'72 Level, dann endlos', slot:'wasserschlacht', t:'Deine Bande rennt los. Nimm die besten Tore und spritz alles sauber.'},

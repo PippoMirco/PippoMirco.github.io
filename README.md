@@ -17,7 +17,7 @@ Diese Seite ist öffentlich. Hier liegen diese Dinge:
    nur die leere Hülle ohne Daten, ohne Geheimnisse und ohne Adresse des Dashboards. Quelle im privaten Repo google-dashboard
    unter `web/jojo/`, hierher kopiert mit `node pruefung/web/verteilen.js <Ordner dieses Repos> jojo`, nie hier allein ändern.
 
-4. `spiele/`: Elf Browser-Spiele ohne Anmeldung, erreichbar unter `https://pippomirco.github.io/spiele/`.
+4. `spiele/`: Zwölf Browser-Spiele ohne Anmeldung, erreichbar unter `https://pippomirco.github.io/spiele/`.
    - `spiele/tower-defense/` Klötzchenburg Tower Defense (15 Karten, je normal, schwer und endlos, 8 Türme mit Meisterstufen, Zauber, Schmiede; Three.js ist in die Datei eingebaut, es wird nichts nachgeladen außer der Schrift)
    - `spiele/buggy/` Buggy Bergauf (seit 03.12.2026 in 3D, schräg von oben; Reise mit 48 Leveln in 8 Welten, dazu das alte Endlosspiel, Werkstatt; Three.js ist in die Datei eingebaut)
    - `spiele/schach/` Schach gegen den Computer (fünf Stärken, Turnier gegen 12 Figuren, 116 nachgerechnete Aufgaben, Rückschau)
@@ -28,6 +28,10 @@ Diese Seite ist öffentlich. Hier liegen diese Dinge:
    - `spiele/huepfwelt/` Hüpfwelt (Jump and Run in 2D: Fuchs Finn, 8 Welten, 48 Level mit Endgegnern, Weltkarte, Kleiderschrank, Edelsteine, drei Kristalle je Level, Fahnen als Rücksetzpunkte; am Handy Knöpfe unter oder neben dem Feld)
    - `spiele/nachbarn-in-not/` Nachbarn in Not (Rettungsspiel von schräg oben in 2D: Mika rettet Nachbarn vor Zombies; 7 Waffen, Schlüssel und Tore, Werkstatt; 8 Welten, 32 Level mit je einem Endgegner je Welt, dazu die Endlos-Nacht; am Handy Steuerknüppel und Feuer-Knopf unter oder neben dem Feld)
    - `spiele/laterne/` Letzte Laterne (seit 28.12.2026, Überlebensspiel von schräg oben in 2D: laufen mit einem Daumen, die Laterne kämpft von allein; 10 Waffen, 9 Verschmelzungen, 10 Hilfen, 5 Gegenden mit je 5 Mondstufen, 7 Bosse, 6 Figuren, Dorf mit 8 Gebäuden, 24 Aufträge, Nacht des Tages mit Bestenliste aus allen Spielständen, Endlosnacht; die laufende Nacht wird gemerkt)
+   - `spiele/bernsteinfront/` Bernsteinfront (seit 31.12.2026, Echtzeit-Strategie in 3D, nur für PC mit Maus und Tastatur): Basis bauen,
+     Bernstein sammeln, Truppen führen. Zwei Seiten (Lotsenbund und Eisenwerft), 7 Karten, vier Computerstufen, allein oder mit bis zu vier
+     Leuten übers Internet, gegeneinander oder gemeinsam gegen den Computer. Namen, Grafik, Karten, Klänge und Musik sind eigene Arbeit, nichts
+     stammt aus einem anderen Spiel. Einzelheiten unten bei „Bernsteinfront“.
    - `spiele/schiffe/` Schiffe versenken (seit 19.12.2026) für zwei Handys in Echtzeit, iPhone und Android: einer macht ein Spiel
      auf und bekommt einen fünfstelligen Code, der andere tritt mit dem Code bei. Auch Übung gegen den Computer. Die Verbindung
      läuft über zwei kostenlose öffentliche MQTT-Server gleichzeitig (broker.hivemq.com und broker.emqx.io, über sichere
@@ -58,7 +62,7 @@ Diese Seite ist öffentlich. Hier liegen diese Dinge:
    `zaehler.js`, einen Aufruf `zaehle('name')` beim Start und den Namen im Skript.
 
    **Zusammen spielen** (seit 30.12.2026) geht in Rauswurf, Schach, Hüpfwelt, Nachbarn in Not und Letzte Laterne über das gemeinsame
-   Modul `spiele/gemeinsam/zusammen.js` (dazu `mqtt.js`, wird erst beim Öffnen geladen). Schiffe versenken hat seine eigene ältere Fassung.
+   Modul `spiele/gemeinsam/zusammen.js` (dazu `mqtt.js`, wird erst beim Öffnen geladen). Schiffe versenken hat seine eigene ältere Fassung, Bernsteinfront eine ganz andere (siehe unten).
    Die Verbindung läuft wie dort über die zwei öffentlichen MQTT-Server mit einem fünfstelligen Code oder dem Link `?code=XXXXX`.
    Rauswurf und Schach schicken nur Züge. Die drei Spiele in Echtzeit nutzen den `kanal`: möglichst eine direkte Verbindung von Gerät zu
    Gerät (WebRTC), sonst läuft auch das über die Server. In Hüpfwelt und Nachbarn in Not rechnet ein Gerät die gemeinsamen Gegner, fällt
@@ -66,6 +70,29 @@ Diese Seite ist öffentlich. Hier liegen diese Dinge:
    Nach dem Neuladen kommt jeder wieder ins laufende Spiel. **Wichtig:** Ändert sich etwas an `zusammen.js`, in allen fünf Spielen die Zahl
    hinter `zusammen.js?v=` erhöhen, sonst treffen alte und neue Fassungen aufeinander.
    Ohne Verbindung spielen die Spiele mit dem lokalen Stand weiter und tragen ihn später nach.
+
+   **Bernsteinfront** wird aus vielen Dateien zusammengebaut. Die `index.html` deshalb nie von Hand ändern, die Quelle liegt in
+   `spiele/bernsteinfront/quelle/`. Dort `npm install`, danach `npm run bauen` (schreibt `index.html` und `LIZENZEN.txt`) und
+   `npm run pruefen` (alle Prüfungen, sechs bis acht Minuten, braucht Chrome). Ausprobieren ohne Veröffentlichen: `npm run probe`, dann
+   `http://localhost:8137` öffnen. Was wo steht, sagt der Kopf jeder Datei. Kurz: `regeln.js` alle Werte, `karten.js` die Karten, `sim.js` der
+   Rechenkern, `ki.js` der Computergegner, `takt.js` und `netz.js` das Zusammenspielen, der Rest ist Bild, Ton und Bedienung.
+   - Zusammen spielen: Übers Netz gehen nur die Befehle der Spieler, jeder PC rechnet dieselbe Partie selbst. Das klappt nur, wenn alle
+     haargenau gleich rechnen. Deshalb sind in `regeln.js`, `karten.js`, `sim.js` und `ki.js` Dinge wie `Math.sin`, `Math.random` oder die Uhrzeit verboten,
+     `node pruefen/gleichlauf.mjs` passt darauf auf. Läuft doch einmal etwas auseinander, merken es die Rechner an Prüfsummen und gleichen sich ab.
+   - Die Fassung hängt an sechs Dateien (Liste `GLEICH` in `bauen.mjs`). Nach einer Änderung daran können nur Leute zusammen spielen, die beide die neue
+     Seite geladen haben, das Spiel sagt es ihnen. Gemerkte Partien der alten Fassung verschwinden.
+   - Verbindung: ein Raum mit fünfstelligem Code über dieselben zwei öffentlichen MQTT-Server wie bei Schiffe versenken, danach möglichst eine direkte
+     Leitung von PC zu PC (WebRTC). Klappt die nicht, läuft alles über die Server. Plan B wie dort: `BROKER` oben in `netz.js`, zum Testen `?broker=wss://...`,
+     mit `?direkt=0` läuft es zum Vergleich ohne direkte Leitung. `gemeinsam/zusammen.js` benutzt das Spiel nicht.
+   - Spielstand: Die angefangene Partie gegen den Computer und die Einstellungen liegen nur im Browser dieses Rechners. Eine Partie ist bis zu 110 KB
+     groß, der Online-Speicher nimmt 8 KB.
+   - Spielezähler: Der Aufruf `zaehle('bernsteinfront')` ist drin. Gezählt wird erst, wenn der Name auch im Skript bei `ZAEHL` steht (Stand 31.12.2026
+     noch nicht), bis dahin verfällt die Zahl still.
+   - Gleichgewicht: Nach Änderungen an `regeln.js` `node pruefen/turnier.mjs` laufen lassen, da spielen Computer auf allen Karten gegeneinander.
+     Tempo: Nach Änderungen an der Grafik misst `node pruefen/tempo.mjs` die Bilder je Sekunde mitten in einer großen Partie.
+     Das Kachelbild macht `node pruefen/kachel.mjs 2`.
+   - Läuft auf dem PC nebenher etwas, das nicht ruckeln soll: Umgebungsvariable `PLATZ=2` prüft weniger auf einmal, `WEICH=1` lässt die Grafikkarte in Ruhe.
+
    Buggy Bergauf und Wasserschlacht zeigen die Welt in 3D. Kann ein Gerät kein WebGL, schalten sie von selbst auf die einfache
    2D-Ansicht um; mit `?2d` hinter der Adresse lässt sich die 2D-Ansicht zum Vergleich erzwingen.
    Einige Spiele gibt es auch als Claude-Artifacts. Das sind alte Fassungen vom 03.12.2026, gepflegt wird nur noch diese Seite.

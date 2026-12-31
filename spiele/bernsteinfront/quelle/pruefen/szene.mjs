@@ -1,0 +1,11 @@
+/* Bilder aus dem laufenden Spiel. Aufruf: node pruefen/szene.mjs [Karte] [Stufe] [Schritte] [ich] */
+import { build } from 'esbuild'; import { mkdirSync } from 'node:fs'; import { join } from 'node:path'; import { server, chrome, QUELLE, HIER } from './browser.mjs';
+const [karte = 'sandbank', stufe = '1', schritte = '2400', ich = '0', name = ''] = process.argv.slice(2);
+const js = (await build({ entryPoints: [join(HIER, 'szene-seite.js')], bundle: true, write: false, format: 'iife', logLevel: 'error' })).outputFiles[0].text;
+const s = await server(QUELLE, { '/': '<!doctype html><meta charset=utf-8><link rel=icon href="data:,"><body style="margin:0;background:#888;overflow:hidden"><canvas id=c></canvas><script src="/seite.js"></script>', '/seite.js': js }), b = await chrome(), p = await b.newPage({ viewport: { width: 1600, height: 900 } });
+p.on('console', m => { if (m.type() !== 'debug') console.log('  ', m.text().slice(0, 900)); }); p.on('pageerror', e => console.log('FEHLER', e.message, (e.stack || '').split('\n').slice(0, 4).join(' | ')));
+mkdirSync(join(HIER, 'bilder'), { recursive: true }); await p.goto(s.url + '/'); await p.waitForFunction(() => window.fertig, null, { timeout: 40000 }); const bild = async n => { await p.screenshot({ path: join(HIER, 'bilder', `szene-${name || karte}-${n}.png`) }); console.log('Bild', n); };
+await p.evaluate(([k, st, n, i]) => window.lade(k, st, i, n), [karte, +stufe, +schritte, +ich]); console.log(JSON.stringify(await p.evaluate(() => window.lauf(40)))); await bild('basis');
+await p.evaluate(() => window.hin(B.k.x, B.k.y, 1)); console.log(JSON.stringify(await p.evaluate(() => window.lauf(10)))); await bild('weit'); await p.evaluate(() => window.hin(B.k.x, B.k.y, 0)); await p.evaluate(() => window.lauf(10)); await bild('nah');
+await p.evaluate(() => { let i = 0; while (i++ < 60 && !window.schlacht()) window.lauf(20, .1); const s = window.schlacht(); if (s) { window.hin(s[0], s[1], .25); if (B.ich >= 0) B.sichtSetzen(-1); } console.log('Schlacht', JSON.stringify(s), 'Schritt', sp.S.t); }); console.log(JSON.stringify(await p.evaluate(() => window.lauf(50)))); await bild('schlacht'); console.log('ms je Bild (mit Bildschirmtakt)', await p.evaluate(() => window.zeit(90)));
+await b.close(); s.zu();
